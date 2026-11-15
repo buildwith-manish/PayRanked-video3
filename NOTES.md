@@ -49,3 +49,4 @@ Video 1 is tagged `video-1` (commit c2dc658). Video 2 is built on the `video-2` 
 - Fix: removed the small corner watermark (it doubled the P that already sits in the background ring). The faint P with circles in Background.tsx is the only brand mark now.
 - Fix: the coin-stack reference ring and its "$50,000" label no longer show before the coins; they now show only while coins are falling (fade in at the first drop, out as the last coin lands).
 - Cold open: presenter avatar (public/avatar.png, background cut out) one per person (A at x150, B at x695, B mirrored), 130 px wide at the top so the ring labels never overlap.
+- Cold open avatars carry an A / B badge on the shirt so viewers can tell who is who.

@@ -32,10 +32,16 @@ export const ColdOpen: React.FC = () => {
     <>
       {/* one avatar per person, small and high (y 12-160) so the coin stacks' "$50,000" ring labels (y ~185+) never run into them */}
       <Enter at={0} idle={3} rise={14} style={{left: 150, top: 12}}>
-        <Img src={staticFile('avatar.png')} style={{width: 130, height: 'auto', display: 'block', filter: 'drop-shadow(0 8px 18px rgba(2,6,14,0.45))'}} />
+        <div style={{position: 'relative', width: 130}}>
+          <Img src={staticFile('avatar.png')} style={{width: 130, height: 'auto', display: 'block', filter: 'drop-shadow(0 8px 18px rgba(2,6,14,0.45))'}} />
+          <div style={{position: 'absolute', left: '50%', bottom: 6, transform: 'translateX(-50%)', width: 44, height: 44, borderRadius: 22, background: C.navy3, border: `2px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 26, lineHeight: '40px', textAlign: 'center'}}>A</div>
+        </div>
       </Enter>
       <Enter at={6} idle={3} rise={14} style={{left: 695, top: 12}}>
-        <Img src={staticFile('avatar.png')} style={{width: 130, height: 'auto', display: 'block', transform: 'scaleX(-1)', filter: 'drop-shadow(0 8px 18px rgba(2,6,14,0.45))'}} />
+        <div style={{position: 'relative', width: 130}}>
+          <Img src={staticFile('avatar.png')} style={{width: 130, height: 'auto', display: 'block', transform: 'scaleX(-1)', filter: 'drop-shadow(0 8px 18px rgba(2,6,14,0.45))'}} />
+          <div style={{position: 'absolute', left: '50%', bottom: 6, transform: 'translateX(-50%)', width: 44, height: 44, borderRadius: 22, background: C.navy3, border: `2px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 26, lineHeight: '40px', textAlign: 'center'}}>B</div>
+        </div>
       </Enter>
       <Enter at={4} style={{left: 300, top: 60}}><Meta>Person A</Meta></Enter>
       <Enter at={10} style={{left: 840, top: 60}}><Meta>Person B</Meta></Enter>
