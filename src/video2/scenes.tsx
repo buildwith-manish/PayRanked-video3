@@ -188,20 +188,20 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
           />
         )}
       </div>
-      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede2}) translate(${-recede2 * 36}px, ${-recede2 * 24}px)`, transformOrigin: '0% 0%', opacity: 1 - (1 - MOTION.recedeTo) * recede2, filter: defocus(recede2, 2)}}>
-        <div style={{position: 'absolute', left: 1000, top: 380}}><Dial value={m.bea.allItems} at={tBars} width={340} hideValue /></div>
-        <Enter at={tBars + 10} style={{left: 1390, top: 410}}>
+      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.06 * recede2})`, transformOrigin: '0% 0%', opacity: 1 - 0.18 * recede2}}>
+        <div style={{position: 'absolute', left: 1000, top: 350}}><Dial value={m.bea.allItems} at={tBars} width={400} hideValue /></div>
+        <Enter at={tBars + 10} style={{left: 1440, top: 400}}>
           <Meta size={TYPE.caption}>Price level</Meta>
           <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: m.bea.allItems > 100 ? ROLE.rent : ROLE.buying}}>{m.bea.allItems.toFixed(1)}</div>
         </Enter>
       </div>
-      <div style={{position: 'absolute', left: 1000, top: 650, display: 'flex', flexDirection: 'column', gap: 20}}>
+      <div style={{position: 'absolute', left: 1000, top: 625, display: 'flex', flexDirection: 'column', gap: 20}}>
         <IndexBar label={ROLE_LABEL.rent} value={m.bea.rents} color={ROLE.rent} at={tRentBar} />
         <IndexBar label={ROLE_LABEL.goods} value={m.bea.goods} color={ROLE.goods} at={tGoodsBar} />
         <IndexBar label="Other services" value={m.bea.otherServices} color={ROLE.services} at={tServBar} />
       </div>
       {rank !== 7 && rank !== 1 && (
-        <Enter at={tServBar + 24} style={{left: 1000, top: 975}}><Pill text={driverOf(m).text} color={driverOf(m).color} size={TYPE.caption} /></Enter>
+        <Enter at={tServBar + 24} style={{left: 1000, top: 962}}><Pill text={driverOf(m).text} color={driverOf(m).color} size={TYPE.caption} /></Enter>
       )}
       <Enter at={tRent} style={{left: 500, top: 874}}>
         <Pill text={`Median rent ${money(m.census.medianGrossRent)}/mo`} color={ROLE.rent} />

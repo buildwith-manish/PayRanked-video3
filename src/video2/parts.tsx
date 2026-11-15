@@ -151,7 +151,7 @@ export const Dial: React.FC<{value: number; at: number; width?: number; hideValu
   const col = value > 100 ? ROLE.rent : ROLE.buying;
   const light = mix(col, '#ffffff', 0.38);
   const dark = mix(col, C.navy3, 0.35);
-  const tw = big ? 20 : 14; // track thickness
+  const tw = big ? 20 : 18; // track thickness
   const id = `dial${width}`;
   const arc = (a: number, b: number, r = R) => {
     const [x0, y0] = pt(a, r), [x1, y1] = pt(b, r);
@@ -208,7 +208,7 @@ export const Dial: React.FC<{value: number; at: number; width?: number; hideValu
       {ticks}
       {/* 100 = the U.S. average */}
       <line x1={t0x} y1={t0y} x2={t1x} y2={t1y} stroke={C.text} strokeWidth={4} strokeLinecap="round" opacity={tween(f, at - 6, 10)} />
-      <text x={cx} y={cy - R - tw / 2 - 22} textAnchor="middle" fill={C.muted} fontSize={big ? TYPE.footnote : 22} fontWeight={600} fontFamily={FONT.text} letterSpacing={big ? 1 : 0}>100 = U.S. average</text>
+      <text x={cx} y={cy - R - tw / 2 - 22} textAnchor="middle" fill={C.muted} fontSize={TYPE.footnote} fontWeight={600} fontFamily={FONT.text} letterSpacing={big ? 1 : 0}>100 = U.S. average</text>
       {/* needle and hub */}
       <polygon points={needle} fill={`url(#${id}n)`} filter={`url(#${id}s)`} />
       <circle cx={cx} cy={cy} r={hubR} fill={C.navy2} stroke={col} strokeWidth={big ? 4 : 3} filter={`url(#${id}s)`} />
