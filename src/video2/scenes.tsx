@@ -140,7 +140,7 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
     <>
       <SourceFooter items={srcItems} />
       {rank === 10 && <ChapterTag n={2} title="The countdown" at={10} leaveAt={100} />}
-      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.4 * recede1}) translate(${-recede1 * 70}px, ${-recede1 * 36}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.16 * recede1, filter: defocus(recede1)}}>
+      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.4 * recede1}) translate(${-recede1 * 70}px, ${-recede1 * 36}px)`, transformOrigin: '0% 0%', opacity: 1 - (1 - MOTION.recedeTo) * recede1, filter: defocus(recede1)}}>
         <div style={{position: 'absolute', left: 500, top: 100}}><RankSlam text={`#${rank}`} at={0} /></div>
         <div style={{position: 'absolute', left: 500, top: 300, fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? 56 : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}><MaskLine start={10} dur={20}>{shownName(m)}</MaskLine></div>
         <Stack dollars={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} left={625} top={450} />
@@ -156,7 +156,7 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
           )}
         </Enter>
       </div>
-      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede2}) translate(${-recede2 * 36}px, ${-recede2 * 24}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.12 * recede2, filter: defocus(recede2, 2)}}>
+      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede2}) translate(${-recede2 * 36}px, ${-recede2 * 24}px)`, transformOrigin: '0% 0%', opacity: 1 - (1 - MOTION.recedeTo) * recede2, filter: defocus(recede2, 2)}}>
         <div style={{position: 'absolute', left: 1000, top: 380}}><Dial value={m.bea.allItems} at={tBars} width={340} hideValue /></div>
         <Enter at={tBars + 10} style={{left: 1390, top: 410}}>
           <Meta size={30}>Price level</Meta>

@@ -50,6 +50,7 @@ export const MOTION = {
   overshoot: 0.06,   // settle past the target by 6% then return
   beatEvery: 75,     // something must move at least every ~2.5 s
   countFrames: 36,   // every number that counts up (CountMoney, percent counters, takeaway figures), on the `roll` curve
+  recedeTo: 0.42,    // opacity an earlier beat settles at once the next hero has arrived: space around the hero number
   recedeFrames: 20,  // an earlier beat shrinking and softening when the next hero arrives
 } as const;
 
