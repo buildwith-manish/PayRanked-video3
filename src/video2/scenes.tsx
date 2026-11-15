@@ -606,13 +606,30 @@ export const Outro: React.FC = () => {
       <Enter at={rel[1] + 80} style={{left: 160, top: 760, width: 1500}}><Label style={{textWrap: 'balance'}}>New price data is due in December. If it covers metro areas, this ranking may be updated.</Label></Enter>
       <Enter at={rel[1] + 100} style={{left: 160, top: 915}}><Label size={TYPE.caption}>General information, not financial advice.</Label></Enter>
       </div>
-      {f >= endAt && (
-        <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, background: 'rgba(5,14,29,0.96)', opacity: tween(f, endAt, 14)}}>
-          <div style={{position: 'absolute', left: 160, top: 220, width: 800, height: 450, borderRadius: 24, border: `3px dashed ${ROLE.buying}`}} />
-          <div style={{position: 'absolute', left: 1040, top: 220, width: 450, height: 450, borderRadius: 225, border: `3px dashed ${ROLE.wage}`}} />
-          <div style={{position: 'absolute', left: 160, top: 760, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text}}>Subscribe for the December update</div>
-        </div>
-      )}
+      {f >= endAt && (() => {
+        // End screen: two clear slots for YouTube's end-screen elements (next video, channel), each labelled, plus a subscribe button.
+        const e = tween(f, endAt, 14);
+        const pop = (d: number) => tween(f, endAt + d, 18, glide);
+        const breathe = 0.5 + 0.5 * Math.sin(f / 12);
+        return (
+          <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, background: 'rgba(5,14,29,0.96)', opacity: e}}>
+            <div style={{position: 'absolute', left: 160, top: 96, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text, opacity: pop(0), transform: `translateY(${(1 - pop(0)) * 20}px)`}}>Keep ranking cities</div>
+            {/* next-video slot */}
+            <div style={{position: 'absolute', left: 160, top: 220, width: 800, height: 450, borderRadius: 24, border: `3px dashed ${ROLE.buying}`, background: `${ROLE.buying}0d`, opacity: pop(6), transform: `translateY(${(1 - pop(6)) * 30}px)`}}>
+              <div style={{position: 'absolute', left: 28, top: 24, fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.caption, letterSpacing: 3, color: ROLE.buying}}>NEXT VIDEO</div>
+              <div style={{position: 'absolute', left: 400 - 38, top: 225 - 44, width: 0, height: 0, borderTop: '44px solid transparent', borderBottom: '44px solid transparent', borderLeft: `76px solid ${ROLE.buying}`, opacity: 0.35 + 0.25 * breathe}} />
+            </div>
+            {/* channel slot */}
+            <div style={{position: 'absolute', left: 1040, top: 220, width: 450, height: 450, borderRadius: 225, border: `3px dashed ${ROLE.wage}`, background: `${ROLE.wage}0d`, opacity: pop(14), transform: `translateY(${(1 - pop(14)) * 30}px)`}}>
+              <div style={{position: 'absolute', left: 0, right: 0, top: 205, textAlign: 'center', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: ROLE.wage, opacity: 0.8}}>P</div>
+            </div>
+            <div style={{position: 'absolute', left: 1040, width: 450, textAlign: 'center', top: 694, fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.caption, letterSpacing: 3, color: ROLE.wage, opacity: pop(14)}}>PAY RANKED</div>
+            <div style={{position: 'absolute', left: 160, top: 760, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text, opacity: pop(22)}}>Subscribe for the December update</div>
+            {/* button */}
+            <div style={{position: 'absolute', left: 160, top: 880, height: 76, padding: '0 40px', borderRadius: 38, display: 'flex', alignItems: 'center', background: ROLE.buying, color: C.navy3, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, boxShadow: `0 0 ${18 + 22 * breathe}px ${ROLE.buying}66`, opacity: pop(30), transform: `scale(${0.9 + 0.1 * pop(30)})`, transformOrigin: '0% 50%'}}>Subscribe</div>
+          </div>
+        );
+      })()}
     </>
   );
 };
