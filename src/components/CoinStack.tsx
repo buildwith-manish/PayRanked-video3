@@ -44,7 +44,9 @@ export const CoinStack: React.FC<{
   refLabel?: string;
   refSub?: string;
   width?: number;
-}> = ({count, max = 14, appearAt = 0, color = C.mint, refLineAt, refLabel = '$100,000', refSub, width = 170}) => {
+  /** How far above its slot each coin starts falling from (px). Default 220; use a small value where something sits right above the stack. */
+  dropFrom?: number;
+}> = ({count, max = 14, appearAt = 0, color = C.mint, refLineAt, refLabel = '$100,000', refSub, width = 170, dropFrom = 220}) => {
   const frame = useDesignFrame();
   const {w, h} = box(max, width);
   const R = width / 2 - 8;
@@ -67,7 +69,7 @@ export const CoinStack: React.FC<{
     const spin = tween(frame, t0, FALL + 6, glide);
     const f = Math.max(0, Math.min(1, count - i));
     if (frame < t0 || f <= 0.02) continue;
-    fallSpeed = Math.max(fallSpeed, Math.abs(tween(frame, t0, FALL, drop) - tween(frame - 1, t0, FALL, drop)) * 220);
+    fallSpeed = Math.max(fallSpeed, Math.abs(tween(frame, t0, FALL, drop) - tween(frame - 1, t0, FALL, drop)) * dropFrom);
     const since = frame - (t0 + LAND);
     if (since >= 0) impact += Math.exp(-since / 5);
     const sq = since >= 0 ? 0.14 * Math.exp(-since / 3) : 0;
@@ -75,7 +77,7 @@ export const CoinStack: React.FC<{
     coins.push(
       <group
         key={i}
-        position={[cx, i * PITCH + COIN_T / 2 + (1 - fall) * 220, 0]}
+        position={[cx, i * PITCH + COIN_T / 2 + (1 - fall) * dropFrom, 0]}
         rotation={[(1 - spin) * Math.PI * 1.3, 0, (1 - spin) * 0.4]}
         scale={[s * (1 + sq * 0.5), s * (1 - sq), s * (1 + sq * 0.5)]}
       >
