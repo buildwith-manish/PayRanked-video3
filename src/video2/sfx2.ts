@@ -8,7 +8,6 @@
  *   whoosh_m         every scene change (the whip); replaced by riser + hit at the two big reveals
  *   chip / pop       a bar or pill appearing; soft
  *   tick             a number counting; very soft
- *   blip_0..8        the NEXT teaser, pitched up one step per city, so the countdown builds
  * The voice is on almost all the time, so everything except the hero cues is quiet and is ducked under it (duck.ts).
  */
 import {Cue, SfxName} from '../audio/cues';
@@ -17,9 +16,20 @@ import {END_SCREEN_SECONDS, d, group} from './layout';
 
 const cues: Cue[] = [];
 const add = (sfx: SfxName, at: number, gain = 0.5, hero = false) => cues.push({sfx, at, gain, hero});
-/** A counter: a few soft ticks while a number rolls (CountMoney lasts 30 design frames). */
-const ticks = (start: number, n = 5, step = 5, gain = 0.3) => {
-  for (let i = 0; i < n; i++) add((`tick_${i % 3}`) as SfxName, start + 4 + i * step, gain);
+/**
+ * A counter: soft ticks that brake with the number. The counters use the `roll` curve (fast start, hard brake), but the value
+ * covers most of its distance in the first few frames, so ticks placed at equal value steps would machine-gun at the start.
+ * Instead the gaps grow (time ~ (k/n)^1.6): quick ticks while it races, then slower ones as the last digits click into place.
+ * `step` is kept for older call sites.
+ */
+const ticks = (start: number, n = 5, _step = 5, gain = 0.3, dur = 36) => {
+  const seen = new Set<number>();
+  for (let k = 1; k <= n; k++) {
+    let f = Math.round(dur * Math.pow(k / n, 1.6));
+    if (seen.has(f)) f++; // never stack two ticks on one frame
+    seen.add(f);
+    add((`tick_${k % 3}`) as SfxName, start + f, gain);
+  }
 };
 const whoosh = (t: number) => add('whoosh_m', t, 0.45);
 
@@ -67,7 +77,7 @@ for (let rank = 10; rank >= 1; rank--) {
     add('shimmer', o + 4, 0.5);
   } else {
     whoosh(o + 6);
-    add('hit_med', o + 8, 0.8);
+    add('hit_med', o + 3, 0.8); // RankSlam strikes at about 2.3 frames and peaks its overshoot at 4.7
   }
   add('coin_' + ((rank % 4) as 0 | 1 | 2 | 3) as SfxName, o + b.tPower, 0.45);
   ticks(o + b.tPower);
@@ -79,8 +89,6 @@ for (let rank = 10; rank >= 1; rank--) {
   add('pop', o + b.tPin + 2, 0.28); // the locator pin drops
   if (b.tRemember >= 0) add('ding_hi', o + b.tRemember, 0.5);
   if (b.tWin >= 0) add('ding', o + b.tWin, 0.6);
-  // the teaser steps up one blip per city: #10 -> blip_0 ... #2 -> blip_8
-  if (rank > 1) add(('blip_' + (10 - rank)) as SfxName, o + b.tNext, 0.4);
   // the build under the last 1 s of #2 climaxes on the reveal
   if (rank === 2) add('riser_short', o + b.g.frames, 0.4);
 }
