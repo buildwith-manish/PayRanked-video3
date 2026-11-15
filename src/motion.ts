@@ -94,6 +94,10 @@ export const anticipate = (t: number) => {
   return dip + (1 - dip) * antMain((x - A) / (1 - A));
 };
 
+const settleCurve = soft(0.08, 1.2);
+/** Starts from rest, overshoots about 8%, rings out once and is still. For a needle or a bar that should feel physical. */
+export const settleSoft = (t: number) => settleCurve(clamp01(t));
+
 const slamCurve = hit(0.12, 1.5);
 /** Fast in, overshoots about 12%, rings once and settles. For things that strike (rank numbers, the gap, stamps). */
 export const slam = (t: number) => slamCurve(clamp01(t));

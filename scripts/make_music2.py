@@ -63,13 +63,16 @@ def put(bus, x, t, g=1.0, pan=0.0):
 # ---- sections: name -> (t0, t1, level 0..5, pad gain)
 sections = []
 c0, c1 = span('s01_'); sections.append((c0, c1, 1, 0.5))
-m0, m1 = span('s02_'); sections.append((m0, m1, 1, 0.55))
+CH = {x['id']: x for x in L['sections']}   # the silent chapter cards: the bed starts at the card so the music carries through it
+m0, m1 = span('s02_'); m0 = CH['chapter1']['start'] if 'chapter1' in CH else m0; sections.append((m0, m1, 1, 0.55))
 CITY_LEVEL = {10: 1, 9: 1, 8: 2, 7: 2, 6: 3, 5: 3, 4: 4, 3: 4, 2: 4, 1: 5}
 for r in range(10, 0, -1):
-    a, b = span(f'r{r:02d}_'); sections.append((a, b, CITY_LEVEL[r], 0.5))
+    a, b = span(f'r{r:02d}_')
+    if r == 10 and 'chapter2' in CH: a = CH['chapter2']['start']
+    sections.append((a, b, CITY_LEVEL[r], 0.5))
 b0, b1 = span('s03_'); sections.append((b0, b1, 0, 0.45))
-t0, t1 = span('s04_'); sections.append((t0, t1, 4, 0.7))
-k0, k1 = span('s05_'); sections.append((k0, k1, 2, 0.5))
+t0, t1 = span('s04_'); t0 = CH['chapter3']['start'] if 'chapter3' in CH else t0; sections.append((t0, t1, 4, 0.7))
+k0, k1 = span('s05_'); k0 = CH['chapter4']['start'] if 'chapter4' in CH else k0; sections.append((k0, k1, 2, 0.5))
 o0, o1 = span('s06_'); sections.append((o0, o1, 2, 0.5))
 END_SCREEN = L['endScreenSeconds']
 

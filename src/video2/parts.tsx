@@ -1,7 +1,7 @@
 import React from 'react';
 import {useDesignFrame} from '../clock';
-import {C} from '../theme';
-import {glide, roll, slam, tween} from '../motion';
+import {C, mix} from '../theme';
+import {glide, roll, settleSoft, slam, tween} from '../motion';
 import {MaskLine} from '../components/MaskText';
 import {CARD, FONT, FOOTER, MOTION, ROLE, TYPE, heroShadow} from './system';
 import {money} from './layout';
@@ -133,46 +133,122 @@ export const RankSlam: React.FC<{text: string; at: number; color?: string; size?
   );
 };
 
-/** Half-circle dial for a price level, national average = 100 at the top. */
+/**
+ * Price-level gauge. Scale 70-130 with the U.S. average (100) at the top: a green zone for "cheaper than average" and an amber
+ * zone for "pricier", a bright arc from 100 to the reading, ticks (and numbers on the big dial), a tapered needle that swings out
+ * of 100 and settles with a small overshoot, a hub, and a glowing readout. `width < 480` is the compact version used in the city
+ * scenes: no scale numbers, and the readout is usually hidden (`hideValue`).
+ */
 export const Dial: React.FC<{value: number; at: number; width?: number; hideValue?: boolean}> = ({value, at, width = 340, hideValue = false}) => {
   const f = useDesignFrame();
+  const big = width >= 480;
   const lo = 70, hi = 130;
   const ang = (v: number) => Math.PI - ((v - lo) / (hi - lo)) * Math.PI;
-  const p = tween(f, at, 34, glide);
+  const p = tween(f, at, 44, settleSoft);
   const cur = 100 + (value - 100) * p;
   const R = width / 2 - 20, cx = width / 2, cy = width / 2 + 30;
-  const pt = (v: number, r: number) => [cx + r * Math.cos(ang(v)), cy - r * Math.sin(ang(v))];
-  const [nx, ny] = pt(cur, R - 8);
-  const [t0x, t0y] = pt(100, R + 8), [t1x, t1y] = pt(100, R - 22);
+  const pt = (v: number, r: number): [number, number] => [cx + r * Math.cos(ang(v)), cy - r * Math.sin(ang(v))];
   const col = value > 100 ? ROLE.rent : ROLE.buying;
+  const light = mix(col, '#ffffff', 0.38);
+  const dark = mix(col, C.navy3, 0.35);
+  const tw = big ? 20 : 14; // track thickness
+  const id = `dial${width}`;
+  const arc = (a: number, b: number, r = R) => {
+    const [x0, y0] = pt(a, r), [x1, y1] = pt(b, r);
+    return `M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`;
+  };
+  const draw = tween(f, at - 6, 28, glide);
+  const land = Math.max(0, 1 - (f - (at + 28)) / 24) * (f > at + 28 ? 1 : 0); // one glow pulse as the needle lands
+  const lowV = Math.min(100, cur), highV = Math.max(100, cur);
+  const [nx, ny] = pt(cur, R - 12);
+  const a = ang(cur);
+  const dx = Math.cos(a), dy = -Math.sin(a), px = Math.sin(a), py = Math.cos(a);
+  const bw = big ? 8 : 6, tail = big ? 34 : 24;
+  const needle = `${nx},${ny} ${cx + px * bw},${cy + py * bw} ${cx - dx * tail},${cy - dy * tail} ${cx - px * bw},${cy - py * bw}`;
+  const fs = Math.round(width * 0.105);
+  const hubR = big ? 22 : 15;
+  const ticks: React.ReactNode[] = [];
+  for (let v = lo; v <= hi; v += 5) {
+    if (v === 100) continue;
+    const major = v % 10 === 0;
+    const [x0, y0] = pt(v, R - tw / 2 - 8), [x1, y1] = pt(v, R - tw / 2 - 8 - (major ? (big ? 24 : 16) : big ? 12 : 8));
+    ticks.push(<line key={v} x1={x0} y1={y0} x2={x1} y2={y1} stroke="#fff" strokeOpacity={(major ? 0.55 : 0.28) * tween(f, at - 6 + ((v - lo) / 5) * 1.2, 8)} strokeWidth={major ? 3 : 2} strokeLinecap="round" />);
+    if (big && major) {
+      const [lx, ly] = pt(v, R - tw / 2 - 66);
+      ticks.push(<text key={`l${v}`} x={lx} y={ly + 9} textAnchor="middle" fill={C.muted} fillOpacity={tween(f, at - 4 + ((v - lo) / 10) * 2, 10)} fontSize={TYPE.footnote} fontWeight={600} fontFamily={FONT.num} style={{fontVariantNumeric: 'tabular-nums'}}>{v}</text>);
+    }
+  }
+  const [t0x, t0y] = pt(100, R + tw / 2 + 12), [t1x, t1y] = pt(100, R - tw / 2 - (big ? 34 : 22));
   return (
-    <svg width={width} height={cy + 60} style={{position: 'absolute', opacity: tween(f, at - 4, 10)}}>
-      <path d={`M ${cx - R} ${cy} A ${R} ${R} 0 0 1 ${cx + R} ${cy}`} stroke="rgba(255,255,255,0.14)" strokeWidth={18} fill="none" strokeLinecap="round" />
-      <line x1={t0x} y1={t0y} x2={t1x} y2={t1y} stroke={C.text} strokeWidth={4} />
-      <text x={cx} y={cy - R - 18} textAnchor="middle" fill={C.muted} fontSize={22} fontFamily={FONT.text}>100 = U.S. average</text>
-      <line x1={cx} y1={cy} x2={nx} y2={ny} stroke={col} strokeWidth={8} strokeLinecap="round" />
-      <circle cx={cx} cy={cy} r={12} fill={col} />
-      {!hideValue && <text x={cx} y={cy + 50} textAnchor="middle" fill={col} fontSize={34} fontWeight={700} fontFamily={FONT.num} style={{fontVariantNumeric: 'tabular-nums'}}>{cur.toFixed(1)}</text>}
+    <svg width={width} height={cy + (hideValue ? 56 : fs + 78)} style={{position: 'absolute', opacity: tween(f, at - 6, 10), overflow: 'visible'}}>
+      <defs>
+        <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1={cx - R} y1={cy} x2={cx + R} y2={cy}>
+          <stop offset="0" stopColor={value > 100 ? dark : light} />
+          <stop offset="1" stopColor={value > 100 ? light : dark} />
+        </linearGradient>
+        <linearGradient id={`${id}n`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor={dark} />
+          <stop offset="1" stopColor={light} />
+        </linearGradient>
+        <filter id={`${id}b`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation={big ? 10 : 7} /></filter>
+        <filter id={`${id}s`} x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#02060E" floodOpacity="0.55" /></filter>
+      </defs>
+      {/* bezel */}
+      <path d={arc(lo, hi, R + tw / 2 + 10)} stroke="rgba(255,255,255,0.10)" strokeWidth={2} fill="none" strokeLinecap="round" pathLength={1} strokeDasharray={`${draw} 1`} />
+      {/* zones: cheaper than average (mint) and pricier (amber), dim until the reading lights part of them */}
+      <path d={arc(lo, 100)} stroke={ROLE.buying} strokeOpacity={0.2} strokeWidth={tw} fill="none" strokeLinecap="round" pathLength={1} strokeDasharray={`${draw} 1`} />
+      <path d={arc(100, hi)} stroke={ROLE.rent} strokeOpacity={0.2} strokeWidth={tw} fill="none" strokeLinecap="round" pathLength={1} strokeDasharray={`${draw} 1`} />
+      {/* the reading: a bright arc from 100 out to the needle, with a soft glow under it */}
+      {highV - lowV > 0.05 && (
+        <>
+          <path d={arc(lowV, highV)} stroke={col} strokeOpacity={0.4 + 0.35 * land} strokeWidth={tw + 8} fill="none" strokeLinecap="round" filter={`url(#${id}b)`} />
+          <path d={arc(lowV, highV)} stroke={`url(#${id}g)`} strokeWidth={tw} fill="none" strokeLinecap="round" />
+        </>
+      )}
+      {ticks}
+      {/* 100 = the U.S. average */}
+      <line x1={t0x} y1={t0y} x2={t1x} y2={t1y} stroke={C.text} strokeWidth={4} strokeLinecap="round" opacity={tween(f, at - 6, 10)} />
+      <text x={cx} y={cy - R - tw / 2 - 22} textAnchor="middle" fill={C.muted} fontSize={big ? TYPE.footnote : 22} fontWeight={600} fontFamily={FONT.text} letterSpacing={big ? 1 : 0}>100 = U.S. average</text>
+      {/* needle and hub */}
+      <polygon points={needle} fill={`url(#${id}n)`} filter={`url(#${id}s)`} />
+      <circle cx={cx} cy={cy} r={hubR} fill={C.navy2} stroke={col} strokeWidth={big ? 4 : 3} filter={`url(#${id}s)`} />
+      <circle cx={cx} cy={cy} r={hubR * 0.36} fill={light} />
+      {!hideValue && (
+        <>
+          <text x={cx} y={cy + hubR + fs * 0.95 + 14} textAnchor="middle" fill={col} fillOpacity={0.55 + 0.3 * land} fontSize={fs} fontWeight={700} fontFamily={FONT.num} filter={`url(#${id}b)`} style={{fontVariantNumeric: 'tabular-nums'}}>{cur.toFixed(1)}</text>
+          <text x={cx} y={cy + hubR + fs * 0.95 + 14} textAnchor="middle" fill={col} fontSize={fs} fontWeight={700} fontFamily={FONT.num} style={{fontVariantNumeric: 'tabular-nums'}}>{cur.toFixed(1)}</text>
+        </>
+      )}
     </svg>
   );
 };
 
-/** Index bar centred on 100 (the national average): longer to the right = pricier than average, to the left = cheaper. */
+/**
+ * Index bar centred on 100 (the national average): longer to the right = pricier than average, to the left = cheaper. A recessed
+ * track with faint quarter lines, a gradient fill with a lit top edge and a glowing end cap, a bar that swings out and settles
+ * with a small overshoot, and a value that counts up in the bar's own colour.
+ */
 export const IndexBar: React.FC<{label: string; value: number; color: string; at: number; width?: number; span?: number}> = ({label, value, color, at, width = 800, span = 75}) => {
   const f = useDesignFrame();
-  const p = tween(f, at, MOTION.enterFrames + 10, glide);
+  const p = tween(f, at, MOTION.enterFrames + 14, settleSoft);
   const half = width / 2;
   const px = Math.max(-half, Math.min(half, ((value - 100) / span) * half)) * p;
   const barW = Math.max(p > 0 ? 6 : 0, Math.abs(px));
+  const light = mix(color, '#ffffff', 0.4);
+  const dark = mix(color, C.navy3, 0.3);
+  const dir = value >= 100 ? 1 : -1;
+  const capOn = tween(f, at + 4, 10);
   return (
     <div style={{width, opacity: tween(f, at, 8)}}>
       <div style={{display: 'flex', justifyContent: 'space-between', fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, color: C.text, marginBottom: 8}}>
         <span>{label}</span>
-        <span style={{color, fontFamily: FONT.num, fontVariantNumeric: 'tabular-nums'}}>{(100 + (value - 100) * tween(f, at, MOTION.enterFrames + 10, roll)).toFixed(1)}</span>
+        <span style={{color, fontFamily: FONT.num, fontVariantNumeric: 'tabular-nums', textShadow: `0 0 20px ${color}66`}}>{(100 + (value - 100) * tween(f, at, MOTION.enterFrames + 10, roll)).toFixed(1)}</span>
       </div>
-      <div style={{position: 'relative', height: 30, borderRadius: 15, background: 'rgba(255,255,255,0.08)'}}>
-        <div style={{position: 'absolute', top: 0, height: '100%', left: half + (px < 0 ? -barW : 0), width: barW, borderRadius: 15, background: color}} />
-        <div style={{position: 'absolute', left: half - 1.5, top: -8, width: 3, height: 46, background: C.text, opacity: 0.8}} />
+      <div style={{position: 'relative', height: 30, borderRadius: 15, background: 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.11))', boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.38)', border: '1px solid rgba(255,255,255,0.06)', boxSizing: 'border-box'}}>
+        {[0.25, 0.75].map((q) => <div key={q} style={{position: 'absolute', left: `${q * 100}%`, top: 6, bottom: 6, width: 1, background: 'rgba(255,255,255,0.10)'}} />)}
+        <div style={{position: 'absolute', top: 2, height: 26, left: half + (px < 0 ? -barW : 0), width: barW, borderRadius: 13, background: `linear-gradient(${dir > 0 ? 90 : 270}deg, ${dark}, ${light})`, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.38), 0 0 22px ${color}66`}} />
+        {barW > 14 && <div style={{position: 'absolute', top: 7, left: half + px - 8, width: 16, height: 16, borderRadius: 8, background: '#fff', opacity: 0.9 * capOn, boxShadow: `0 0 14px 3px ${color}`}} />}
+        <div style={{position: 'absolute', left: half - 1.5, top: -8, width: 3, height: 46, borderRadius: 2, background: C.text, opacity: 0.85, boxShadow: '0 0 10px rgba(232,238,247,0.45)'}} />
       </div>
     </div>
   );

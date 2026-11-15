@@ -1,8 +1,8 @@
 import React from 'react';
 import {Img, staticFile} from 'remotion';
 import {useDesignFrame} from '../clock';
-import {C} from '../theme';
-import {glide, roll, slam, tween} from '../motion';
+import {C, mix} from '../theme';
+import {glide, roll, settleSoft, slam, tween} from '../motion';
 import {CoinStack} from '../components/CoinStack';
 import {CARD, FONT, MOTION, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
 import {MetroMap} from './MetroMap';
@@ -95,7 +95,7 @@ export const Method: React.FC = () => {
     <>
       <div style={{position: 'absolute', inset: 0, opacity: 1 - mapIn}}>
       <ChapterTag n={1} title="The method" at={6} />
-      <Enter at={rel[0] + 24} style={{left: 160, top: 190}}><Dial value={byRank(10).bea.allItems} at={tDial} width={620} /></Enter>
+      <Enter at={rel[0] + 24} style={{left: 160, top: 168}}><Dial value={byRank(10).bea.allItems} at={tDial} width={620} /></Enter>
       <SourceFooter items={[{at: rel[0] + 24, text: SRC.bea}]} />
       <Enter at={rel[0] + 10} style={{left: 960, top: 190}}>
         <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, color: C.text, width: 800}}>Bureau of Economic Analysis<br /><span style={{color: C.muted}}>price level of every metro area</span></div>
@@ -230,22 +230,43 @@ export const RentBreak: React.FC = () => {
       <div style={{position: 'absolute', left: 160, top: 70, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: ROLE.rent}}>
         <MaskWords text="A year of rent vs. the typical paycheck" start={4} step={4} dur={18} />
       </div>
+      {/* axis: faint gridlines every 10 %, the 40 % threshold drawn as a dashed white line; numbers along the bottom */}
+      {(() => {
+        const trackL = 160 + 360, trackW = 1400 - 360 - 120, rowsTop = 196, rowsH = 9 * 68 + 36;
+        const on = tween(f, tMiami - 4, 16);
+        return (
+          <>
+            {[0, 10, 20, 30, 40, 50, 60].map((v) => {
+              const x = trackL + (v / 60) * trackW, thr = v === 40;
+              return (
+                <React.Fragment key={v}>
+                  <div style={{position: 'absolute', left: x - (thr ? 1.5 : 0.5), top: rowsTop - 14, width: thr ? 3 : 1, height: rowsH + 28, background: thr ? 'transparent' : 'rgba(255,255,255,0.07)', borderLeft: thr ? '3px dashed rgba(232,238,247,0.75)' : undefined, opacity: on}} />
+                  <div style={{position: 'absolute', left: x - 60, width: 120, textAlign: 'center', top: rowsTop + rowsH + 18, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.footnote, color: thr ? C.text : C.muted, opacity: on * (thr ? 1 : 0.75), fontVariantNumeric: 'tabular-nums'}}>{v}%</div>
+                </React.Fragment>
+              );
+            })}
+          </>
+        );
+      })()}
       {rows.map((m, i) => {
         const at = i === 0 ? tMiami : tLA + (i - 1) * 8;
-        const p = tween(f, at, 24, glide);
+        const p = tween(f, at, 26, settleSoft);
+        const hot = m.rentShareOfWagePct > 40;
+        const pct = Math.max(0, (m.rentShareOfWagePct / 60) * 100 * p);
+        const base = hot ? ROLE.rent : mix(ROLE.rent, C.navy3, 0.3);
         return (
-          <div key={m.rank} style={{position: 'absolute', left: 160, top: 200 + i * 74, width: 1400, opacity: tween(f, at, 8), display: 'flex', alignItems: 'center'}}>
-            <div style={{width: 360, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.text}}>{shownName(m)}</div>
-            <div style={{flex: 1, height: 36, borderRadius: 18, background: 'rgba(255,255,255,0.08)', position: 'relative'}}>
-              <div style={{width: `${(m.rentShareOfWagePct / 60) * 100 * p}%`, height: '100%', borderRadius: 18, background: m.rentShareOfWagePct > 40 ? ROLE.rent : `${ROLE.rent}99`}} />
-              <div style={{position: 'absolute', left: `${(40 / 60) * 100}%`, top: -6, width: 3, height: 48, background: C.text, opacity: 0.7}} />
+          <div key={m.rank} style={{position: 'absolute', left: 160, top: 196 + i * 68, width: 1400, opacity: tween(f, at, 8), display: 'flex', alignItems: 'center'}}>
+            <div style={{width: 360, fontFamily: FONT.text, fontWeight: hot ? 700 : 600, fontSize: TYPE.caption, color: hot ? C.text : C.muted}}>{shownName(m)}</div>
+            <div style={{flex: 1, height: 36, borderRadius: 18, background: 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.11))', boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.38)', border: '1px solid rgba(255,255,255,0.06)', boxSizing: 'border-box', position: 'relative'}}>
+              <div style={{position: 'absolute', left: 0, top: 2, width: `${pct}%`, height: 30, borderRadius: 15, background: `linear-gradient(90deg, ${mix(base, C.navy3, hot ? 0.3 : 0.1)}, ${hot ? mix(base, '#ffffff', 0.3) : mix(base, '#ffffff', 0.08)})`, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.32)${hot ? `, 0 0 24px ${ROLE.rent}55` : ''}`}} />
+              {pct > 3 && <div style={{position: 'absolute', top: 10, left: `calc(${pct}% - 12px)`, width: 14, height: 14, borderRadius: 7, background: '#fff', opacity: hot ? 0.92 : 0.5, boxShadow: hot ? `0 0 14px 3px ${ROLE.rent}` : 'none'}} />}
             </div>
-            <div style={{width: 120, textAlign: 'right', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: ROLE.rent}}>{(m.rentShareOfWagePct * p).toFixed(0)}%</div>
+            <div style={{width: 120, textAlign: 'right', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: hot ? ROLE.rent : mix(ROLE.rent, C.navy3, 0.2), fontVariantNumeric: 'tabular-nums', textShadow: hot ? `0 0 20px ${ROLE.rent}66` : undefined}}>{(m.rentShareOfWagePct * Math.min(1, p)).toFixed(0)}%</div>
           </div>
         );
       })}
-      <Enter at={tNote} style={{left: 160, top: 922}}><Tag text="OUR OWN CALCULATION · 12 × Census ACS 2024 rent ÷ BLS OEWS May 2024 median wage, before taxes" size={TYPE.footnote} /></Enter>
-      <Enter at={tNote + 6} style={{left: 160, top: 990}}><Label size={TYPE.caption}>white tick = 40%, our own threshold</Label></Enter>
+      <Enter at={tNote} style={{left: 160, top: 958}}><Tag text="OUR OWN CALCULATION · 12 × Census ACS 2024 rent ÷ BLS OEWS May 2024 median wage, before taxes" size={TYPE.footnote} /></Enter>
+      <Enter at={tNote + 6} style={{left: 1133 - 220, top: 896, width: 440, textAlign: 'center'}}><Label size={TYPE.footnote}>dashed line = 40%, our own threshold</Label></Enter>
     </>
   );
 };
@@ -304,7 +325,7 @@ export const Twist: React.FC = () => {
           <div key={m.rank} style={{position: 'absolute', left: 160, top: y, height: rowH - 10, width: 1000, display: 'flex', alignItems: 'center', borderRadius: 14, padding: '0 16px', background: lit ? `${col}22` : CARD.fill, border: `1.5px solid ${lit ? col : CARD.rim}`, boxShadow: lit ? `0 0 ${16 + pulse * 22}px ${col}77` : 'none'}}>
             <div style={{width: 60, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: col}}>{shownRank}</div>
             <div style={{width: 300, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.text}}>{shownName(m)}</div>
-            <div style={{width: (value / maxV) * 380, height: 22, borderRadius: 11, background: col, opacity: 0.9}} />
+            <div style={{width: (value / maxV) * 380, height: 22, borderRadius: 11, background: `linear-gradient(90deg, ${mix(col === C.text ? C.muted : col, C.navy3, 0.3)}, ${col === C.text ? C.text : mix(col, '#ffffff', 0.25)})`, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.3)${lit ? `, 0 0 20px ${col}66` : ''}`}} />
             <div style={{marginLeft: 'auto', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.caption, color: col, fontVariantNumeric: 'tabular-nums'}}>{money(value)}</div>
           </div>
         );

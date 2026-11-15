@@ -12,6 +12,7 @@ import {useDesignFrame} from '../clock';
 import {ROLE} from './system';
 import {MapCamera} from './MetroMap';
 import {ColdOpen, CityScene, Method, Outro, RentBreak, Takeaway, Twist} from './scenes';
+import {CHAPTER_LIST, ChapterCard} from './ChapterCard';
 
 const Seq: React.FC<{from: number; frames: number; name: string; children: React.ReactNode}> = ({from, frames, name, children}) => (
   <Sequence from={toReal(from)} durationInFrames={toReal(frames)} name={name}>
@@ -91,6 +92,15 @@ export const Video2: React.FC = () => {
   let parallax: [number, number] = [0, 0];
   let look: Look = lookFor('coldOpen');
   let map: {rank: number; local: number; frames: number} | null = null;
+  // During a chapter card no scene is on screen: hold the look of the scene that is coming (so the light does not jump back to the cold open).
+  const chapterNext = ['method', 'city 10', 'twist', 'takeaway'];
+  CHAPTER_LIST.forEach((c, i) => {
+    const s = section(c.id);
+    if (globalFrame >= d(s.start) && globalFrame < d(s.start + s.seconds)) {
+      const nxt = parts.find((p) => p.name === chapterNext[i])!;
+      look = lookFor(nxt.name.startsWith('city') ? 'city' : nxt.name, nxt.rank);
+    }
+  });
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
     const local = globalFrame - p.g.from;
@@ -117,6 +127,14 @@ export const Video2: React.FC = () => {
           <SceneCamera frames={p.g.frames} {...p.cam}>{p.node}</SceneCamera>
         </Seq>
       ))}
+      {CHAPTER_LIST.map((c) => {
+        const s = section(c.id);
+        return (
+          <Seq key={c.id} from={d(s.start)} frames={d(s.seconds)} name={c.id}>
+            <ChapterCard n={c.n} frames={d(s.seconds)} />
+          </Seq>
+        );
+      })}
       <Seq from={d(intro.start)} frames={d(intro.seconds)} name="intro">
         <AbsoluteFill style={{backgroundColor: C.navy3}}>
           <OffthreadVideo src={staticFile('intro.mp4')} />

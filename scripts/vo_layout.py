@@ -12,6 +12,7 @@ Rules (from NOTES.md):
   * Shot lengths are whole 30 fps design frames, so every cut lands on a frame.
   * Clips never overlap: each starts after the previous shot ends.
   * The brand intro (public/intro.mp4, 3.5 s, has its own sound) sits between the cold open and the method.
+  * A silent 2.5 s chapter card (CHAPTER_SECONDS) sits before the method, countdown, twist and takeaway; sections chapter1..4.
   * The last shot gets END_SCREEN seconds of picture with no voice, for the end card (YouTube end screens need 5 s or more).
 
 Outputs
@@ -33,6 +34,8 @@ CHECK = '--check' in sys.argv
 FPS = 30
 ONSET, TAIL = 0.10, 0.30        # shot = ONSET + speech + TAIL  (= voice + 0.4 s)
 INTRO_SECONDS = 3.5             # public/intro.mp4 (ffprobe)
+CHAPTER_SECONDS = 2.5           # full-screen chapter card (no voice) before each chapter below; the voice resumes after it
+CHAPTERS = {'method': 1, 'countdown': 2, 'twist': 3, 'takeaway': 4}
 END_SCREEN = 6.0                # silent end-card picture after the last line (decision: change here)
 MAX_GAP = 0.6                   # no silence longer than this between spoken lines (the intro and end screen are exceptions)
 MAX_SHOT = 20.0                 # a new picture at least every 20 s
@@ -40,7 +43,7 @@ MAX_SHOT = 20.0                 # a new picture at least every 20 s
 SECTION_OF = lambda cid: ('coldOpen' if cid.startswith('s01') else 'method' if cid.startswith('s02') else
                           'twist' if cid.startswith('s04') else 'takeaway' if cid.startswith('s05') else
                           'outro' if cid.startswith('s06') else 'countdown')   # r01..r10 and the s03 rent break
-ORDER = ['coldOpen', 'intro', 'method', 'countdown', 'twist', 'takeaway', 'outro']
+ORDER = ['coldOpen', 'intro', 'chapter1', 'method', 'chapter2', 'countdown', 'chapter3', 'twist', 'chapter4', 'takeaway', 'outro']
 
 frames = lambda s: math.ceil(s * FPS - 1e-9) / FPS
 
@@ -76,6 +79,9 @@ prev_sec = None
 for c in clips:
     if prev_sec == 'coldOpen' and c['sec'] != 'coldOpen':
         sections['intro'] = dict(id='intro', start=t, seconds=INTRO_SECONDS); t += INTRO_SECONDS
+    if c['sec'] != prev_sec and c['sec'] in CHAPTERS:
+        cid = f"chapter{CHAPTERS[c['sec']]}"
+        sections[cid] = dict(id=cid, start=t, seconds=CHAPTER_SECONDS); t += CHAPTER_SECONDS
     seconds = frames(ONSET + c['speech'] + TAIL)
     if c is clips[-1]:
         seconds = frames(seconds + END_SCREEN)
@@ -93,7 +99,7 @@ secs = [sections[k] for k in ORDER if k in sections]
 # ---- safety net: no overlap, no long silence between lines
 for a, b in zip(clips, clips[1:]):
     gap = (b['start'] + ONSET) - (a['start'] + ONSET + a['speech'])
-    if gap > MAX_GAP and not (a['sec'] == 'coldOpen' and b['sec'] != 'coldOpen'): problems.append(f"{a['id']} -> {b['id']}: {gap:.2f}s of silence")
+    if gap > MAX_GAP and not (a['sec'] != b['sec'] and (a['sec'] == 'coldOpen' or b['sec'] in CHAPTERS)): problems.append(f"{a['id']} -> {b['id']}: {gap:.2f}s of silence")
     if b['start'] < a['start'] + a['seconds'] - 1e-6: problems.append(f"{a['id']} overlaps {b['id']}")
 
 # ---- report

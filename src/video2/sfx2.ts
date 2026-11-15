@@ -12,7 +12,7 @@
  */
 import {Cue, SfxName} from '../audio/cues';
 import {breakBeats, cityBeats, coldBeats, methodBeats, twistBeats} from './beats';
-import {END_SCREEN_SECONDS, d, group} from './layout';
+import {END_SCREEN_SECONDS, d, group, section} from './layout';
 
 const cues: Cue[] = [];
 const add = (sfx: SfxName, at: number, gain = 0.5, hero = false) => cues.push({sfx, at, gain, hero});
@@ -32,6 +32,16 @@ const ticks = (start: number, n = 5, _step = 5, gain = 0.3, dur = 36) => {
   }
 };
 const whoosh = (t: number) => add('whoosh_m', t, 0.45);
+
+/* ---- chapter cards (silent 2.5 s slots before the method, countdown, twist and takeaway): a swell into the title, a hit as it lands,
+   one soft click per roadmap node. The scene that follows has its own whoosh, so the card adds none on the way out. */
+['chapter1', 'chapter2', 'chapter3', 'chapter4'].forEach((id) => {
+  const o = d(section(id).start);
+  add('swish_long', o + 2, 0.4);
+  for (let k = 0; k < 4; k++) add('click', o + 6 + k * 4, 0.18);
+  add('hit_med', o + 12, 0.55);
+  add('shimmer', o + 16, 0.3);
+});
 
 /* ---- cold open */
 {
