@@ -203,6 +203,12 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
       {rank !== 7 && rank !== 1 && (
         <Enter at={tServBar + 24} style={{left: 1000, top: 962}}><Pill text={driverOf(m).text} color={driverOf(m).color} size={TYPE.caption} /></Enter>
       )}
+      {rank < 10 && (
+        // a different line per city: how far this city's $50,000 goes beyond the one revealed just before it (pure arithmetic on the same buying-power figures)
+        <Enter at={tServBar + 36} style={{left: 160, top: 772}}>
+          <Tag text={`${money(power - byRank(rank + 1).buyingPower50k)} more than #${rank + 1} ${shownName(byRank(rank + 1))}`} color={ROLE.buying} size={TYPE.caption} />
+        </Enter>
+      )}
       <Enter at={tRent} style={{left: 500, top: 874}}>
         <Pill text={`Median rent ${money(m.census.medianGrossRent)}/mo`} color={ROLE.rent} />
       </Enter>
