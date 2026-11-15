@@ -30,9 +30,12 @@ export const ColdOpen: React.FC = () => {
   const big = TYPE.stat;
   return (
     <>
-      {/* presenter avatar: far left, in the empty column beside Person A, so it never touches a number or the source footer */}
-      <Enter at={0} idle={4} rise={18} style={{left: 40, top: 80}}>
-        <Img src={staticFile('avatar.png')} style={{width: 220, height: 'auto', display: 'block', filter: 'drop-shadow(0 10px 24px rgba(2,6,14,0.45))'}} />
+      {/* one avatar per person, small and high (y 12-160) so the coin stacks' "$50,000" ring labels (y ~185+) never run into them */}
+      <Enter at={0} idle={3} rise={14} style={{left: 150, top: 12}}>
+        <Img src={staticFile('avatar.png')} style={{width: 130, height: 'auto', display: 'block', filter: 'drop-shadow(0 8px 18px rgba(2,6,14,0.45))'}} />
+      </Enter>
+      <Enter at={6} idle={3} rise={14} style={{left: 695, top: 12}}>
+        <Img src={staticFile('avatar.png')} style={{width: 130, height: 'auto', display: 'block', transform: 'scaleX(-1)', filter: 'drop-shadow(0 8px 18px rgba(2,6,14,0.45))'}} />
       </Enter>
       <Enter at={4} style={{left: 300, top: 60}}><Meta>Person A</Meta></Enter>
       <Enter at={10} style={{left: 840, top: 60}}><Meta>Person B</Meta></Enter>
