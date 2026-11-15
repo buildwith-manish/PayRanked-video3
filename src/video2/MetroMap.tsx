@@ -373,8 +373,8 @@ const ZOOM_CLOSE = 5.6; // the crowded Northeast: close enough that the pins and
 const CLOSE = new Set(['New York', 'Philadelphia', 'Washington']);
 const FLY_DIP = 0.3; // the camera pulls back by up to 30 % mid-flight so the move reads as travel
 const ZOOM_IN = 36; // frames of the gentle zoom-in after arrival
-const MAP_OPACITY = 0.55;
-const MAP_BLUR = 2.5;
+const MAP_OPACITY = 0.68;
+const MAP_BLUR = 0; // sharp at rest: the map only softens while the camera is flying
 const LABEL_PX = 30; // current city's label, never under 28 px
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -442,7 +442,7 @@ const useMapState = (rank: number, f: number, frames: number) => {
   // screen speed of the camera (px per design frame): the faster the fly, the softer the map
   const a = toScreen(here, cam), b = toScreen(here, cameraAt(rank, f - 0.5, frames));
   const speed = Math.hypot(a[0] - b[0], a[1] - b[1]) * 2;
-  const blur = MAP_BLUR + Math.min(3.5, speed * 0.03);
+  const blur = MAP_BLUR + Math.min(3.5, Math.max(0, speed - 2) * 0.03);
   // the map appears at the first city of each run (#10, and #4 after the rent break) and leaves with the last (#5, #1)
   const fade = (rank === 10 || rank === 4 ? tween(f, 0, 14, glide) : 1) * (rank === 5 || rank === 1 ? 1 - tween(f, frames - 10, 10, (t) => t) : 1);
   return {beats, cam, blur, fade};
@@ -469,6 +469,8 @@ const MapMarks: React.FC<{rank: number; f: number; tPin: number; project: (p: [n
       })}
       {shown > 0 && (
         <>
+          {/* faint mint glow around the current city, so the eye finds it on the dim map */}
+          <div style={{position: 'absolute', left: hx - 340, top: hy - 340, width: 680, height: 680, borderRadius: 340, background: `radial-gradient(circle, ${ROLE.buying}2e 0%, ${ROLE.buying}12 40%, transparent 70%)`, opacity: shown}} />
           <div style={{position: 'absolute', left: hx - 40, top: hy - 40, width: 80, height: 80, boxSizing: 'border-box', borderRadius: 40, border: `3px solid ${ROLE.buying}`, opacity: (1 - ring) * 0.9, transform: `scale(${0.3 + ring * 1.2})`}} />
           <Mark x={hx} y={hy} k={1} lift={lift} opacity={shown} />
           <div style={{position: 'absolute', left: hx, top: hy + 14 - lift, transform: 'translateX(-50%)', opacity: shown, whiteSpace: 'nowrap', fontFamily: FONT.text, fontWeight: 700, fontSize: LABEL_PX, color: C.text, textShadow: '0 2px 8px #000'}}>
@@ -492,7 +494,7 @@ const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
     <Layer fade={fade}>
       <div
         style={{
-          position: 'absolute', left: 0, top: 0, width: W, height: H, transformOrigin: '0 0', opacity: MAP_OPACITY, filter: `blur(${blur}px)`,
+          position: 'absolute', left: 0, top: 0, width: W, height: H, transformOrigin: '0 0', opacity: MAP_OPACITY, filter: blur > 0.15 ? `blur(${blur}px)` : undefined,
           transform: `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.z}) translate(${-cam.cx}px, ${-cam.cy}px)`,
         }}
       >
@@ -541,7 +543,7 @@ const MapCamera3D: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
     () => ({
       cap: new THREE.MeshLambertMaterial({color: COL.top}),
       side: new THREE.MeshLambertMaterial({color: COL.edge}),
-      outline: new THREE.LineBasicMaterial({color: '#e8eef7', transparent: true, opacity: 0.35, toneMapped: false}),
+      outline: new THREE.LineBasicMaterial({color: '#e8eef7', transparent: true, opacity: 0.7, toneMapped: false}),
     }),
     [],
   );
@@ -556,7 +558,7 @@ const MapCamera3D: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
   return (
     <Layer fade={fade}>
       {/* only the states live in the canvas, dimmed and softened like the CSS map; pins, ticks and the label stay crisp on top */}
-      <div style={{position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: MAP_OPACITY, filter: `blur(${blur}px)`}}>
+      <div style={{position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: MAP_OPACITY, filter: blur > 0.15 ? `blur(${blur}px)` : undefined}}>
         <ThreeCanvas width={W} height={H} camera={{fov: FOV, near: 10, far: 9000, position: [0, 0, CAM_D]}} gl={{antialias: true, alpha: true, preserveDrawingBuffer: true}} style={{position: 'absolute', left: 0, top: 0}}>
           <ambientLight intensity={0.55} />
           <directionalLight position={[-700, -600, 1300]} intensity={2.2} color="#fff1dc" />
