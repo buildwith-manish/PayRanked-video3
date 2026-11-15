@@ -190,6 +190,8 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede1}) translate(${-recede1 * 50}px, ${-recede1 * 28}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.22 * recede1}}>
         <div style={{position: 'absolute', left: 500, top: 100}}><RankSlam text={`#${rank}`} at={0} /></div>
         <div style={{position: 'absolute', left: 500, top: 300, fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? TYPE.name : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}><MaskLine start={10} dur={20}>{shownName(m)}</MaskLine></div>
+        {/* soft dark scrim behind the label and the figure, so coastlines and borders on the map never cut through the text (plain gradient, no filter) */}
+        <div style={{position: 'absolute', left: 930, top: 60, width: 560, height: 230, opacity: tween(f, tPower, 14), background: 'radial-gradient(ellipse closest-side at 50% 50%, rgba(5,14,29,0.8) 0%, rgba(5,14,29,0.8) 55%, rgba(5,14,29,0) 100%)', pointerEvents: 'none'}} />
         <Enter at={tPower} style={{left: 1000, top: 110}}><Meta size={TYPE.caption}>Buying power of $50,000</Meta></Enter>
         <div style={{position: 'absolute', left: 1000, top: 160}}>
           <CountMoney from={50000} to={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} size={TYPE.figure} />
