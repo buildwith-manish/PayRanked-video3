@@ -3,7 +3,7 @@ import {useDesignFrame} from '../clock';
 import {C} from '../theme';
 import {glide, slam, tween} from '../motion';
 import {CoinStack} from '../components/CoinStack';
-import {FONT, ROLE, ROLE_LABEL, TYPE, coinsFor} from './system';
+import {FONT, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
 import {MetroMap} from './MetroMap';
 import {Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceLine, Tag} from './parts';
 import {SRC} from './sources';
@@ -114,7 +114,7 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
   const recede2 = tween(f, tRentBar, 20, glide);
   return (
     <>
-      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.4 * recede1}) translate(${-recede1 * 70}px, ${-recede1 * 36}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.16 * recede1}}>
+      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.4 * recede1}) translate(${-recede1 * 70}px, ${-recede1 * 36}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.16 * recede1, filter: defocus(recede1)}}>
         <div style={{position: 'absolute', left: 500, top: 100}}><RankSlam text={`#${rank}`} at={0} /></div>
         <Enter at={10} weight="heavy" idle={1.5} style={{left: 500, top: 300}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? 56 : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}>{shownName(m)}</div></Enter>
         <Stack dollars={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} left={625} top={450} />
@@ -131,7 +131,7 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
           )}
         </Enter>
       </div>
-      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede2}) translate(${-recede2 * 36}px, ${-recede2 * 24}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.12 * recede2}}>
+      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede2}) translate(${-recede2 * 36}px, ${-recede2 * 24}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.12 * recede2, filter: defocus(recede2, 2)}}>
         <div style={{position: 'absolute', left: 1000, top: 380}}><Dial value={m.bea.allItems} at={tBars} width={340} hideValue /></div>
         <Enter at={tBars + 10} style={{left: 1390, top: 410}}>
           <Meta size={30}>Price level</Meta>

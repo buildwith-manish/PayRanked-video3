@@ -2,7 +2,7 @@ import React from 'react';
 import {useDesignFrame} from '../clock';
 import {C} from '../theme';
 import {glide, slam, snap, tween} from '../motion';
-import {FONT, MOTION, ROLE, TYPE} from './system';
+import {FONT, MOTION, ROLE, TYPE, heroShadow} from './system';
 import {METROS, money, shownName} from './layout';
 
 /**
@@ -31,7 +31,7 @@ export const CountMoney: React.FC<{from: number; to: number; at: number; dur?: n
   const v = from + (to - from) * tween(f, at, dur, glide);
   const vis = f >= at;
   return (
-    <span style={{fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, fontVariantNumeric: 'tabular-nums', opacity: vis ? 1 : 0, ...style}}>
+    <span style={{fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, fontVariantNumeric: 'tabular-nums', opacity: vis ? 1 : 0, textShadow: heroShadow(color), ...style}}>
       {prefix}{money(v)}
     </span>
   );
@@ -74,7 +74,7 @@ export const RankSlam: React.FC<{text: string; at: number; color?: string; size?
   const breathe = settled ? Math.sin((f - at) / 30) * 0.006 : 0; // the numeral keeps breathing after it lands
   const glowPulse = settled ? (0.5 + 0.5 * Math.sin((f - at) / 22)) * 18 : 0;
   return (
-    <div style={{position: 'absolute', fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, lineHeight: 1, opacity: o, transform: `scale(${1 + (1 - p) * 0.8 + breathe})`, transformOrigin: '0% 50%', textShadow: `0 0 ${50 + glowPulse}px ${color}88`}}>
+    <div style={{position: 'absolute', fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, lineHeight: 1, opacity: o, transform: `scale(${1 + (1 - p) * 0.8 + breathe})`, transformOrigin: '0% 50%', textShadow: `0 10px 30px rgba(2,6,14,0.5), 0 0 ${50 + glowPulse}px ${color}88`}}>
       {text}
     </div>
   );

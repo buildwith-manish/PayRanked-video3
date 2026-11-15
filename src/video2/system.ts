@@ -48,3 +48,11 @@ export const MOTION = {
 /** The reference stack: $50,000 = this many coins. Every city's stack is value / DOLLARS_PER_COIN. */
 export const DOLLARS_PER_COIN = 5000;
 export const coinsFor = (dollars: number) => dollars / DOLLARS_PER_COIN;
+
+/**
+ * Depth: the hero gets a soft contact shadow plus a coloured rim glow; whatever is not the hero goes slightly out of focus.
+ * heroShadow(color) is a text-shadow for numerals. defocus(p) is a CSS blur() for a layer that recedes (p = 0..1); it returns
+ * undefined below a threshold so a layer that is not receding costs nothing.
+ */
+export const heroShadow = (color: string) => `0 8px 28px rgba(2,6,14,0.55), 0 2px 6px rgba(2,6,14,0.5), 0 0 44px ${color}40`;
+export const defocus = (p: number, maxPx = 2.6) => (p > 0.03 ? `blur(${(p * maxPx).toFixed(2)}px)` : undefined);
