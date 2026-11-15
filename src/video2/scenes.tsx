@@ -168,7 +168,10 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
   return (
     <>
       <SourceFooter items={srcItems} />
-      {rank === 10 && <ChapterTag n={2} title="The countdown" at={10} leaveAt={100} />}
+      {/* Rank 10 only. Stacked above the rank number there is no room (safe top 54 + the tag's ~31 px leaves its bottom at ~85, the
+          number's box starts at 100), so it sits beside it instead, on the right column's left edge (x 1000), same baseline as the
+          other acts' tags. The number ends near x 945, so there is ~55 px of clear air between them. */}
+      {rank === 10 && <ChapterTag n={2} title="The countdown" at={10} leaveAt={100} left={1000} />}
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede1}) translate(${-recede1 * 50}px, ${-recede1 * 28}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.22 * recede1}}>
         <div style={{position: 'absolute', left: 500, top: 100}}><RankSlam text={`#${rank}`} at={0} /></div>
         <div style={{position: 'absolute', left: 500, top: 300, fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? TYPE.name : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}><MaskLine start={10} dur={20}>{shownName(m)}</MaskLine></div>
