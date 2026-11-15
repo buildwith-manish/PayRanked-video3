@@ -228,7 +228,8 @@ export const Dial: React.FC<{value: number; at: number; width?: number; hideValu
  * track with faint quarter lines, a gradient fill with a lit top edge and a glowing end cap, a bar that swings out and settles
  * with a small overshoot, and a value that counts up in the bar's own colour.
  */
-export const IndexBar: React.FC<{label: string; value: number; color: string; at: number; width?: number; span?: number}> = ({label, value, color, at, width = 800, span = 75}) => {
+/** `hero` = the one bar that is this scene's story: only it gets the glow, the glowing end cap and the glowing number. The others stay flat and dimmer. */
+export const IndexBar: React.FC<{label: string; value: number; color: string; at: number; width?: number; span?: number; hero?: boolean}> = ({label, value, color, at, width = 800, span = 75, hero = false}) => {
   const f = useDesignFrame();
   const p = tween(f, at, MOTION.enterFrames + 14, settleSoft);
   const half = width / 2;
@@ -242,12 +243,12 @@ export const IndexBar: React.FC<{label: string; value: number; color: string; at
     <div style={{width, opacity: tween(f, at, 8)}}>
       <div style={{display: 'flex', justifyContent: 'space-between', fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, color: C.text, marginBottom: 8}}>
         <span>{label}</span>
-        <span style={{color, fontFamily: FONT.num, fontVariantNumeric: 'tabular-nums', textShadow: `0 0 20px ${color}66`}}>{(100 + (value - 100) * tween(f, at, MOTION.enterFrames + 10, roll)).toFixed(1)}</span>
+        <span style={{color, fontFamily: FONT.num, fontVariantNumeric: 'tabular-nums', textShadow: hero ? `0 0 20px ${color}66` : undefined}}>{(100 + (value - 100) * tween(f, at, MOTION.enterFrames + 10, roll)).toFixed(1)}</span>
       </div>
       <div style={{position: 'relative', height: 30, borderRadius: 15, background: 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.11))', boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.38)', border: '1px solid rgba(255,255,255,0.06)', boxSizing: 'border-box'}}>
         {[0.25, 0.75].map((q) => <div key={q} style={{position: 'absolute', left: `${q * 100}%`, top: 6, bottom: 6, width: 1, background: 'rgba(255,255,255,0.10)'}} />)}
-        <div style={{position: 'absolute', top: 2, height: 26, left: half + (px < 0 ? -barW : 0), width: barW, borderRadius: 13, background: `linear-gradient(${dir > 0 ? 90 : 270}deg, ${dark}, ${light})`, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.38), 0 0 22px ${color}66`}} />
-        {barW > 14 && <div style={{position: 'absolute', top: 7, left: half + px - 8, width: 16, height: 16, borderRadius: 8, background: '#fff', opacity: 0.9 * capOn, boxShadow: `0 0 14px 3px ${color}`}} />}
+        <div style={{position: 'absolute', top: 2, height: 26, left: half + (px < 0 ? -barW : 0), width: barW, borderRadius: 13, opacity: hero ? 1 : 0.7, background: `linear-gradient(${dir > 0 ? 90 : 270}deg, ${dark}, ${light})`, boxShadow: hero ? `inset 0 2px 0 rgba(255,255,255,0.38), 0 0 22px ${color}66` : 'inset 0 2px 0 rgba(255,255,255,0.2)'}} />
+        {hero && barW > 14 && <div style={{position: 'absolute', top: 7, left: half + px - 8, width: 16, height: 16, borderRadius: 8, background: '#fff', opacity: 0.9 * capOn, boxShadow: `0 0 14px 3px ${color}`}} />}
         <div style={{position: 'absolute', left: half - 1.5, top: -8, width: 3, height: 46, borderRadius: 2, background: C.text, opacity: 0.85, boxShadow: '0 0 10px rgba(232,238,247,0.45)'}} />
       </div>
     </div>

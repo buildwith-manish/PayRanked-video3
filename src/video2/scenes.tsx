@@ -130,14 +130,14 @@ export const Method: React.FC = () => {
  */
 const driverOf = (m: Metro) => {
   const parts = [
-    {label: ROLE_LABEL.rent, v: m.bea.rents, color: ROLE.rent},
-    {label: ROLE_LABEL.goods, v: m.bea.goods, color: ROLE.goods},
-    {label: ROLE_LABEL.services, v: m.bea.otherServices, color: ROLE.services},
+    {key: 'rent', label: ROLE_LABEL.rent, v: m.bea.rents, color: ROLE.rent},
+    {key: 'goods', label: ROLE_LABEL.goods, v: m.bea.goods, color: ROLE.goods},
+    {key: 'services', label: ROLE_LABEL.services, v: m.bea.otherServices, color: ROLE.services},
   ];
   const up = m.bea.allItems >= 100;
   const best = parts.reduce((a, b) => ((up ? b.v - a.v : a.v - b.v) > 0 ? b : a));
   const pct = Math.round(Math.abs(best.v - 100));
-  return {text: `${best.label}: ${pct}% ${best.v >= 100 ? 'above' : 'below'} average, the biggest ${up ? 'cost driver' : 'saver'}`, color: best.color};
+  return {text: `${best.label}: ${pct}% ${best.v >= 100 ? 'above' : 'below'} average, the biggest ${up ? 'cost driver' : 'saver'}`, color: best.color, key: best.key};
 };
 
 /* ------------------------------------------------------------------ one city of the countdown */
@@ -196,9 +196,9 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
         </Enter>
       </div>
       <div style={{position: 'absolute', left: 1000, top: 625, display: 'flex', flexDirection: 'column', gap: 20}}>
-        <IndexBar label={ROLE_LABEL.rent} value={m.bea.rents} color={ROLE.rent} at={tRentBar} />
-        <IndexBar label={ROLE_LABEL.goods} value={m.bea.goods} color={ROLE.goods} at={tGoodsBar} />
-        <IndexBar label="Other services" value={m.bea.otherServices} color={ROLE.services} at={tServBar} />
+        <IndexBar label={ROLE_LABEL.rent} value={m.bea.rents} color={ROLE.rent} at={tRentBar} hero={driverOf(m).key === 'rent'} />
+        <IndexBar label={ROLE_LABEL.goods} value={m.bea.goods} color={ROLE.goods} at={tGoodsBar} hero={driverOf(m).key === 'goods'} />
+        <IndexBar label="Other services" value={m.bea.otherServices} color={ROLE.services} at={tServBar} hero={driverOf(m).key === 'services'} />
       </div>
       {rank !== 7 && rank !== 1 && (
         <Enter at={tServBar + 24} style={{left: 1000, top: 962}}><Pill text={driverOf(m).text} color={driverOf(m).color} size={TYPE.caption} /></Enter>
@@ -221,6 +221,7 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
 };
 
 /* ------------------------------------------------------------------ rent vs paycheck */
+const RB_ROW_W = 1600, RB_MON_W = 270; // row width and the new "months of pay" column
 export const RentBreak: React.FC = () => {
   const f = useDesignFrame();
   const {tMiami, tLA, tNote} = breakBeats();
@@ -232,7 +233,7 @@ export const RentBreak: React.FC = () => {
       </div>
       {/* axis: faint gridlines every 10 %, the 40 % threshold drawn as a dashed white line; numbers along the bottom */}
       {(() => {
-        const trackL = 160 + 360, trackW = 1400 - 360 - 120, rowsTop = 196, rowsH = 9 * 68 + 36;
+        const trackL = 160 + 360, trackW = RB_ROW_W - 360 - 120 - RB_MON_W, rowsTop = 196, rowsH = 9 * 68 + 36;
         const on = tween(f, tMiami - 4, 16);
         return (
           <>
@@ -257,18 +258,19 @@ export const RentBreak: React.FC = () => {
         const barFrom = hot ? mix(ROLE.rent, C.navy3, 0.3) : mix(ROLE.goods, C.navy3, 0.45);
         const barTo = hot ? mix(ROLE.rent, '#ffffff', 0.3) : mix(ROLE.goods, '#ffffff', 0.05);
         return (
-          <div key={m.rank} style={{position: 'absolute', left: 160, top: 196 + i * 68, width: 1400, opacity: tween(f, at, 8), display: 'flex', alignItems: 'center'}}>
+          <div key={m.rank} style={{position: 'absolute', left: 160, top: 196 + i * 68, width: RB_ROW_W, opacity: tween(f, at, 8), display: 'flex', alignItems: 'center'}}>
             <div style={{width: 360, fontFamily: FONT.text, fontWeight: hot ? 700 : 600, fontSize: TYPE.caption, color: hot ? C.text : C.muted}}>{shownName(m)}</div>
             <div style={{flex: 1, height: 36, borderRadius: 18, background: 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.11))', boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.38)', border: '1px solid rgba(255,255,255,0.06)', boxSizing: 'border-box', position: 'relative'}}>
               <div style={{position: 'absolute', left: 0, top: 2, width: `${pct}%`, height: 30, borderRadius: 15, background: `linear-gradient(90deg, ${barFrom}, ${barTo})`, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.32)${hot ? `, 0 0 24px ${ROLE.rent}55` : ''}`}} />
               {pct > 3 && <div style={{position: 'absolute', top: 10, left: `calc(${pct}% - 12px)`, width: 14, height: 14, borderRadius: 7, background: '#fff', opacity: hot ? 0.92 : 0.5, boxShadow: hot ? `0 0 14px 3px ${ROLE.rent}` : 'none'}} />}
             </div>
             <div style={{width: 120, textAlign: 'right', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: hot ? ROLE.rent : C.muted, fontVariantNumeric: 'tabular-nums', textShadow: hot ? `0 0 20px ${ROLE.rent}66` : undefined}}>{(m.rentShareOfWagePct * Math.min(1, p)).toFixed(0)}%</div>
+            <div style={{width: RB_MON_W, textAlign: 'right', fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.muted, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>{((m.rentShareOfWagePct * 12 / 100) * Math.min(1, p)).toFixed(1)} months of pay</div>
           </div>
         );
       })}
       <Enter at={tNote} style={{left: 160, top: 958}}><Tag text="OUR OWN CALCULATION · 12 × Census ACS 2024 rent ÷ BLS OEWS May 2024 median wage, before taxes" size={TYPE.footnote} /></Enter>
-      <Enter at={tNote + 6} style={{left: 1133 - 320, top: 894, width: 640, textAlign: 'center', whiteSpace: 'nowrap'}}><Label size={TYPE.footnote}>dashed line = 40%, our own threshold</Label></Enter>
+      <Enter at={tNote + 6} style={{left: 160 + 360 + (40 / 60) * (RB_ROW_W - 360 - 120 - RB_MON_W) - 320, top: 894, width: 640, textAlign: 'center', whiteSpace: 'nowrap'}}><Label size={TYPE.footnote}>dashed line = 40%, our own threshold</Label></Enter>
     </>
   );
 };
