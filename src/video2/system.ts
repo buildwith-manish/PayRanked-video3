@@ -31,11 +31,18 @@ export const ROLE_LABEL: Record<Exclude<Role, 'neutral' | 'loss'>, string> = {
 
 /** Type scale (px at 1920x1080). Numbers must read on a phone: nothing important under TYPE.label. */
 export const TYPE = {
-  hero: 220,   // rank slam, the big gap number
-  number: 132, // the dollar figure of a shot
-  title: 84,   // city name
-  label: 40,   // bars, chips
-  source: 26,  // source badges ("BEA", "Census", "BLS")
+  // Every font size in the video is one of these. Large to small: hero numeral, dollar figure, secondary figure, title /
+  // formula, stat, name, label, caption, footnote. Do not add one-off sizes: pick the nearest step.
+  hero: 220,     // rank slam
+  number: 132,   // the dollar figure of a shot, big percentages
+  figure: 104,   // side-by-side dollar figures
+  title: 84,     // city name, formulas
+  stat: 64,      // secondary numbers
+  name: 48,      // long city names, card titles, chips
+  label: 40,     // bars, chips
+  caption: 30,   // pills, kickers, notes
+  footnote: 26,  // smallest allowed: sources and fine print
+  source: 26,    // source footer (same as footnote)
 } as const;
 
 /** The one place every "Source: ..." line lives (bottom-left, inside the title-safe area). */

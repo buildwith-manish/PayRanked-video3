@@ -39,22 +39,22 @@ export const CountMoney: React.FC<{from: number; to: number; at: number; dur?: n
 };
 
 export const Label: React.FC<{children: React.ReactNode; color?: string; size?: number; style?: React.CSSProperties}> = ({children, color = C.muted, size = TYPE.label, style}) => (
-  <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: size, color, letterSpacing: 1, ...style}}>{children}</div>
+  <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: size, color, letterSpacing: '0.03em', ...style}}>{children}</div>
 );
 
 /** Hairline outlined tag: quieter than a solid Pill, for secondary notes and labels. */
-export const Tag: React.FC<{text: string; color?: string; size?: number}> = ({text, color = C.muted, size = 26}) => (
+export const Tag: React.FC<{text: string; color?: string; size?: number}> = ({text, color = C.muted, size = TYPE.footnote}) => (
   <div style={{display: 'inline-block', fontFamily: FONT.text, fontWeight: 600, fontSize: size, color, border: `1.5px solid ${color}`, borderRadius: 999, padding: '6px 20px', letterSpacing: 1}}>{text}</div>
 );
 
 /** Outlined tag with a faint tint (no solid neon fill, no glow). */
-export const Pill: React.FC<{text: string; color: string; size?: number}> = ({text, color, size = 34}) => (
+export const Pill: React.FC<{text: string; color: string; size?: number}> = ({text, color, size = TYPE.caption}) => (
   <div style={{display: 'inline-block', fontFamily: FONT.text, fontWeight: 600, fontSize: size, color, background: `${color}1F`, border: `1.5px solid ${color}`, borderRadius: 999, padding: '10px 28px'}}>{text}</div>
 );
 
 /** Small tracked-out meta text (kickers and captions), the quiet third tier under the numeral and the name. */
-export const Meta: React.FC<{children: React.ReactNode; color?: string; size?: number; style?: React.CSSProperties}> = ({children, color = C.muted, size = 28, style}) => (
-  <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: size, color, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.85, ...style}}>{children}</div>
+export const Meta: React.FC<{children: React.ReactNode; color?: string; size?: number; style?: React.CSSProperties}> = ({children, color = C.muted, size = TYPE.caption, style}) => (
+  <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: size, color, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.85, ...style}}>{children}</div>
 );
 
 export const Source: React.FC<{text: string}> = ({text}) => (
@@ -62,7 +62,7 @@ export const Source: React.FC<{text: string}> = ({text}) => (
 );
 
 /** A small "Source: ..." line that sits next to the number it backs. Shown on the same cue as the number (wrap it in Enter at that cue). */
-export const SourceLine: React.FC<{text: string; size?: number; wrap?: boolean}> = ({text, size = 24, wrap = false}) => (
+export const SourceLine: React.FC<{text: string; size?: number; wrap?: boolean}> = ({text, size = TYPE.footnote, wrap = false}) => (
   <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: size, color: C.muted, whiteSpace: wrap ? 'normal' : 'nowrap', lineHeight: 1.25, textShadow: '0 1px 6px rgba(3,8,18,0.75)'}}>Source: {text}</div>
 );
 
@@ -170,7 +170,7 @@ export const ChapterTag: React.FC<{n: number; title: string; at: number; leaveAt
   const f = useDesignFrame();
   const line = tween(f, at + 4, 22, glide) * (leaveAt === undefined ? 1 : 1 - tween(f, leaveAt, 12, glide));
   return (
-    <div style={{position: 'absolute', left, top, display: 'flex', alignItems: 'center', gap: 18, fontFamily: FONT.text, fontWeight: 700, fontSize: 26, letterSpacing: 5, textTransform: 'uppercase', whiteSpace: 'nowrap'}}>
+    <div style={{position: 'absolute', left, top, display: 'flex', alignItems: 'center', gap: 18, fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.footnote, letterSpacing: 5, textTransform: 'uppercase', whiteSpace: 'nowrap'}}>
       <MaskLine start={at} leaveAt={leaveAt} dur={16}><span style={{color: ROLE.buying, fontFamily: FONT.num, fontVariantNumeric: 'tabular-nums'}}>{String(n).padStart(2, '0')}</span></MaskLine>
       <div style={{width: 64 * line, height: 2, background: C.muted, opacity: 0.8}} />
       <MaskLine start={at + 3} leaveAt={leaveAt} dur={16}><span style={{color: C.text}}>{title}</span></MaskLine>

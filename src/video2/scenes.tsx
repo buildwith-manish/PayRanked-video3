@@ -26,7 +26,7 @@ export const ColdOpen: React.FC = () => {
   const gap = hou.buyingPower50k - mia.buyingPower50k;
   const split = tween(f, tOther, 30, glide);
   const crack = tween(f, tStops, 14, slam);
-  const big = TYPE.title * 0.72;
+  const big = TYPE.stat;
   return (
     <>
       <Enter at={4} style={{left: 300, top: 60}}><Meta>Person A</Meta></Enter>
@@ -35,23 +35,23 @@ export const ColdOpen: React.FC = () => {
       <Stack dollars={50000 - (50000 - mia.buyingPower50k) * split} at={10} color={split > 0.5 ? ROLE.loss : ROLE.buying} left={870} top={110} scale={1.25} />
       <Enter at={rel[0] + 30} style={{left: 300, top: 600}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
       <Enter at={rel[0] + 36} style={{left: 840, top: 600}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
-      <Enter at={tFirst} style={{left: 300, top: 710}}><CountMoney from={50000} to={hou.buyingPower50k} at={tFirst} color={ROLE.buying} size={TYPE.number * 0.8} /></Enter>
-      <Enter at={tOnly} style={{left: 840, top: 710}}><CountMoney from={50000} to={mia.buyingPower50k} at={tOnly} color={ROLE.loss} size={TYPE.number * 0.8} /></Enter>
-      <Enter at={rel[1] + 20} style={{left: 300, top: 850}}><Label size={32}>buys this much at average U.S. prices</Label></Enter>
+      <Enter at={tFirst} style={{left: 300, top: 710}}><CountMoney from={50000} to={hou.buyingPower50k} at={tFirst} color={ROLE.buying} size={TYPE.figure} /></Enter>
+      <Enter at={tOnly} style={{left: 840, top: 710}}><CountMoney from={50000} to={mia.buyingPower50k} at={tOnly} color={ROLE.loss} size={TYPE.figure} /></Enter>
+      <Enter at={rel[1] + 20} style={{left: 300, top: 850}}><Label size={TYPE.caption}>buys this much at average U.S. prices</Label></Enter>
       <SourceFooter items={[{at: rel[1] + 20, text: SRC.beaCalc}]} />
       <div style={{position: 'absolute', left: 1290, top: 220, opacity: tween(f, tGap, 8), transform: `scale(${1 + (1 - tween(f, tGap, 14, slam)) * 0.8})`, transformOrigin: '0% 50%'}}>
         <div style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.label, color: C.muted}}>THE GAP</div>
-        <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.hero * 0.62, color: ROLE.loss, textShadow: `0 0 50px ${ROLE.loss}88`}}>{money(gap)}</div>
-        <div style={{fontFamily: FONT.text, fontSize: 32, color: C.text}}>just from where they live</div>
+        <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, color: ROLE.loss, textShadow: `0 0 50px ${ROLE.loss}88`}}>{money(gap)}</div>
+        <div style={{fontFamily: FONT.text, fontSize: TYPE.caption, color: C.text}}>just from where they live</div>
       </div>
       <Enter at={tWinner} style={{left: 1290, top: 620}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 24}}>
-          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 110, color: crack > 0.5 ? C.muted : ROLE.buying, transform: `rotate(${crack * -8}deg)`}}>#1</div>
-          <Label color={C.text} size={32}>{crack > 0.5 ? 'stops winning' : '10 metros ranked'}</Label>
+          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.figure, color: crack > 0.5 ? C.muted : ROLE.buying, transform: `rotate(${crack * -8}deg)`}}>#1</div>
+          <Label color={C.text} size={TYPE.caption}>{crack > 0.5 ? 'stops winning' : '10 metros ranked'}</Label>
         </div>
       </Enter>
       <Enter at={tTitle} weight="heavy" rise={0} style={{left: 0, top: 0, width: 1920, height: 1080, background: 'rgba(5,14,29,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-        <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.hero * 0.6, color: C.text}}><MaskWords text="Let's start at the bottom." start={tTitle + 4} step={5} dur={20} /></div>
+        <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, color: C.text}}><MaskWords text="Let's start at the bottom." start={tTitle + 4} step={5} dur={20} /></div>
       </Enter>
     </>
   );
@@ -78,7 +78,7 @@ export const Method: React.FC = () => {
           <span style={{color: ROLE.rent}}>Above 100</span> prices run higher<br /><span style={{color: ROLE.buying}}>Below 100</span> prices run lower
         </div>
       </Enter>
-      <div style={{position: 'absolute', left: 160, top: 640, opacity: eq, transform: `translateY(${(1 - eq) * 30}px)`, fontFamily: FONT.num, fontWeight: 700, fontSize: 80, color: C.text}}>
+      <div style={{position: 'absolute', left: 160, top: 640, opacity: eq, transform: `translateY(${(1 - eq) * 30}px)`, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text}}>
         salary <span style={{color: C.muted}}>×</span> 100 <span style={{color: C.muted}}>÷</span> <span style={{color: ROLE.rent}}>price level</span> <span style={{color: C.muted}}>=</span> <span style={{color: ROLE.buying}}>buying power</span>
       </div>
       <div style={{position: 'absolute', left: 160, top: 790, width: 1300}}>
@@ -142,11 +142,11 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
       {rank === 10 && <ChapterTag n={2} title="The countdown" at={10} leaveAt={100} />}
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.4 * recede1}) translate(${-recede1 * 70}px, ${-recede1 * 36}px)`, transformOrigin: '0% 0%', opacity: 1 - (1 - MOTION.recedeTo) * recede1, filter: defocus(recede1)}}>
         <div style={{position: 'absolute', left: 500, top: 100}}><RankSlam text={`#${rank}`} at={0} /></div>
-        <div style={{position: 'absolute', left: 500, top: 300, fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? 56 : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}><MaskLine start={10} dur={20}>{shownName(m)}</MaskLine></div>
+        <div style={{position: 'absolute', left: 500, top: 300, fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? TYPE.name : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}><MaskLine start={10} dur={20}>{shownName(m)}</MaskLine></div>
         <Stack dollars={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} left={625} top={450} />
-        <Enter at={tPower} style={{left: 1000, top: 110}}><Meta size={30}>Buying power of $50,000</Meta></Enter>
+        <Enter at={tPower} style={{left: 1000, top: 110}}><Meta size={TYPE.caption}>Buying power of $50,000</Meta></Enter>
         <div style={{position: 'absolute', left: 1000, top: 160}}>
-          <CountMoney from={50000} to={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} size={TYPE.number * 0.82} />
+          <CountMoney from={50000} to={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} size={TYPE.figure} />
         </div>
         <Enter at={tPower + 24} style={{left: 1000, top: 285}}>
           {atAvg ? (
@@ -159,8 +159,8 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede2}) translate(${-recede2 * 36}px, ${-recede2 * 24}px)`, transformOrigin: '0% 0%', opacity: 1 - (1 - MOTION.recedeTo) * recede2, filter: defocus(recede2, 2)}}>
         <div style={{position: 'absolute', left: 1000, top: 380}}><Dial value={m.bea.allItems} at={tBars} width={340} hideValue /></div>
         <Enter at={tBars + 10} style={{left: 1390, top: 410}}>
-          <Meta size={30}>Price level</Meta>
-          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 72, color: m.bea.allItems > 100 ? ROLE.rent : ROLE.buying}}>{m.bea.allItems.toFixed(1)}</div>
+          <Meta size={TYPE.caption}>Price level</Meta>
+          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: m.bea.allItems > 100 ? ROLE.rent : ROLE.buying}}>{m.bea.allItems.toFixed(1)}</div>
         </Enter>
       </div>
       <div style={{position: 'absolute', left: 1000, top: 650, display: 'flex', flexDirection: 'column', gap: 20}}>
@@ -169,19 +169,19 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
         <IndexBar label="Other services" value={m.bea.otherServices} color={ROLE.services} at={tServBar} />
       </div>
       {rank !== 7 && rank !== 1 && (
-        <Enter at={tServBar + 24} style={{left: 1000, top: 975}}><Pill text={driverOf(m).text} color={driverOf(m).color} size={28} /></Enter>
+        <Enter at={tServBar + 24} style={{left: 1000, top: 975}}><Pill text={driverOf(m).text} color={driverOf(m).color} size={TYPE.caption} /></Enter>
       )}
       <Enter at={tRent} style={{left: 500, top: 874}}>
         <Pill text={`Median rent ${money(m.census.medianGrossRent)}/mo`} color={ROLE.rent} />
       </Enter>
       {rank === 7 && (
         <Enter at={tRemember} style={{left: 500, top: 944}}>
-          <Pill text={`Median wage ${money(m.wage.medianAnnual)} — remember this`} color={ROLE.wage} size={28} />
+          <Pill text={`Median wage ${money(m.wage.medianAnnual)} — remember this`} color={ROLE.wage} size={TYPE.caption} />
         </Enter>
       )}
       {tWin >= 0 && (
         <Enter at={tWin} style={{left: 500, top: 944}}>
-          <Tag text={`${money(power - byRank(10).buyingPower50k)} more than Miami`} color={C.text} size={30} />
+          <Tag text={`${money(power - byRank(10).buyingPower50k)} more than Miami`} color={C.text} size={TYPE.caption} />
         </Enter>
       )}
     </>
@@ -203,24 +203,24 @@ export const RentBreak: React.FC = () => {
         const p = tween(f, at, 24, glide);
         return (
           <div key={m.rank} style={{position: 'absolute', left: 160, top: 200 + i * 74, width: 1400, opacity: tween(f, at, 8), display: 'flex', alignItems: 'center'}}>
-            <div style={{width: 360, fontFamily: FONT.text, fontWeight: 600, fontSize: 34, color: C.text}}>{shownName(m)}</div>
+            <div style={{width: 360, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.text}}>{shownName(m)}</div>
             <div style={{flex: 1, height: 36, borderRadius: 18, background: 'rgba(255,255,255,0.08)', position: 'relative'}}>
               <div style={{width: `${(m.rentShareOfWagePct / 60) * 100 * p}%`, height: '100%', borderRadius: 18, background: m.rentShareOfWagePct > 40 ? ROLE.rent : `${ROLE.rent}99`}} />
               <div style={{position: 'absolute', left: `${(40 / 60) * 100}%`, top: -6, width: 3, height: 48, background: C.text, opacity: 0.7}} />
             </div>
-            <div style={{width: 120, textAlign: 'right', fontFamily: FONT.num, fontWeight: 700, fontSize: 38, color: ROLE.rent}}>{(m.rentShareOfWagePct * p).toFixed(0)}%</div>
+            <div style={{width: 120, textAlign: 'right', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: ROLE.rent}}>{(m.rentShareOfWagePct * p).toFixed(0)}%</div>
           </div>
         );
       })}
-      <Enter at={tNote} style={{left: 160, top: 922}}><Tag text="OUR OWN CALCULATION · 12 × Census ACS 2024 rent ÷ BLS OEWS May 2024 median wage, before taxes" size={24} /></Enter>
-      <Enter at={tNote + 6} style={{left: 160, top: 990}}><Label size={28}>white tick = 40%, our own threshold</Label></Enter>
+      <Enter at={tNote} style={{left: 160, top: 922}}><Tag text="OUR OWN CALCULATION · 12 × Census ACS 2024 rent ÷ BLS OEWS May 2024 median wage, before taxes" size={TYPE.footnote} /></Enter>
+      <Enter at={tNote + 6} style={{left: 160, top: 990}}><Label size={TYPE.caption}>white tick = 40%, our own threshold</Label></Enter>
     </>
   );
 };
 
 /* ------------------------------------------------------------------ the twist */
 /** Rank change chip: slams in, green up-arrow for a climb, red down-arrow for a drop. */
-const RankChip: React.FC<{from: number; to: number; at: number; size?: number}> = ({from, to, at, size = 44}) => {
+const RankChip: React.FC<{from: number; to: number; at: number; size?: number}> = ({from, to, at, size = TYPE.name}) => {
   const f = useDesignFrame();
   const p = tween(f, at, 14, slam);
   const up = to < from, same = to === from;
@@ -248,18 +248,18 @@ export const Twist: React.FC = () => {
   const changed = Math.round(METROS.filter((m) => m.twistRank !== m.rank).length * tween(f, tHou, 60, roll));
   return (
     <>
-      <Enter at={tHou} style={{left: 1350, top: 150}}><Meta size={24}>Ranks changed</Meta></Enter>
+      <Enter at={tHou} style={{left: 1350, top: 150}}><Meta size={TYPE.footnote}>Ranks changed</Meta></Enter>
       <Enter at={tHou} style={{left: 1670, top: 128}}>
-        <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 64, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>{changed}/10</div>
+        <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>{changed}/10</div>
       </Enter>
       <ChapterTag n={3} title="The twist" at={4} />
       <Enter at={4} style={{left: 160, top: 98}}>
-        <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title * 0.8, color: ROLE.wage}}>
+        <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: ROLE.wage}}>
           {f >= tHou ? 'Paycheck after prices' : 'Same ranking…'}
         </div>
       </Enter>
-      <Enter at={tBadge} style={{left: 960, top: 70}}><Pill text="OUR OWN CALCULATION · wage ÷ price level" color={ROLE.wage} size={28} /></Enter>
-      <Enter at={rel[1] + 60} style={{left: 1330, top: 830, width: 490}}><Label size={24}>Atlanta/Chicago and Dallas/Phoenix are within about $20 of each other: treat each pair as a tie.</Label></Enter>
+      <Enter at={tBadge} style={{left: 960, top: 70}}><Pill text="OUR OWN CALCULATION · wage ÷ price level" color={ROLE.wage} size={TYPE.caption} /></Enter>
+      <Enter at={rel[1] + 60} style={{left: 1330, top: 830, width: 490}}><Label size={TYPE.footnote}>Atlanta/Chicago and Dallas/Phoenix are within about $20 of each other: treat each pair as a tie.</Label></Enter>
       {METROS.map((m) => {
         const stag = (m.rank - 1) * 6;
         const p = tween(f, tHou + stag, 30, glide);
@@ -270,10 +270,10 @@ export const Twist: React.FC = () => {
         const shownRank = p > 0.5 ? m.twistRank : m.rank;
         return (
           <div key={m.rank} style={{position: 'absolute', left: 160, top: y, height: rowH - 10, width: 1000, display: 'flex', alignItems: 'center', borderRadius: 14, padding: '0 16px', background: lit ? `${col}22` : CARD.fill, border: `1.5px solid ${lit ? col : CARD.rim}`, boxShadow: lit ? `0 0 ${16 + pulse * 22}px ${col}77` : 'none'}}>
-            <div style={{width: 60, fontFamily: FONT.num, fontWeight: 700, fontSize: 36, color: col}}>{shownRank}</div>
-            <div style={{width: 300, fontFamily: FONT.text, fontWeight: 600, fontSize: 32, color: C.text}}>{shownName(m)}</div>
+            <div style={{width: 60, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: col}}>{shownRank}</div>
+            <div style={{width: 300, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.text}}>{shownName(m)}</div>
             <div style={{width: (value / maxV) * 380, height: 22, borderRadius: 11, background: col, opacity: 0.9}} />
-            <div style={{marginLeft: 'auto', fontFamily: FONT.num, fontWeight: 700, fontSize: 34, color: col, fontVariantNumeric: 'tabular-nums'}}>{money(value)}</div>
+            <div style={{marginLeft: 'auto', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.caption, color: col, fontVariantNumeric: 'tabular-nums'}}>{money(value)}</div>
           </div>
         );
       })}
@@ -291,7 +291,7 @@ export const Twist: React.FC = () => {
           );
         })}
       </svg>
-      <Enter at={tHou + 40} style={{left: 1268, top: top0 - 40}}><Meta size={22}>Was</Meta></Enter>
+      <Enter at={tHou + 40} style={{left: 1268, top: top0 - 40}}><Meta size={TYPE.footnote}>Was</Meta></Enter>
       <SourceFooter items={[{at: tHou, text: `${SRC.afterPrices} · bars start at $0 · wages are before taxes`}]} />
       {tiePairs.map(([a, b]) => {
         const y1 = top0 + (a.twistRank - 1) * rowH + 6, y2 = top0 + b.twistRank * rowH - 16;
@@ -301,7 +301,7 @@ export const Twist: React.FC = () => {
             <svg width={40} height={y2 - y1 + 4} style={{position: 'absolute', left: 116, top: y1 - 2, opacity: o, overflow: 'visible'}}>
               <path d={`M 34 2 H 12 V ${y2 - y1 + 2} H 34`} fill="none" stroke={C.text} strokeOpacity={0.75} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <div style={{position: 'absolute', left: 100, top: (y1 + y2) / 2 - 30, opacity: o, fontFamily: FONT.text, fontWeight: 700, fontSize: 22, letterSpacing: 3, color: C.text, writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>TIE</div>
+            <div style={{position: 'absolute', left: 100, top: (y1 + y2) / 2 - 30, opacity: o, fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.footnote, letterSpacing: 3, color: C.text, writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>TIE</div>
           </React.Fragment>
         );
       })}
@@ -314,27 +314,27 @@ export const Twist: React.FC = () => {
               {two ? (
                 <>
                   <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between'}}>
-                    <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 36, color: C.text, whiteSpace: 'nowrap'}}>{shownName(m)}</div>
-                    <RankChip from={m.rank} to={m.twistRank} at={at0 + 60} size={28} />
+                    <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: C.text, whiteSpace: 'nowrap'}}>{shownName(m)}</div>
+                    <RankChip from={m.rank} to={m.twistRank} at={at0 + 60} size={TYPE.caption} />
                   </div>
                   <div style={{display: 'flex', gap: 28, marginTop: 6}}>
                     <div>
-                      <Meta color={ROLE.wage} size={22}>Median wage</Meta>
-                      <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 46, color: ROLE.wage}}>{money(m.wage.medianAnnual)}</div>
+                      <Meta color={ROLE.wage} size={TYPE.footnote}>Median wage</Meta>
+                      <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: ROLE.wage}}>{money(m.wage.medianAnnual)}</div>
                     </div>
                     <div>
-                      <Meta color={ROLE.buying} size={22}>After prices</Meta>
-                      <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={ROLE.buying} size={46} /></div>
+                      <Meta color={ROLE.buying} size={TYPE.footnote}>After prices</Meta>
+                      <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={ROLE.buying} size={TYPE.name} /></div>
                     </div>
                   </div>
                 </>
               ) : (
                 <>
-                  <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 48, color: C.text}}>{shownName(m)}</div>
-                  <Meta color={ROLE.wage} size={28}>Median wage</Meta>
-                  <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 64, color: ROLE.wage}}>{money(m.wage.medianAnnual)}</div>
-                  <Meta color={ROLE.buying} size={28}>After prices</Meta>
-                  <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={ROLE.buying} size={64} /></div>
+                  <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: C.text}}>{shownName(m)}</div>
+                  <Meta color={ROLE.wage} size={TYPE.caption}>Median wage</Meta>
+                  <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: ROLE.wage}}>{money(m.wage.medianAnnual)}</div>
+                  <Meta color={ROLE.buying} size={TYPE.caption}>After prices</Meta>
+                  <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={ROLE.buying} size={TYPE.stat} /></div>
                   <RankChip from={m.rank} to={m.twistRank} at={at0 + 60} />
                 </>
               )}
@@ -343,7 +343,7 @@ export const Twist: React.FC = () => {
         );
       })}
       <Enter at={tPill} style={{left: 1330, top: 735}}>
-        <Tag text="Cheapest isn't automatically best" color={C.text} size={28} />
+        <Tag text="Cheapest isn't automatically best" color={C.text} size={TYPE.caption} />
       </Enter>
     </>
   );
@@ -362,41 +362,41 @@ export const Takeaway: React.FC = () => {
     <>
       <ChapterTag n={4} title="The takeaway" at={4} />
       <div style={{position: 'absolute', inset: 0, ...card(0)}}>
-        <Enter at={rel[0]} style={{left: 160, top: 120}}><Label color={ROLE.buying} size={TYPE.title * 0.6}>RULE 1 · compare what salaries buy</Label></Enter>
+        <Enter at={rel[0]} style={{left: 160, top: 120}}><Label color={ROLE.buying} size={TYPE.name}>RULE 1 · compare what salaries buy</Label></Enter>
         <Enter at={rel[0] + 60} style={{left: 160, top: 360}}>
-          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 90, color: C.text}}>$50,000 <span style={{color: C.muted}}>×</span> 100 <span style={{color: C.muted}}>÷</span> <span style={{color: ROLE.rent}}>{mia.bea.allItems.toFixed(1)}</span></div>
+          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text}}>$50,000 <span style={{color: C.muted}}>×</span> 100 <span style={{color: C.muted}}>÷</span> <span style={{color: ROLE.rent}}>{mia.bea.allItems.toFixed(1)}</span></div>
         </Enter>
-        <div style={{position: 'absolute', left: 160, top: 560}}><CountMoney from={50000} to={mia.buyingPower50k} at={rel[0] + 140} color={ROLE.loss} size={TYPE.hero * 0.8} /></div>
+        <div style={{position: 'absolute', left: 160, top: 560}}><CountMoney from={50000} to={mia.buyingPower50k} at={rel[0] + 140} color={ROLE.loss} size={TYPE.number} /></div>
       </div>
       <div style={{position: 'absolute', inset: 0, ...card(1)}}>
-        <Enter at={rel[1]} style={{left: 160, top: 120}}><Label color={ROLE.rent} size={TYPE.title * 0.6}>RULE 2 · put rent next to your pay</Label></Enter>
+        <Enter at={rel[1]} style={{left: 160, top: 120}}><Label color={ROLE.rent} size={TYPE.name}>RULE 2 · put rent next to your pay</Label></Enter>
         {[...METROS].sort((a, b) => b.rentShareOfWagePct - a.rentShareOfWagePct).map((m, i) => (
           <Enter key={m.rank} at={rel[1] + 30 + i * 4} style={{left: 160 + (i % 5) * 340, top: 300 + Math.floor(i / 5) * 260}}>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 80, fontVariantNumeric: 'tabular-nums', color: m.rentShareOfWagePct > 40 ? ROLE.rent : C.muted}}>{(m.rentShareOfWagePct * tween(f, rel[1] + 30 + i * 4, 30, roll)).toFixed(0)}%</div>
-            <Label color={C.text} size={30}>{shownName(m)}</Label>
+            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, fontVariantNumeric: 'tabular-nums', color: m.rentShareOfWagePct > 40 ? ROLE.rent : C.muted}}>{(m.rentShareOfWagePct * tween(f, rel[1] + 30 + i * 4, 30, roll)).toFixed(0)}%</div>
+            <Label color={C.text} size={TYPE.caption}>{shownName(m)}</Label>
           </Enter>
         ))}
-        <Enter at={rel[1] + 90} style={{left: 160, top: 840}}><Pill text={`${over40} of 10 cities: rent is over 40% of the typical wage, before taxes`} color={ROLE.rent} size={34} /></Enter>
+        <Enter at={rel[1] + 90} style={{left: 160, top: 840}}><Pill text={`${over40} of 10 cities: rent is over 40% of the typical wage, before taxes`} color={ROLE.rent} size={TYPE.caption} /></Enter>
       </div>
       <div style={{position: 'absolute', inset: 0, ...card(2)}}>
-        <Enter at={rel[2]} style={{left: 160, top: 120}}><Label color={ROLE.wage} size={TYPE.title * 0.6}>RULE 3 · judge a job offer the same way</Label></Enter>
+        <Enter at={rel[2]} style={{left: 160, top: 120}}><Label color={ROLE.wage} size={TYPE.name}>RULE 3 · judge a job offer the same way</Label></Enter>
         <Enter at={rel[2] + 20} style={{left: 160, top: 330}}>
           <Label>WASHINGTON vs HOUSTON</Label>
           <div style={{display: 'flex', gap: 120, marginTop: 20}}>
-            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>+{(wageUp * tween(f, rel[2] + 40, MOTION.countFrames, roll)).toFixed(0)}%</div><Label color={ROLE.wage}>median wage</Label></div>
-            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.rent, fontVariantNumeric: 'tabular-nums'}}>+{(priceUp * tween(f, rel[2] + 90, MOTION.countFrames, roll)).toFixed(0)}%</div><Label color={ROLE.rent}>prices</Label></div>
+            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>+{(wageUp * tween(f, rel[2] + 40, MOTION.countFrames, roll)).toFixed(0)}%</div><Label color={ROLE.wage}>median wage</Label></div>
+            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, color: ROLE.rent, fontVariantNumeric: 'tabular-nums'}}>+{(priceUp * tween(f, rel[2] + 90, MOTION.countFrames, roll)).toFixed(0)}%</div><Label color={ROLE.rent}>prices</Label></div>
           </div>
         </Enter>
         {[{v: wageUp, c: ROLE.wage, at: rel[2] + 40, y: 690}, {v: priceUp, c: ROLE.rent, at: rel[2] + 90, y: 740}].map((b) => (
           <div key={b.y} style={{position: 'absolute', left: 160, top: b.y, height: 26, width: Math.max(8, (b.v / Math.max(wageUp, priceUp)) * 900 * tween(f, b.at, 36, glide)), borderRadius: 13, background: b.c}} />
         ))}
-        <Enter at={rel[2] + 150} style={{left: 160, top: 830}}><Pill text={`Pay grows ${wageUp > priceUp ? 'faster' : 'slower'} than prices: ${Math.abs(wageUp - priceUp).toFixed(0)} points`} color={wageUp > priceUp ? ROLE.buying : ROLE.loss} size={34} /></Enter>
+        <Enter at={rel[2] + 150} style={{left: 160, top: 830}}><Pill text={`Pay grows ${wageUp > priceUp ? 'faster' : 'slower'} than prices: ${Math.abs(wageUp - priceUp).toFixed(0)} points`} color={wageUp > priceUp ? ROLE.buying : ROLE.loss} size={TYPE.caption} /></Enter>
       </div>
       <div style={{position: 'absolute', inset: 0, ...card(3)}}>
         <Enter at={rel[3]} style={{left: 160, top: 300}}>
-          <Label color={C.text} size={TYPE.title * 0.6}>Medians for each metro area, 2024.</Label>
+          <Label color={C.text} size={TYPE.name}>Medians for each metro area, 2024.</Label>
           <Label size={TYPE.label}>Your own situation will differ.</Label>
-          <Label size={30} style={{marginTop: 14}}>Wages are before taxes; rent is the metro median.</Label>
+          <Label size={TYPE.caption} style={{marginTop: 14}}>Wages are before taxes; rent is the metro median.</Label>
         </Enter>
         <Enter at={rel[3] + 40} style={{left: 160, top: 560}}><Source text={SRC.chips.bea} /><Source text={SRC.chips.rent} /><Source text={SRC.chips.wage} /><Source text="formula + sources in description" /></Enter>
       </div>
@@ -431,15 +431,15 @@ export const Outro: React.FC = () => {
         <Enter key={c.title} at={rel[0] + 30 + i * 70} style={{left: 160 + i * 570, top: 200 + Math.sin(f / 20 + i * 2) * 6, width: 520}}>
           <Card accent={c.col} padding={32} style={{height: 330}}>
             <Label color={c.col}>{c.title.toUpperCase()}</Label>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 50, color: C.text, margin: '12px 0', whiteSpace: 'nowrap'}}>{c.city}</div>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 64, color: c.col, fontVariantNumeric: 'tabular-nums'}}>{c.num ? money(c.num * tween(f, rel[0] + 50 + i * 70, MOTION.countFrames, roll)) : c.value}</div>
+            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: C.text, margin: '12px 0', whiteSpace: 'nowrap'}}>{c.city}</div>
+            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: c.col, fontVariantNumeric: 'tabular-nums'}}>{c.num ? money(c.num * tween(f, rel[0] + 50 + i * 70, MOTION.countFrames, roll)) : c.value}</div>
           </Card>
         </Enter>
       ))}
       <SourceFooter items={[{at: rel[0] + 100, text: 'BEA price levels 2024 · BLS OEWS May 2024 · our calculations'}]} />
       <Enter at={rel[1]} style={{left: 160, top: 620}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text, textShadow: `0 0 ${14 + 14 * (0.5 + 0.5 * Math.sin(f / 9))}px ${ROLE.wage}66`}}>Which city surprised you most?</div></Enter>
       <Enter at={rel[1] + 80} style={{left: 160, top: 760, width: 1500}}><Label style={{textWrap: 'balance'}}>New price data is due in December. If it covers metro areas, this ranking may be updated.</Label></Enter>
-      <Enter at={rel[1] + 100} style={{left: 160, top: 915}}><Label size={30}>General information, not financial advice.</Label></Enter>
+      <Enter at={rel[1] + 100} style={{left: 160, top: 915}}><Label size={TYPE.caption}>General information, not financial advice.</Label></Enter>
       </div>
       {f >= endAt && (
         <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, background: 'rgba(5,14,29,0.96)', opacity: tween(f, endAt, 14)}}>
