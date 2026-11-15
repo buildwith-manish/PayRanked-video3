@@ -30,35 +30,36 @@ export const ColdOpen: React.FC = () => {
   const big = TYPE.stat;
   return (
     <>
-      {/* one avatar per person, small and high (y 12-160) so the coin stacks' "$50,000" ring labels (y ~185+) never run into them */}
-      <Enter at={0} idle={3} rise={14} style={{left: 150, top: 12}}>
-        <div style={{position: 'relative', width: 130}}>
-          <Img src={staticFile('avatar.png')} style={{width: 130, height: 'auto', display: 'block', filter: 'drop-shadow(0 8px 18px rgba(2,6,14,0.45))'}} />
-          <div style={{position: 'absolute', left: '50%', bottom: 6, transform: 'translateX(-50%)', width: 44, height: 44, borderRadius: 22, background: C.navy3, border: `2px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 26, lineHeight: '40px', textAlign: 'center'}}>A</div>
+      {/* The whole group sits 60 px lower than before so the frame is balanced (it was top-heavy); avatars are 190 px wide, one beside each
+          person's label, up in y 20-237 so they stay clear of the coin stacks and their ring labels (y ~245+). */}
+      <Enter at={0} idle={3} rise={14} style={{left: 120, top: 20}}>
+        <div style={{position: 'relative', width: 190}}>
+          <Img src={staticFile('avatar.png')} style={{width: 190, height: 'auto', display: 'block', filter: 'drop-shadow(0 10px 22px rgba(2,6,14,0.45))'}} />
+          <div style={{position: 'absolute', left: '50%', bottom: 8, transform: 'translateX(-50%)', width: 58, height: 58, borderRadius: 29, background: C.navy3, border: `2.5px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 34, lineHeight: '53px', textAlign: 'center'}}>A</div>
         </div>
       </Enter>
-      <Enter at={6} idle={3} rise={14} style={{left: 695, top: 12}}>
-        <div style={{position: 'relative', width: 130}}>
-          <Img src={staticFile('avatar.png')} style={{width: 130, height: 'auto', display: 'block', transform: 'scaleX(-1)', filter: 'drop-shadow(0 8px 18px rgba(2,6,14,0.45))'}} />
-          <div style={{position: 'absolute', left: '50%', bottom: 6, transform: 'translateX(-50%)', width: 44, height: 44, borderRadius: 22, background: C.navy3, border: `2px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 26, lineHeight: '40px', textAlign: 'center'}}>B</div>
+      <Enter at={4} style={{left: 335, top: 112}}><Meta>Person A</Meta></Enter>
+      <Enter at={6} idle={3} rise={14} style={{left: 665, top: 20}}>
+        <div style={{position: 'relative', width: 190}}>
+          <Img src={staticFile('avatar.png')} style={{width: 190, height: 'auto', display: 'block', transform: 'scaleX(-1)', filter: 'drop-shadow(0 10px 22px rgba(2,6,14,0.45))'}} />
+          <div style={{position: 'absolute', left: '50%', bottom: 8, transform: 'translateX(-50%)', width: 58, height: 58, borderRadius: 29, background: C.navy3, border: `2.5px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 34, lineHeight: '53px', textAlign: 'center'}}>B</div>
         </div>
       </Enter>
-      <Enter at={4} style={{left: 300, top: 60}}><Meta>Person A</Meta></Enter>
-      <Enter at={10} style={{left: 840, top: 60}}><Meta>Person B</Meta></Enter>
-      <Stack dollars={50000} at={4} color={ROLE.buying} left={330} top={110} scale={1.25} />
-      <Stack dollars={50000 - (50000 - mia.buyingPower50k) * split} at={10} color={split > 0.5 ? ROLE.loss : ROLE.buying} left={870} top={110} scale={1.25} />
-      <Enter at={rel[0] + 30} style={{left: 300, top: 600}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
-      <Enter at={rel[0] + 36} style={{left: 840, top: 600}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
-      <Enter at={tFirst} style={{left: 300, top: 710}}><CountMoney from={50000} to={hou.buyingPower50k} at={tFirst} color={ROLE.buying} size={TYPE.figure} /></Enter>
-      <Enter at={tOnly} style={{left: 840, top: 710}}><CountMoney from={50000} to={mia.buyingPower50k} at={tOnly} color={ROLE.loss} size={TYPE.figure} /></Enter>
-      <Enter at={rel[1] + 20} style={{left: 300, top: 850}}><Label size={TYPE.caption}>buys this much at average U.S. prices</Label></Enter>
+      <Enter at={10} style={{left: 880, top: 112}}><Meta>Person B</Meta></Enter>
+      <Stack dollars={50000} at={4} color={ROLE.buying} left={330} top={170} scale={1.25} />
+      <Stack dollars={50000 - (50000 - mia.buyingPower50k) * split} at={10} color={split > 0.5 ? ROLE.loss : ROLE.buying} left={870} top={170} scale={1.25} />
+      <Enter at={rel[0] + 30} style={{left: 300, top: 660}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
+      <Enter at={rel[0] + 36} style={{left: 840, top: 660}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
+      <Enter at={tFirst} style={{left: 300, top: 770}}><CountMoney from={50000} to={hou.buyingPower50k} at={tFirst} color={ROLE.buying} size={TYPE.figure} /></Enter>
+      <Enter at={tOnly} style={{left: 840, top: 770}}><CountMoney from={50000} to={mia.buyingPower50k} at={tOnly} color={ROLE.loss} size={TYPE.figure} /></Enter>
+      <Enter at={rel[1] + 20} style={{left: 300, top: 910}}><Label size={TYPE.caption}>buys this much at average U.S. prices</Label></Enter>
       <SourceFooter items={[{at: rel[1] + 20, text: SRC.beaCalc}]} />
-      <div style={{position: 'absolute', left: 1290, top: 220, opacity: tween(f, tGap, 8), transform: `scale(${1 + (1 - tween(f, tGap, 14, slam)) * 0.8})`, transformOrigin: '0% 50%'}}>
+      <div style={{position: 'absolute', left: 1290, top: 280, opacity: tween(f, tGap, 8), transform: `scale(${1 + (1 - tween(f, tGap, 14, slam)) * 0.8})`, transformOrigin: '0% 50%'}}>
         <div style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.label, color: C.muted}}>THE GAP</div>
         <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, color: ROLE.loss, textShadow: `0 0 50px ${ROLE.loss}88`}}>{money(gap)}</div>
         <div style={{fontFamily: FONT.text, fontSize: TYPE.caption, color: C.text}}>just from where they live</div>
       </div>
-      <Enter at={tWinner} style={{left: 1290, top: 620}}>
+      <Enter at={tWinner} style={{left: 1290, top: 680}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 24}}>
           <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.figure, color: crack > 0.5 ? C.muted : ROLE.buying, transform: `rotate(${crack * -8}deg)`}}>#1</div>
           <Label color={C.text} size={TYPE.caption}>{crack > 0.5 ? 'stops winning' : '10 metros ranked'}</Label>
