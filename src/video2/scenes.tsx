@@ -97,6 +97,23 @@ export const Method: React.FC = () => {
   );
 };
 
+/**
+ * The "why": the one price component that moves this city's price level the most, in the direction of its overall level
+ * (a pricey city: the biggest component above average; a cheap one: the biggest below). Computed from the same BEA numbers
+ * the bars show, so it never says anything the bars do not.
+ */
+const driverOf = (m: Metro) => {
+  const parts = [
+    {label: ROLE_LABEL.rent, v: m.bea.rents, color: ROLE.rent},
+    {label: ROLE_LABEL.goods, v: m.bea.goods, color: ROLE.goods},
+    {label: ROLE_LABEL.services, v: m.bea.otherServices, color: ROLE.services},
+  ];
+  const up = m.bea.allItems >= 100;
+  const best = parts.reduce((a, b) => ((up ? b.v - a.v : a.v - b.v) > 0 ? b : a));
+  const pct = Math.round(Math.abs(best.v - 100));
+  return {text: `${best.label}: ${pct}% ${best.v >= 100 ? 'above' : 'below'} average, the biggest ${up ? 'cost driver' : 'saver'}`, color: best.color};
+};
+
 /* ------------------------------------------------------------------ one city of the countdown */
 export const CityScene: React.FC<{rank: number}> = ({rank}) => {
   const f = useDesignFrame();
@@ -146,6 +163,9 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
         <IndexBar label="Other services" value={m.bea.otherServices} color={ROLE.services} at={tServBar} />
       </div>
       <Enter at={tServBar} style={{left: 1000, top: 612}}><SourceLine text={`${SRC.bea} · rent, goods, services`} /></Enter>
+      {rank !== 7 && rank !== 1 && (
+        <Enter at={tServBar + 24} style={{left: 1000, top: 975}}><Pill text={driverOf(m).text} color={driverOf(m).color} size={28} /></Enter>
+      )}
       <Enter at={tRent} style={{left: 500, top: 846}}><SourceLine text={SRC.rent} /></Enter>
       <Enter at={tRent} style={{left: 500, top: 880}}>
         <Pill text={`Median rent ${money(m.census.medianGrossRent)}/mo`} color={ROLE.rent} />

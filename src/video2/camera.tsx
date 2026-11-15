@@ -24,6 +24,8 @@ export type SceneCameraProps = {
   exit?: 'whip' | 'build' | 'none';
   flashColor?: string;
   punchAts?: number[];
+  /** Multiplier on the slow push (default 1). Below 1 the scene is held steadier, for the reveals. */
+  drift?: number;
   children: React.ReactNode;
 };
 
@@ -52,7 +54,8 @@ export const sceneCameraOffset = (
   seed = 0,
   enter: 'whip' | 'flash' | 'none' = 'whip',
   exit: 'whip' | 'build' | 'none' = 'whip',
-  punchAts: number[] = []
+  punchAts: number[] = [],
+  driftMul = 1
 ): CameraOffset => {
   const x = offsetX(f, frames, enter, exit);
   const blurPx = blurLength(x - offsetX(f - 1, frames, enter, exit), 0.5, 48);
@@ -60,9 +63,9 @@ export const sceneCameraOffset = (
   // slow drift: alternate the direction per scene so consecutive cities do not push the same way
   const s = Math.min(1, Math.max(0, f / frames));
   const dir = seed % 2 === 0 ? 1 : -1;
-  let scale = 1 + 0.035 * s;
-  const dx = dir * 14 * s;
-  const dy = ((seed % 3) - 1) * 8 * s;
+  let scale = 1 + 0.035 * s * driftMul;
+  const dx = dir * 14 * s * driftMul;
+  const dy = ((seed % 3) - 1) * 8 * s * driftMul;
 
   // build-up before a big reveal: slow push-in, darker, tighter
   const build = exit === 'build' ? tween(f, frames - BUILD, BUILD, cubicInOut) : 0;
@@ -77,12 +80,12 @@ export const sceneCameraOffset = (
   return {x: x + dx, y: dy, scale, blurPx, build, flash};
 };
 
-export const SceneCamera: React.FC<SceneCameraProps> = ({frames, seed = 0, enter = 'whip', exit = 'whip', flashColor = '#ffffff', punchAts = [], children}) => {
+export const SceneCamera: React.FC<SceneCameraProps> = ({frames, seed = 0, enter = 'whip', exit = 'whip', flashColor = '#ffffff', punchAts = [], drift = 1, children}) => {
   const f = useDesignFrame();
   const uid = useRef(Math.random().toString(36).slice(2, 8));
   const id = `whip_${uid.current}`;
 
-  const {x, y: dy, scale, blurPx: blur, build, flash} = sceneCameraOffset(f, frames, seed, enter, exit, punchAts);
+  const {x, y: dy, scale, blurPx: blur, build, flash} = sceneCameraOffset(f, frames, seed, enter, exit, punchAts, drift);
 
   return (
     <AbsoluteFill>

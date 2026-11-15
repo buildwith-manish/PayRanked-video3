@@ -7,6 +7,7 @@ import {toReal} from '../clock';
 import {MasterAudio, SfxTrack} from '../audio/Sfx';
 import {VIDEO2_CUES} from './sfx2';
 import {cityPrefix, cue, d, group, section} from './layout';
+import {cityBeats} from './beats';
 import {SceneCamera, SceneCameraProps, sceneCameraOffset} from './camera';
 import {useDesignFrame} from '../clock';
 import {ROLE} from './system';
@@ -24,13 +25,21 @@ const Seq: React.FC<{from: number; frames: number; name: string; children: React
  * the countdown meets another act: into #10, out of #5 and into #4 (the rent break sits between them), and out of #1.
  * #2 builds into #1, and #1 arrives with an impact flash.
  */
-const cityCam = (rank: number): Omit<SceneCameraProps, 'frames' | 'children'> => ({
-  seed: rank,
-  enter: rank === 1 ? 'flash' : rank === 10 || rank === 4 ? 'whip' : 'none',
-  exit: rank === 2 ? 'build' : rank === 5 || rank === 1 ? 'whip' : 'none',
-  flashColor: ROLE.buying,
-  punchAts: rank === 1 ? [] : [10],
-});
+const cityCam = (rank: number): Omit<SceneCameraProps, 'frames' | 'children'> => {
+  // A kick on each new hero beat (the dollar figure, then the price level) keeps something moving every 2-4 s; each is a
+  // small 2.5 % punch that settles, on the same cue frames the visuals and sounds use. #1 is held steadier instead: it has
+  // the flash and the build, and the reveal needs room.
+  const b = cityBeats(rank);
+  const beats = [10, b.tPower, b.tDial].filter((t, i, a) => t >= 10 && a.indexOf(t) === i && (i === 0 || t - a[i - 1] >= 14));
+  return {
+    seed: rank,
+    enter: rank === 1 ? 'flash' : rank === 10 || rank === 4 ? 'whip' : 'none',
+    exit: rank === 2 ? 'build' : rank === 5 || rank === 1 ? 'whip' : 'none',
+    flashColor: ROLE.buying,
+    punchAts: rank === 1 ? [] : beats,
+    drift: rank === 1 ? 0.5 : 1,
+  };
+};
 
 /**
  * Video 2. Every sequence is placed by the recorded voiceover (src/audio/vo-layout.json), so picture and voice cannot drift.
@@ -46,7 +55,7 @@ export const Video2: React.FC = () => {
     {name: 'method', g: group('s02_'), node: <Method />, cam: {seed: 1}},
     ...Array.from({length: 10}, (_, i) => 10 - i).map((rank) => ({name: `city ${rank}`, g: group(cityPrefix(rank)), node: <CityScene rank={rank} />, cam: cityCam(rank), rank})),
     {name: 'rentBreak', g: group('s03_'), node: <RentBreak />, cam: {seed: 2, exit: 'build'}},
-    {name: 'twist', g: twistG, node: <Twist />, cam: {seed: 3, enter: 'flash', flashColor: ROLE.wage, punchAts: [cue(twistG, 'houston', twistG.rel[1], {from: 1})]}},
+    {name: 'twist', g: twistG, node: <Twist />, cam: {seed: 3, enter: 'flash', flashColor: ROLE.wage, drift: 0.5, punchAts: [cue(twistG, 'houston', twistG.rel[1], {from: 1})]}},
     {name: 'takeaway', g: group('s05_'), node: <Takeaway />, cam: {seed: 4}},
     {name: 'outro', g: group('s06_'), node: <Outro />, cam: {seed: 5, exit: 'none'}},
   ];
@@ -60,7 +69,7 @@ export const Video2: React.FC = () => {
   for (const p of parts) {
     const local = globalFrame - p.g.from;
     if (local >= 0 && local < p.g.frames) {
-      const off = sceneCameraOffset(local, p.g.frames, p.cam.seed, p.cam.enter, p.cam.exit, p.cam.punchAts);
+      const off = sceneCameraOffset(local, p.g.frames, p.cam.seed, p.cam.enter, p.cam.exit, p.cam.punchAts, p.cam.drift);
       parallax = [off.x, off.y];
       if (p.rank) map = {rank: p.rank, local, frames: p.g.frames};
       break;
