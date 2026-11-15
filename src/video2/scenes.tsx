@@ -1,4 +1,5 @@
 import React from 'react';
+import {Img, staticFile} from 'remotion';
 import {useDesignFrame} from '../clock';
 import {C} from '../theme';
 import {glide, roll, slam, tween} from '../motion';
@@ -29,6 +30,10 @@ export const ColdOpen: React.FC = () => {
   const big = TYPE.stat;
   return (
     <>
+      {/* presenter avatar: far left, in the empty column beside Person A, so it never touches a number or the source footer */}
+      <Enter at={0} idle={4} rise={18} style={{left: 40, top: 80}}>
+        <Img src={staticFile('avatar.png')} style={{width: 220, height: 'auto', display: 'block', filter: 'drop-shadow(0 10px 24px rgba(2,6,14,0.45))'}} />
+      </Enter>
       <Enter at={4} style={{left: 300, top: 60}}><Meta>Person A</Meta></Enter>
       <Enter at={10} style={{left: 840, top: 60}}><Meta>Person B</Meta></Enter>
       <Stack dollars={50000} at={4} color={ROLE.buying} left={330} top={110} scale={1.25} />
