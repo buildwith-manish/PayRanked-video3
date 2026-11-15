@@ -642,7 +642,7 @@ export const Outro: React.FC = () => {
         const breathe = 0.5 + 0.5 * Math.sin(f / 12);
         return (
           <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, background: 'rgba(5,14,29,0.96)', opacity: e}}>
-            <div style={{position: 'absolute', left: 160, top: 96, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text, opacity: pop(0), transform: `translateY(${(1 - pop(0)) * 20}px)`}}>Keep ranking cities</div>
+            <div style={{position: 'absolute', left: 160, top: 58, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, color: C.text, opacity: pop(0), transform: `translateY(${(1 - pop(0)) * 20}px)`}}>Keep ranking cities</div>
             {/* next-video slot */}
             <div style={{position: 'absolute', left: 160, top: 220, width: 800, height: 450, borderRadius: 24, border: `3px dashed ${ROLE.buying}`, background: `${ROLE.buying}0d`, opacity: pop(6), transform: `translateY(${(1 - pop(6)) * 30}px)`}}>
               <div style={{position: 'absolute', left: 28, top: 24, fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.caption, letterSpacing: 3, color: ROLE.buying}}>NEXT VIDEO</div>
@@ -655,7 +655,7 @@ export const Outro: React.FC = () => {
             <div style={{position: 'absolute', left: 1040, width: 450, textAlign: 'center', top: 694, fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.caption, letterSpacing: 3, color: ROLE.wage, opacity: pop(14)}}>PAY RANKED</div>
             <div style={{position: 'absolute', left: 160, top: 760, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text, opacity: pop(22)}}>Subscribe for the December update</div>
             {/* button */}
-            <div style={{position: 'absolute', left: 160, top: 880, height: 76, padding: '0 40px', borderRadius: 38, display: 'flex', alignItems: 'center', background: ROLE.buying, color: C.navy3, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, boxShadow: `0 0 ${18 + 22 * breathe}px ${ROLE.buying}66`, opacity: pop(30), transform: `scale(${0.9 + 0.1 * pop(30)})`, transformOrigin: '0% 50%'}}>Subscribe</div>
+            <div style={{position: 'absolute', left: 160, top: 880, height: 92, padding: '0 48px', borderRadius: 46, display: 'flex', alignItems: 'center', background: ROLE.buying, color: C.navy3, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, boxShadow: `0 0 ${18 + 22 * breathe}px ${ROLE.buying}66`, opacity: pop(30), transform: `scale(${0.9 + 0.1 * pop(30)})`, transformOrigin: '0% 50%'}}>Subscribe</div>
           </div>
         );
       })()}
