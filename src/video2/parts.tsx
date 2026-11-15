@@ -61,33 +61,6 @@ export const RankSlam: React.FC<{text: string; at: number; color?: string; size?
   );
 };
 
-/**
- * Rank ladder: ten slots, filled bottom-up as the countdown goes. `revealed` maps rank -> design frame it appears
- * (-1 = already there). Superseded by CountdownNav.tsx (video2 step 6), which merges this with the locator map and
- * the NEXT teaser into one persistent object instead of three things that re-entered every scene. Left here
- * unused rather than deleted, in case another scene wants a plain, non-persistent ladder later.
- */
-export const Ladder: React.FC<{revealed: Record<number, number>; active?: number; x?: number; y?: number}> = ({revealed, active, x = 96, y = 130}) => {
-  const f = useDesignFrame();
-  return (
-    <div style={{position: 'absolute', left: x, top: y, width: 340}}>
-      {Array.from({length: 10}, (_, i) => i + 1).map((rank) => {
-        const m = METROS.find((q) => q.rank === rank)!;
-        const at = revealed[rank];
-        const shown = at !== undefined;
-        const p = shown ? (at < 0 ? 1 : tween(f, at, MOTION.enterFrames, glide)) : 0;
-        const isActive = active === rank;
-        return (
-          <div key={rank} style={{display: 'flex', alignItems: 'center', height: 70, marginBottom: 6, borderRadius: 14, padding: '0 18px', background: isActive ? `${ROLE.buying}22` : 'rgba(255,255,255,0.05)', border: `1.5px solid ${isActive ? ROLE.buying : 'rgba(255,255,255,0.08)'}`, opacity: shown ? 0.55 + 0.45 * p : 0.35}}>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 34, color: isActive ? ROLE.buying : C.muted, width: 62}}>{rank}</div>
-            <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: 30, color: C.text, transform: `translateX(${(1 - p) * 24}px)`}}>{shown ? shownName(m) : '?'}</div>
-          </div>
-        );
-      })}
-    </div>
-  );
-};
-
 /** Half-circle dial for a price level, national average = 100 at the top. */
 export const Dial: React.FC<{value: number; at: number; width?: number; hideValue?: boolean}> = ({value, at, width = 340, hideValue = false}) => {
   const f = useDesignFrame();

@@ -104,8 +104,8 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
   const atAvg = diff === 0;
   // One hero per beat: once the next beat's elements start entering, the previous beat's elements quiet down
   // (shrink a little, nudge toward the corner, dim slightly) instead of all three staying full-size at once.
-  // The ladder/locator/NEXT teaser have moved out of this scene entirely — they're now the persistent
-  // CountdownNav Video2 renders once for the whole countdown (see Video2.tsx), so they don't re-enter here.
+  // The ladder, the NEXT teaser and the locator map are gone: the persistent map camera (MapCamera, mounted by Video2
+  // behind this scene) now shows where each city is, flying in from the previous one at the start of every scene.
   const recede1 = tween(f, tDial, 20, glide);
   const recede2 = tween(f, tRentBar, 20, glide);
   return (

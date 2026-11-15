@@ -9,10 +9,8 @@ import {VIDEO2_CUES} from './sfx2';
 import {cityPrefix, cue, d, group, section} from './layout';
 import {SceneCamera, SceneCameraProps, sceneCameraOffset} from './camera';
 import {useDesignFrame} from '../clock';
-import {glide, tween} from '../motion';
 import {ROLE} from './system';
-import {cityBeats} from './beats';
-import {CountdownNav} from './CountdownNav';
+import {MapCamera} from './MetroMap';
 import {ColdOpen, CityScene, Method, Outro, RentBreak, Takeaway, Twist} from './scenes';
 
 const Seq: React.FC<{from: number; frames: number; name: string; children: React.ReactNode}> = ({from, frames, name, children}) => (
@@ -21,11 +19,15 @@ const Seq: React.FC<{from: number; frames: number; name: string; children: React
   </Sequence>
 );
 
-/** Camera for one countdown city: whip in, whip out; #2 builds into #1, and #1 arrives with an impact flash. */
+/**
+ * Camera for one countdown city. No whips between two cities (the persistent map camera carries that move); whips stay where
+ * the countdown meets another act: into #10, out of #5 and into #4 (the rent break sits between them), and out of #1.
+ * #2 builds into #1, and #1 arrives with an impact flash.
+ */
 const cityCam = (rank: number): Omit<SceneCameraProps, 'frames' | 'children'> => ({
   seed: rank,
-  enter: rank === 1 ? 'flash' : 'whip',
-  exit: rank === 2 ? 'build' : 'whip',
+  enter: rank === 1 ? 'flash' : rank === 10 || rank === 4 ? 'whip' : 'none',
+  exit: rank === 2 ? 'build' : rank === 5 || rank === 1 ? 'whip' : 'none',
   flashColor: ROLE.buying,
   punchAts: rank === 1 ? [] : [10],
 });
@@ -48,30 +50,19 @@ export const Video2: React.FC = () => {
     {name: 'takeaway', g: group('s05_'), node: <Takeaway />, cam: {seed: 4}},
     {name: 'outro', g: group('s06_'), node: <Outro />, cam: {seed: 5, exit: 'none'}},
   ];
-  // Background sits outside every scene's own <Sequence>, so it can't read SceneCamera's offset directly. Find
-  // whichever part is on screen at the current (global) design frame and replay the same pure camera math for it,
-  // so the background drifts/whips with the foreground instead of staying static. The same pass also drives
-  // CountdownNav (video2 step 6: ladder + locator + NEXT merged into one persistent device) whenever a city is
-  // the active part, including a short slide of its highlight into the next row across the cut.
+  // Background and the countdown map sit outside every scene's own <Sequence>, so they can't read SceneCamera's offset
+  // directly. Find whichever part is on screen at the current (global) design frame and replay the same pure camera math
+  // for it, so the background drifts/whips with the foreground instead of staying static, and the map camera knows which
+  // city it is on and how far into that scene it is.
   const globalFrame = useDesignFrame();
-  const SLIDE_OUT = 24, SLIDE_IN = 14;
   let parallax: [number, number] = [0, 0];
-  let nav: {slidePos: number; activeRank: number; localFrame: number; pinAt: number; nextAt: number} | null = null;
+  let map: {rank: number; local: number; frames: number} | null = null;
   for (const p of parts) {
     const local = globalFrame - p.g.from;
     if (local >= 0 && local < p.g.frames) {
       const off = sceneCameraOffset(local, p.g.frames, p.cam.seed, p.cam.enter, p.cam.exit, p.cam.punchAts);
       parallax = [off.x, off.y];
-      if (p.rank) {
-        const {tPin, tNext} = cityBeats(p.rank);
-        let slidePos = p.rank;
-        if (p.rank > 1 && local >= p.g.frames - SLIDE_OUT) {
-          slidePos = p.rank - tween(local, p.g.frames - SLIDE_OUT, SLIDE_OUT, glide);
-        } else if (p.rank < 10 && local < SLIDE_IN) {
-          slidePos = p.rank + 1 - tween(local, 0, SLIDE_IN, glide);
-        }
-        nav = {slidePos, activeRank: p.rank, localFrame: local, pinAt: tPin, nextAt: tNext};
-      }
+      if (p.rank) map = {rank: p.rank, local, frames: p.g.frames};
       break;
     }
   }
@@ -81,12 +72,12 @@ export const Video2: React.FC = () => {
       <MasterAudio />
       <SfxTrack cues={VIDEO2_CUES} offset={0} />
       <Background parallax={parallax} />
+      {map && <MapCamera rank={map.rank} local={map.local} frames={map.frames} />}
       {parts.map((p) => (
         <Seq key={p.name} from={p.g.from} frames={p.g.frames} name={p.name}>
           <SceneCamera frames={p.g.frames} {...p.cam}>{p.node}</SceneCamera>
         </Seq>
       ))}
-      {nav && <CountdownNav slidePos={nav.slidePos} activeRank={nav.activeRank} localFrame={nav.localFrame} pinAt={nav.pinAt} nextAt={nav.nextAt} />}
       <Seq from={d(intro.start)} frames={d(intro.seconds)} name="intro">
         <AbsoluteFill style={{backgroundColor: C.navy3}}>
           <OffthreadVideo src={staticFile('intro.mp4')} />

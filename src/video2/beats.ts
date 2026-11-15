@@ -35,6 +35,9 @@ export const methodBeats = () => {
   return {g, tDial, tAbove, tEq, tRent, tGoods, tServ, tSources: rel[3] + 10, tMap, tMapOut};
 };
 
+/** Frames (30 fps design clock) the map camera takes to fly from the previous city to this one, from the start of each CityScene. */
+export const MAP_FLY = 30;
+
 export const cityBeats = (rank: number) => {
   const g = group(cityPrefix(rank));
   const n = g.list.length;
@@ -48,8 +51,9 @@ export const cityBeats = (rank: number) => {
   const tNext = cue(g, ['next', 'half'], rel[n - 1], {from: n - 1});
   const tWin = rank === 1 ? cue(g, 'wins', rel[4], {from: 4}) : -1;
   const tRemember = rank === 7 ? cue(g, 'remember', rel[3] + 40, {from: 3}) : -1;
-  // the locator map pin drops just after the city name appears (frame 10)
-  const tPin = 16;
+  // the city's pin drops on the map when the persistent map camera (MapCamera in MetroMap.tsx) arrives from the previous city;
+  // the pop in sfx2.ts follows this same number
+  const tPin = MAP_FLY;
   return {g, n, tPower, tDial, tRentBar, tGoodsBar, tServBar, tRent, tNext, tWin, tRemember, tPin};
 };
 

@@ -5,10 +5,11 @@ import {useThree} from '@react-three/fiber';
 import {geoPath} from 'd3-geo';
 import {useDesignFrame} from '../clock';
 import {C, H, W} from '../theme';
-import {glide, slam, tween} from '../motion';
+import {cubicInOut, glide, slam, tween} from '../motion';
 import {FEATURES, GEO, USMap, projection} from '../components/USMap';
 import {FONT, ROLE, TYPE} from './system';
-import {METROS} from './layout';
+import {METROS, byRank} from './layout';
+import {MAP_FLY, cityBeats} from './beats';
 import {Sync, radialTexture} from '../three/scene';
 import {FOV, toWorld} from '../three/camera';
 
@@ -353,53 +354,138 @@ const MapHeader: React.FC = () => (
 /** Metro map moment. Switch USE_3D_MAP to go back to the CSS-tilt version. Timing (`at`, `out`) comes from methodBeats(). */
 export const MetroMap: React.FC<{at: number; out: number}> = ({at, out}) => (USE_3D_MAP ? <MetroMap3D at={at} out={out} /> : <MetroMapCss at={at} out={out} />);
 
-/* ------------------------------------------------------------------ locator map for the countdown shots */
+/* ------------------------------------------------------------------ persistent map camera for the countdown */
+/** false = CSS scale-and-translate camera on the flat map (MapCameraCss). A 3D camera can replace it later: it only has to follow cameraAt(). */
+const USE_3D_CAMERA = false;
+
 const BB = GEO.reduce(
   (b, g) => [Math.min(b[0], g.bounds[0][0]), Math.min(b[1], g.bounds[0][1]), Math.max(b[2], g.bounds[1][0]), Math.max(b[3], g.bounds[1][1])],
   [Infinity, Infinity, -Infinity, -Infinity] as number[],
 );
-const BW = BB[2] - BB[0], BH = BB[3] - BB[1];
-const loc = (name: string) => projection(LONLAT[name]) as [number, number];
+
+/** Camera state: map point (cx, cy) sits at screen point (tx, ty), at zoom z (1 = the whole country fills the frame). */
+type Cam = {cx: number; cy: number; z: number; tx: number; ty: number};
+/** Where the current city sits on screen: the quiet bottom-left corner, clear of the rank, the name and the coin stack. */
+const PIN_SCREEN: [number, number] = [330, 800];
+const WIDE_CAM: Cam = {cx: (BB[0] + BB[2]) / 2, cy: (BB[1] + BB[3]) / 2, z: 1, tx: W / 2, ty: H / 2};
+const ZOOM = 2.4;
+const ZOOM_CLOSE = 4.4; // the crowded Northeast: close enough that the pins and labels separate
+const CLOSE = new Set(['New York', 'Philadelphia', 'Washington']);
+const FLY_DIP = 0.3; // the camera pulls back by up to 30 % mid-flight so the move reads as travel
+const ZOOM_IN = 36; // frames of the gentle zoom-in after arrival
+const MAP_OPACITY = 0.55;
+const MAP_BLUR = 2.5;
+const LABEL_PX = 30; // current city's label, never under 28 px
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+const cityPx = (name: string) => projection(LONLAT[name]) as [number, number];
+const zoomOf = (rank: number) => (CLOSE.has(byRank(rank).name) ? ZOOM_CLOSE : ZOOM);
+
+/** Where the camera rests on a city: s = 0..1 is how far through its slow drift the scene is. */
+const restCam = (rank: number, s: number): Cam => {
+  const [px, py] = cityPx(byRank(rank).name);
+  const zb = zoomOf(rank);
+  const dir = rank % 2 ? 1 : -1; // alternate the drift direction so neighbouring cities do not push the same way
+  return {cx: px + (dir * 18 * s) / zb, cy: py - (10 * s) / zb, z: zb * (1 + 0.04 * s), tx: PIN_SCREEN[0], ty: PIN_SCREEN[1]};
+};
 
 /**
- * Small flat US map for one countdown shot: this city's pin drops in at `at` and keeps pulsing; cities already revealed stay as faint dots;
- * the NEXT city shows only as an unlabeled pulsing ring from `nextAt` (a hint, never a name). Geography only: no values, so no spoilers beyond the teaser.
+ * The camera at scene-local frame f of city `rank`: one smooth fly of MAP_FLY frames from the previous city's resting position
+ * (the wide shot for #10), a gentle zoom-in on arrival, then a very slow drift until the scene ends. Pure function of the frame.
  */
-export const LocatorMap: React.FC<{name: string; at: number; done: string[]; next?: string; nextAt: number; width?: number; frame?: number}> = ({name, at, done, next, nextAt, width = 240, frame}) => {
-  // `frame` lets a persistent parent (CountdownNav) drive this with a scene-local frame it computed itself,
-  // instead of this component reading the design clock directly (which would be the *global* frame if this
-  // were ever rendered outside its own <Sequence>).
-  const own = useDesignFrame();
-  const f = frame ?? own;
-  const h = (width * BH) / BW;
-  const k = BW / width; // user units per px
-  const drop = tween(f, at, 16, slam);
-  const cyc = ((f - at) % 45) / 45;
-  const here = loc(name);
-  const nx = next ? loc(next) : null;
-  const nextP = tween(f, nextAt, 14, glide);
-  const nCyc = ((f - nextAt) % 40) / 40;
+export const cameraAt = (rank: number, f: number, frames: number): Cam => {
+  const prev = rank === 10 ? WIDE_CAM : restCam(rank + 1, 1);
+  const cur = restCam(rank, clamp01((f - MAP_FLY) / (frames - MAP_FLY)));
+  const e = tween(f, 0, MAP_FLY, cubicInOut);
+  const flying = lerp(prev.z, cur.z * 0.9, e) * (1 - FLY_DIP * Math.sin(Math.PI * e));
+  const arrived = cur.z * (0.9 + 0.1 * tween(f, MAP_FLY, ZOOM_IN, glide));
+  return {cx: lerp(prev.cx, cur.cx, e), cy: lerp(prev.cy, cur.cy, e), z: f < MAP_FLY ? flying : arrived, tx: lerp(prev.tx, cur.tx, e), ty: lerp(prev.ty, cur.ty, e)};
+};
+
+const toScreen = (p: [number, number], c: Cam): [number, number] => [c.tx + (p[0] - c.cx) * c.z, c.ty + (p[1] - c.cy) * c.z];
+
+/** The states, drawn once; hairline strokes keep their width at any zoom. */
+const STATE_PATHS = (
+  <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}>
+    {GEO.map((g) => (
+      <path key={g.name} d={g.d} fill="#12335a" stroke="rgba(232,238,247,0.5)" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+    ))}
+  </svg>
+);
+
+/** One city on the map. k = 1: the full pin (ball on a stem); k = 0: a small mint tick. `lift` raises it for the drop. */
+const Mark: React.FC<{x: number; y: number; k: number; lift?: number; opacity?: number}> = ({x, y, k, lift = 0, opacity = 1}) => {
+  const ball = 10 + 16 * k;
+  const stem = 22 * k;
+  const cy = y - stem - ball / 2 - lift;
   return (
-    <div style={{width: width + 28, height: h + 28, boxSizing: 'border-box', padding: 14, borderRadius: 18, background: 'rgba(255,255,255,0.05)', border: '1.5px solid rgba(255,255,255,0.09)'}}>
-      <svg width={width} height={h} viewBox={`${BB[0]} ${BB[1]} ${BW} ${BH}`} style={{display: 'block', overflow: 'visible'}}>
-        {GEO.map((g) => <path key={g.name} d={g.d} fill="rgba(141,162,187,0.2)" stroke="rgba(232,238,247,0.32)" strokeWidth={1.1 * k} />)}
-        {done.map((n) => {
-          const [x, y] = loc(n);
-          return <circle key={n} cx={x} cy={y} r={3.2 * k} fill={C.muted} opacity={0.55} />;
-        })}
-        {nx && nextP > 0 && (
-          <>
-            <circle cx={nx[0]} cy={nx[1]} r={4 * k} fill="none" stroke={ROLE.buying} strokeWidth={1.4 * k} opacity={0.8 * nextP} />
-            <circle cx={nx[0]} cy={nx[1]} r={(4 + nCyc * 12) * k} fill="none" stroke={ROLE.buying} strokeWidth={1.2 * k} opacity={(1 - nCyc) * 0.7 * nextP} />
-          </>
-        )}
-        {f >= at && (
-          <>
-            <circle cx={here[0]} cy={here[1]} r={(5 + cyc * 20) * k} fill="none" stroke={ROLE.buying} strokeWidth={1.6 * k} opacity={(1 - cyc) * 0.9} />
-            <circle cx={here[0]} cy={here[1] - (1 - drop) * 30 * k} r={5.2 * k} fill={ROLE.buying} stroke="#fff" strokeWidth={1.5 * k} opacity={tween(f, at, 5)} />
-          </>
-        )}
-      </svg>
+    <>
+      {stem > 1 && <div style={{position: 'absolute', left: x - 2, top: y - stem - lift, width: 4, height: stem, background: ROLE.buying, opacity}} />}
+      <div
+        style={{
+          position: 'absolute', left: x - ball / 2, top: cy - ball / 2, width: ball, height: ball, boxSizing: 'border-box', borderRadius: ball / 2, background: ROLE.buying,
+          border: `${1.5 + 1.5 * k}px solid ${k > 0.5 ? '#ffffff' : 'rgba(5,14,29,0.9)'}`, boxShadow: k > 0.05 ? `0 0 ${26 * k}px ${ROLE.buying}` : 'none', opacity: opacity * (0.8 + 0.2 * k),
+        }}
+      />
+    </>
+  );
+};
+
+type MapCameraProps = {rank: number; local: number; frames: number};
+
+const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
+  const beats = useMemo(() => cityBeats(rank), [rank]);
+  const cam = cameraAt(rank, f, frames);
+  const here = cityPx(byRank(rank).name);
+  // screen speed of the camera (px per design frame): the faster the fly, the softer the map
+  const a = toScreen(here, cam), b = toScreen(here, cameraAt(rank, f - 0.5, frames));
+  const speed = Math.hypot(a[0] - b[0], a[1] - b[1]) * 2;
+  const blur = MAP_BLUR + Math.min(3.5, speed * 0.03);
+  // the map appears at the first city of each run (#10, and #4 after the rent break) and leaves with the last (#5, #1)
+  const fade = (rank === 10 || rank === 4 ? tween(f, 0, 14, glide) : 1) * (rank === 5 || rank === 1 ? 1 - tween(f, frames - 10, 10, (t) => t) : 1);
+  if (fade <= 0.001) return null;
+
+  const drop = tween(f, beats.tPin, 16, slam);
+  const ring = tween(f, beats.tPin + 4, 26, glide);
+  const [hx, hy] = a;
+  const lift = (1 - drop) * 90;
+  const shown = tween(f, beats.tPin, 6);
+  return (
+    <div style={{position: 'absolute', left: 0, top: 0, width: W, height: H, pointerEvents: 'none', opacity: fade}}>
+      <div
+        style={{
+          position: 'absolute', left: 0, top: 0, width: W, height: H, transformOrigin: '0 0', opacity: MAP_OPACITY, filter: `blur(${blur}px)`,
+          transform: `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.z}) translate(${-cam.cx}px, ${-cam.cy}px)`,
+        }}
+      >
+        {STATE_PATHS}
+      </div>
+      {/* cities already revealed: a small mint tick each. Cities not yet revealed are not drawn at all, so nothing is spoiled. */}
+      {METROS.filter((m) => m.rank > rank).map((m) => {
+        const [x, y] = toScreen(cityPx(m.name), cam);
+        if (x < -60 || x > W + 60 || y < -60 || y > H + 60) return null;
+        const k = m.rank === rank + 1 ? 1 - tween(f, 0, 12, glide) : 0; // last scene's pin shrinks into its tick
+        return <Mark key={m.name} x={x} y={y} k={k} opacity={0.85} />;
+      })}
+      {shown > 0 && (
+        <>
+          <div style={{position: 'absolute', left: hx - 40, top: hy - 40, width: 80, height: 80, boxSizing: 'border-box', borderRadius: 40, border: `3px solid ${ROLE.buying}`, opacity: (1 - ring) * 0.9, transform: `scale(${0.3 + ring * 1.2})`}} />
+          <Mark x={hx} y={hy} k={1} lift={lift} opacity={shown} />
+          <div style={{position: 'absolute', left: hx + 26, top: hy - 35 - lift, transform: 'translateY(-50%)', opacity: shown, whiteSpace: 'nowrap', fontFamily: FONT.text, fontWeight: 700, fontSize: LABEL_PX, color: C.text, textShadow: '0 2px 8px #000'}}>
+            {SHORT[byRank(rank).name] ?? byRank(rank).name}
+          </div>
+        </>
+      )}
     </div>
   );
 };
+
+/** Placeholder: the 3D camera is not built yet, so this falls back to the CSS one. Replace the body, keep the props. */
+const MapCamera3D: React.FC<MapCameraProps> = (p) => <MapCameraCss {...p} />;
+
+/**
+ * The persistent countdown map. Video2 mounts it behind the scene content for the active city (`local` = scene-local design frame).
+ * Timing comes from cityBeats (tPin) and MAP_FLY, so picture and sound stay on the voiceover cues.
+ */
+export const MapCamera: React.FC<MapCameraProps> = (p) => (USE_3D_CAMERA ? <MapCamera3D {...p} /> : <MapCameraCss {...p} />);
