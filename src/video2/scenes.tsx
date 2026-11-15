@@ -1,7 +1,7 @@
 import React from 'react';
 import {useDesignFrame} from '../clock';
 import {C} from '../theme';
-import {glide, slam, tween} from '../motion';
+import {glide, roll, slam, tween} from '../motion';
 import {CoinStack} from '../components/CoinStack';
 import {FONT, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
 import {MetroMap} from './MetroMap';
@@ -228,7 +228,7 @@ export const Twist: React.FC = () => {
   const byTwist = [...METROS].sort((x, y) => x.twistRank - y.twistRank);
   const tiePairs = byTwist.slice(1).map((m, i) => [byTwist[i], m] as const).filter(([a, b]) => Math.abs(a.wageAfterPrices - b.wageAfterPrices) < 50);
   const pulse = 0.5 + 0.5 * Math.sin(f / 7);
-  const changed = Math.round(METROS.filter((m) => m.twistRank !== m.rank).length * tween(f, tHou, 60, glide));
+  const changed = Math.round(METROS.filter((m) => m.twistRank !== m.rank).length * tween(f, tHou, 60, roll));
   return (
     <>
       <Enter at={tHou} style={{left: 1350, top: 150}}><Meta size={24}>Ranks changed</Meta></Enter>
@@ -357,7 +357,7 @@ export const Takeaway: React.FC = () => {
         <Enter at={rel[1]} style={{left: 160, top: 120}}><Label color={ROLE.rent} size={TYPE.title * 0.6}>RULE 2 · put rent next to your pay</Label></Enter>
         {[...METROS].sort((a, b) => b.rentShareOfWagePct - a.rentShareOfWagePct).map((m, i) => (
           <Enter key={m.rank} at={rel[1] + 30 + i * 4} style={{left: 160 + (i % 5) * 340, top: 300 + Math.floor(i / 5) * 260}}>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 80, fontVariantNumeric: 'tabular-nums', color: m.rentShareOfWagePct > 40 ? ROLE.rent : C.muted}}>{(m.rentShareOfWagePct * tween(f, rel[1] + 30 + i * 4, 30, glide)).toFixed(0)}%</div>
+            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 80, fontVariantNumeric: 'tabular-nums', color: m.rentShareOfWagePct > 40 ? ROLE.rent : C.muted}}>{(m.rentShareOfWagePct * tween(f, rel[1] + 30 + i * 4, 30, roll)).toFixed(0)}%</div>
             <Label color={C.text} size={30}>{shownName(m)}</Label>
           </Enter>
         ))}
@@ -369,8 +369,8 @@ export const Takeaway: React.FC = () => {
         <Enter at={rel[2] + 20} style={{left: 160, top: 330}}>
           <Label>WASHINGTON vs HOUSTON</Label>
           <div style={{display: 'flex', gap: 120, marginTop: 20}}>
-            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>+{(wageUp * tween(f, rel[2] + 40, 36, glide)).toFixed(0)}%</div><Label color={ROLE.wage}>median wage</Label></div>
-            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.rent, fontVariantNumeric: 'tabular-nums'}}>+{(priceUp * tween(f, rel[2] + 90, 36, glide)).toFixed(0)}%</div><Label color={ROLE.rent}>prices</Label></div>
+            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>+{(wageUp * tween(f, rel[2] + 40, 36, roll)).toFixed(0)}%</div><Label color={ROLE.wage}>median wage</Label></div>
+            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.rent, fontVariantNumeric: 'tabular-nums'}}>+{(priceUp * tween(f, rel[2] + 90, 36, roll)).toFixed(0)}%</div><Label color={ROLE.rent}>prices</Label></div>
           </div>
         </Enter>
         {[{v: wageUp, c: ROLE.wage, at: rel[2] + 40, y: 690}, {v: priceUp, c: ROLE.rent, at: rel[2] + 90, y: 740}].map((b) => (
@@ -411,7 +411,7 @@ export const Outro: React.FC = () => {
           <div style={{borderRadius: 24, padding: 32, height: 330, boxSizing: 'border-box', background: 'rgba(255,255,255,0.06)', border: `2px solid ${c.col}`}}>
             <Label color={c.col}>{c.title.toUpperCase()}</Label>
             <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 50, color: C.text, margin: '12px 0', whiteSpace: 'nowrap'}}>{c.city}</div>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 64, color: c.col, fontVariantNumeric: 'tabular-nums'}}>{c.num ? money(c.num * tween(f, rel[0] + 50 + i * 70, 36, glide)) : c.value}</div>
+            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 64, color: c.col, fontVariantNumeric: 'tabular-nums'}}>{c.num ? money(c.num * tween(f, rel[0] + 50 + i * 70, 36, roll)) : c.value}</div>
           </div>
         </Enter>
       ))}

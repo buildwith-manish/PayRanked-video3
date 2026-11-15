@@ -1,7 +1,7 @@
 import React from 'react';
 import {useDesignFrame} from '../clock';
 import {C} from '../theme';
-import {glide, slam, snap, tween} from '../motion';
+import {glide, roll, slam, snap, tween} from '../motion';
 import {FONT, MOTION, ROLE, TYPE, heroShadow} from './system';
 import {METROS, money, shownName} from './layout';
 
@@ -28,7 +28,7 @@ export const CountMoney: React.FC<{from: number; to: number; at: number; dur?: n
   from, to, at, dur = 30, color = C.text, size = TYPE.number, prefix = '', style,
 }) => {
   const f = useDesignFrame();
-  const v = from + (to - from) * tween(f, at, dur, glide);
+  const v = from + (to - from) * tween(f, at, dur, roll); // leaves fast, brakes hard: the last digits click into place
   const vis = f >= at;
   return (
     <span style={{fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, fontVariantNumeric: 'tabular-nums', opacity: vis ? 1 : 0, textShadow: heroShadow(color), ...style}}>
@@ -115,7 +115,7 @@ export const IndexBar: React.FC<{label: string; value: number; color: string; at
     <div style={{width, opacity: tween(f, at, 8)}}>
       <div style={{display: 'flex', justifyContent: 'space-between', fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, color: C.text, marginBottom: 8}}>
         <span>{label}</span>
-        <span style={{color, fontFamily: FONT.num, fontVariantNumeric: 'tabular-nums'}}>{(100 + (value - 100) * p).toFixed(1)}</span>
+        <span style={{color, fontFamily: FONT.num, fontVariantNumeric: 'tabular-nums'}}>{(100 + (value - 100) * tween(f, at, MOTION.enterFrames + 10, roll)).toFixed(1)}</span>
       </div>
       <div style={{position: 'relative', height: 30, borderRadius: 15, background: 'rgba(255,255,255,0.08)'}}>
         <div style={{position: 'absolute', top: 0, height: '100%', left: half + (px < 0 ? -barW : 0), width: barW, borderRadius: 15, background: color}} />
