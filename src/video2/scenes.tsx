@@ -152,6 +152,7 @@ const driverOf = (m: Metro) => {
 };
 
 /* ------------------------------------------------------------------ one city of the countdown */
+const PIN_X = 400, STACK_TOP = 262; // map pin x (PIN_SCREEN in MetroMap) and the stack box top that puts the coins' base ~12 px above the pin ball
 export const CityScene: React.FC<{rank: number}> = ({rank}) => {
   const f = useDesignFrame();
   const m = byRank(rank);
@@ -181,10 +182,14 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
           number's box starts at 100), so it sits beside it instead, on the right column's left edge (x 1000), same baseline as the
           other acts' tags. The number ends near x 945, so there is ~55 px of clear air between them. */}
       {rank === 10 && <ChapterTag n={2} title="The countdown" at={10} leaveAt={100} left={1000} />}
+      {/* The coin stack stands on the city's map pin: centred on the pin's x (PIN_X) with its base just above the pin ball, in every city.
+          It recedes like the group above it (smaller, softer) but about its own base, so it stays on the pin. */}
+      <div style={{position: 'absolute', inset: 0, transformOrigin: `${PIN_X}px ${STACK_TOP + 330}px`, transform: `scale(${1 - 0.2 * recede1})`, opacity: 1 - 0.22 * recede1}}>
+        <Stack dollars={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} left={PIN_X - 85} top={STACK_TOP} />
+      </div>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede1}) translate(${-recede1 * 50}px, ${-recede1 * 28}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.22 * recede1}}>
         <div style={{position: 'absolute', left: 500, top: 100}}><RankSlam text={`#${rank}`} at={0} /></div>
         <div style={{position: 'absolute', left: 500, top: 300, fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? TYPE.name : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}><MaskLine start={10} dur={20}>{shownName(m)}</MaskLine></div>
-        <Stack dollars={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} left={625} top={450} />
         <Enter at={tPower} style={{left: 1000, top: 110}}><Meta size={TYPE.caption}>Buying power of $50,000</Meta></Enter>
         <div style={{position: 'absolute', left: 1000, top: 160}}>
           <CountMoney from={50000} to={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} size={TYPE.figure} />
@@ -203,8 +208,8 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
         )}
       </div>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.06 * recede2})`, transformOrigin: '0% 0%', opacity: 1 - 0.18 * recede2}}>
-        <div style={{position: 'absolute', left: 1000, top: 350}}><Dial value={m.bea.allItems} at={tBars} width={400} hideValue /></div>
-        <Enter at={tBars + 10} style={{left: 1440, top: 400}}>
+        <div style={{position: 'absolute', left: 1000, top: 325}}><Dial value={m.bea.allItems} at={tBars} width={460} hideValue /></div>
+        <Enter at={tBars + 10} style={{left: 1490, top: 410}}>
           <Meta size={TYPE.caption}>Price level</Meta>
           <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: m.bea.allItems > 100 ? ROLE.rent : ROLE.buying}}>{m.bea.allItems.toFixed(1)}</div>
         </Enter>
