@@ -37,10 +37,12 @@ const whoosh = (t: number) => add('whoosh_m', t, 0.45);
    one soft click per roadmap node. The scene that follows has its own whoosh, so the card adds none on the way out. */
 ['chapter1', 'chapter2', 'chapter3', 'chapter4'].forEach((id) => {
   const o = d(section(id).start);
-  add('swish_long', o + 2, 0.4);
+  // Visual timeline (ChapterCard.tsx, design frames): roadmap nodes pop at 4/8/12/16, the title mask runs 9-31 and is ~90% revealed by 17,
+  // the accent rule grows 20-42 and the active node lights ~39. So: the swell peaks into the hit as the title lands, the shimmer follows the rule.
+  add('swish_long', o + 4, 0.4); // 0.55 s = ~16 frames: ends at the hit
   for (let k = 0; k < 4; k++) add('click', o + 6 + k * 4, 0.18);
-  add('hit_med', o + 12, 0.55);
-  add('shimmer', o + 16, 0.3);
+  add('hit_med', o + 17, 0.55);
+  add('shimmer', o + 24, 0.3);
 });
 
 /* ---- cold open */
