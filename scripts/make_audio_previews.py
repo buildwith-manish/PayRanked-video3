@@ -3,10 +3,10 @@
 Mixes the sound effects on their own (no voice-over, no music), exactly where the cue sheet puts them, so they can be
 auditioned without rendering the video.
 
-    node scripts/dump-cues.mjs           # writes scripts/cues.json from src/audio/cues.ts and the timeline
+    node scripts/dump-cues.mjs           # writes scripts/cues.json from src/video2/sfx2.ts and src/timeline2.ts
     python3 scripts/make_audio_previews.py
 
-Writes audio-previews/sfx-only-{full,shot1,reveal10,shot6}.mp3. Each cue starts early by its manifest `peak`, so its
+Writes audio-previews/sfx-only-{full,coldopen,countdown,outro}.mp3. Each cue starts early by its manifest `peak`, so its
 impact lands on the beat, and plays at min(1, gain * sfxLevel) like Sfx.tsx does. The voice-over duck is not applied
 (there is no voice here). Needs numpy and ffmpeg.
 """
@@ -65,9 +65,9 @@ def write(name, t0, t1):
     print(f'{name}.mp3  {t1 - max(0, t0):.1f} s')
 
 
-reveals = [c['t'] for c in cues['cues'] if c['tag'] == 'reveal #10']
+shots = cues['shots']  # section start seconds: coldOpen, intro, chapter1, method, chapter2, countdown, ..., outro
 os.makedirs(OUT, exist_ok=True)
 write('sfx-only-full', 0, cues['total'])
-write('sfx-only-shot1', cues['shots']['shot1'], cues['shots']['shot1'] + 30)
-write('sfx-only-reveal10', min(reveals) - 3, min(reveals) - 3 + 30)
-write('sfx-only-shot6', cues['shots']['shot6'], cues['total'])
+write('sfx-only-coldopen', shots['coldOpen'], shots['coldOpen'] + 30)
+write('sfx-only-countdown', shots['countdown'] - 3, shots['countdown'] - 3 + 30)  # the #10 opening
+write('sfx-only-outro', shots['outro'], cues['total'])

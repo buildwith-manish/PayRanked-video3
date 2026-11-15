@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Dumps the real cue sheet (every sound and the master-timeline second its impact lands on) to a JSON file, so
+ * Dumps the real Video 2 cue sheet (every sound and the master-timeline second its impact lands on) to a JSON file, so
  * scripts/make_audio_previews.py can mix the effects on their own. Same esbuild trick as export-timing.mjs.
+ * Sources: VIDEO2_CUES (src/video2/sfx2.ts, built from src/video2/beats.ts) and the section starts in src/timeline2.ts.
+ * Output: {total, shots: {<sectionId>: seconds}, cues: [{sfx, t, gain, hero, tag: <sectionId>}]}.
  *
  *   node scripts/dump-cues.mjs [out.json]      default: scripts/cues.json
  */
@@ -18,20 +20,16 @@ const out = join(tmp, 'cues.mjs');
 
 writeFileSync(
   entry,
-  `import {CUES} from '${join(root, 'src', 'audio', 'cues').replace(/\\\\/g, '/')}';
-import {START, timeline, breaks, VIDEO_FRAMES} from '${join(root, 'src', 'timeline').replace(/\\\\/g, '/')}';
+  `import {VIDEO2_CUES} from '${join(root, 'src', 'video2', 'sfx2').replace(/\\\\/g, '/')}';
+import {START, VIDEO2_FRAMES} from '${join(root, 'src', 'timeline2').replace(/\\\\/g, '/')}';
 import {DESIGN_FPS} from '${join(root, 'src', 'clock').replace(/\\\\/g, '/')}';
 const s = (f: number) => f / DESIGN_FPS;
-const put = (list: any[], offset: number, tag: string, acc: any[]) => list.forEach((c) => acc.push({sfx: c.sfx, t: s(offset + c.at), gain: c.gain, hero: !!c.hero, tag}));
-const all: any[] = [];
-put(CUES.shot1, START.shot1, 'shot1', all);
-put(CUES.shot3, START.shot3, 'shot3', all);
-timeline.forEach((t, i) => put(CUES.reveals[i], START.shot4 + t.from, 'reveal ' + t.label, all));
-breaks.forEach((b, i) => put(CUES.breaks[i], START.shot4 + b.from, 'break', all));
-put(CUES.shot5, START.shot5, 'shot5', all);
-if ((CUES as any).shot55) put((CUES as any).shot55, (START as any).shot55, 'shot55', all);
-put(CUES.shot6, START.shot6, 'shot6', all);
-export default {total: s(VIDEO_FRAMES), shots: {shot1: s(START.shot1), shot3: s(START.shot3), countdown: s(START.shot4), shot5: s(START.shot5), shot55: s((START as any).shot55 ?? START.shot5), shot6: s(START.shot6)}, cues: all.sort((a, b) => a.t - b.t)};
+// VIDEO2_CUES is already one list on the master timeline (design frames), built from the same beats as the scenes (video2/beats.ts).
+// Each cue is tagged with the section (coldOpen, method, countdown, ...) it lands in.
+const sections = Object.entries(START).sort((a, b) => a[1] - b[1]);
+const sectionAt = (f: number) => sections.filter(([, start]) => start <= f).pop()![0];
+const cues = VIDEO2_CUES.map((c) => ({sfx: c.sfx, t: s(c.at), gain: c.gain, hero: !!c.hero, tag: sectionAt(c.at)}));
+export default {total: s(VIDEO2_FRAMES), shots: Object.fromEntries(sections.map(([id, start]) => [id, s(start)])), cues: cues.sort((a, b) => a.t - b.t)};
 `,
 );
 
