@@ -398,6 +398,11 @@ def finish(name, x, peak=0.0, mono=False, tail_fade=0.02, drives=DRIVES):
     if name in ('hit_big', 'hit_med', 'hit_small', 'stamp', 'lock', 'pin_land', 'pop', 'click'):
         x = transient_shaper(x, attack_gain=1.25, sustain_gain=0.88, freq=2500.0)
 
+    # 1 ms fade-in AFTER the DC removal, high-pass and transient shaper: those steps (and layered foley) can leave the
+    # first sample off zero, which is a faint click. Shorter than the 2-4 ms attacks, so timing and level do not move.
+    if name != 'click':  # the click's energy is in its first millisecond; fading it costs 0.65 dB, and its start is only -24 dB
+        x = fade(x, 0.001, 0.0)
+
     # True-peak limiter: smooth gain reduction for inter-sample peaks over ceiling.
     x = true_peak_limit(x, LEVEL)
 

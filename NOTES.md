@@ -32,3 +32,7 @@ Video 1 is tagged `video-1` (commit c2dc658). Video 2 is built on the `video-2` 
 - src/components/Background.tsx: warm bokeh removed. One soft key light (position set per scene in Video2.tsx `lookFor`), grid drawn through a radial mask (full in data scenes, faint in cold open / takeaway / outro), a low-contrast depth layer of 6 large blue-teal shapes that move less than the foreground, a faint coin ring with a "P" (about 4 % opacity, bottom right), softer vignette (0.42) and grain (0.025).
 - Mood runs 0 cool (method) -> 0.65 warm (rent break, twist) -> 1 mint (takeaway, outro); countdown warms from 0.12 (#10) to 0.62 (#1). Eases over 36 frames at each scene change.
 - Not rendered yet (no Chrome in the sandbox): check opacities of the depth shapes, ring and warm key light in npm run dev.
+
+## SFX: start-of-file fade
+- 18 SFX files (coins, hits, stamp, lock, pin_land, pop, taps, chips, glitch, bell_ring) used to start at 0.02 to 0.17 of full scale, a faint click under the transient. They now have a 1 ms fade-in applied directly to the committed WAVs (first 48 samples only; nothing after 1 ms changed, level shift under 0.15 dB, peak positions unchanged). click.wav is left alone on purpose.
+- scripts/make_sfx.py has the same fade in finish(), but regenerating does NOT reproduce the committed files exactly (18 files already differed by up to 1.1 dB before this change). Do not regenerate the whole library without re-running the mix check; patch WAVs directly instead.
