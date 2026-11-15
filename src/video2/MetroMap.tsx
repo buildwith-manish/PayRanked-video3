@@ -365,11 +365,11 @@ const BB = GEO.reduce(
 
 /** Camera state: map point (cx, cy) sits at screen point (tx, ty), at zoom z (1 = the whole country fills the frame). */
 type Cam = {cx: number; cy: number; z: number; tx: number; ty: number};
-/** Where the current city sits on screen: the quiet bottom-left corner, clear of the rank, the name and the coin stack. */
-const PIN_SCREEN: [number, number] = [330, 800];
+/** Where the current city sits on screen: the middle of the frame, so the map reads as centred on the city (the map is dimmed behind the content). */
+const PIN_SCREEN: [number, number] = [740, 590];
 const WIDE_CAM: Cam = {cx: (BB[0] + BB[2]) / 2, cy: (BB[1] + BB[3]) / 2, z: 1, tx: W / 2, ty: H / 2};
-const ZOOM = 2.4;
-const ZOOM_CLOSE = 4.4; // the crowded Northeast: close enough that the pins and labels separate
+const ZOOM = 3.4;
+const ZOOM_CLOSE = 5.6; // the crowded Northeast: close enough that the pins and labels separate
 const CLOSE = new Set(['New York', 'Philadelphia', 'Washington']);
 const FLY_DIP = 0.3; // the camera pulls back by up to 30 % mid-flight so the move reads as travel
 const ZOOM_IN = 36; // frames of the gentle zoom-in after arrival
@@ -471,7 +471,7 @@ const MapMarks: React.FC<{rank: number; f: number; tPin: number; project: (p: [n
         <>
           <div style={{position: 'absolute', left: hx - 40, top: hy - 40, width: 80, height: 80, boxSizing: 'border-box', borderRadius: 40, border: `3px solid ${ROLE.buying}`, opacity: (1 - ring) * 0.9, transform: `scale(${0.3 + ring * 1.2})`}} />
           <Mark x={hx} y={hy} k={1} lift={lift} opacity={shown} />
-          <div style={{position: 'absolute', left: hx + 26, top: hy - 35 - lift, transform: 'translateY(-50%)', opacity: shown, whiteSpace: 'nowrap', fontFamily: FONT.text, fontWeight: 700, fontSize: LABEL_PX, color: C.text, textShadow: '0 2px 8px #000'}}>
+          <div style={{position: 'absolute', left: hx, top: hy + 14 - lift, transform: 'translateX(-50%)', opacity: shown, whiteSpace: 'nowrap', fontFamily: FONT.text, fontWeight: 700, fontSize: LABEL_PX, color: C.text, textShadow: '0 2px 8px #000'}}>
             {SHORT[byRank(rank).name] ?? byRank(rank).name}
           </div>
         </>
