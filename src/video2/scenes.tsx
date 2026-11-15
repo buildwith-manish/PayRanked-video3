@@ -347,7 +347,7 @@ export const Twist: React.FC = () => {
         </div>
       </Enter>
       <Enter at={tBadge} style={{left: 960, top: 70}}><Pill text="OUR OWN CALCULATION · wage ÷ price level" color={ROLE.wage} size={TYPE.caption} /></Enter>
-      <Enter at={rel[1] + 60} style={{left: 1330, top: 830, width: 490}}><Label size={TYPE.footnote}>Atlanta/Chicago and Dallas/Phoenix are within about $20 of each other: treat each pair as a tie.</Label></Enter>
+      <Enter at={rel[1] + 60} style={{left: 1330, top: 830, width: 490}}><Label color={C.text} size={TYPE.caption}>Atlanta/Chicago and Dallas/Phoenix are within about $20 of each other: treat each pair as a tie.</Label></Enter>
       {METROS.map((m) => {
         const stag = (m.rank - 1) * 6;
         const p = tween(f, tHou + stag, 30, glide);
@@ -381,7 +381,7 @@ export const Twist: React.FC = () => {
           );
         })}
       </svg>
-      <Enter at={tHou + 40} style={{left: 1250, top: top0 - 40}}><Meta size={TYPE.caption}>Was</Meta></Enter>
+      <Enter at={tHou + 40} style={{left: 1250, top: top0 - 46}}><Meta color={C.text} size={TYPE.label} style={{opacity: 1}}>Was</Meta></Enter>
       <SourceFooter items={[{at: tHou, text: `${SRC.afterPrices} · bars start at $0 · wages are before taxes`}]} />
       {tiePairs.map(([a, b]) => {
         const y1 = top0 + (a.twistRank - 1) * rowH + 6, y2 = top0 + b.twistRank * rowH - 16;
