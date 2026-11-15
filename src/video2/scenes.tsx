@@ -28,31 +28,37 @@ export const ColdOpen: React.FC = () => {
   const split = tween(f, tOther, 30, glide);
   const crack = tween(f, tStops, 14, slam);
   const big = TYPE.stat;
+  const AV = 270; // avatar width
+  const SHIFT = 120; // start this far lower (frame-centred), settle up as the first figure arrives
+  const settle = tween(f, tFirst - 10, 26, glide);
   return (
     <>
-      {/* The whole group sits 60 px lower than before so the frame is balanced (it was top-heavy); avatars are 190 px wide, one beside each
-          person's label, up in y 20-237 so they stay clear of the coin stacks and their ring labels (y ~245+). */}
-      <Enter at={0} idle={3} rise={14} style={{left: 120, top: 20}}>
-        <div style={{position: 'relative', width: 190}}>
-          <Img src={staticFile('avatar.png')} style={{width: 190, height: 'auto', display: 'block', filter: 'drop-shadow(0 10px 22px rgba(2,6,14,0.45))'}} />
-          <div style={{position: 'absolute', left: '50%', bottom: 8, transform: 'translateX(-50%)', width: 58, height: 58, borderRadius: 29, background: C.navy3, border: `2.5px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 34, lineHeight: '53px', textAlign: 'center'}}>A</div>
-        </div>
-      </Enter>
-      <Enter at={4} style={{left: 335, top: 112}}><Meta>Person A</Meta></Enter>
-      <Enter at={6} idle={3} rise={14} style={{left: 665, top: 20}}>
-        <div style={{position: 'relative', width: 190}}>
-          <Img src={staticFile('avatar.png')} style={{width: 190, height: 'auto', display: 'block', transform: 'scaleX(-1)', filter: 'drop-shadow(0 10px 22px rgba(2,6,14,0.45))'}} />
-          <div style={{position: 'absolute', left: '50%', bottom: 8, transform: 'translateX(-50%)', width: 58, height: 58, borderRadius: 29, background: C.navy3, border: `2.5px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 34, lineHeight: '53px', textAlign: 'center'}}>B</div>
-        </div>
-      </Enter>
-      <Enter at={10} style={{left: 880, top: 112}}><Meta>Person B</Meta></Enter>
-      <Stack dollars={50000} at={4} color={ROLE.buying} left={330} top={170} scale={1.25} />
-      <Stack dollars={50000 - (50000 - mia.buyingPower50k) * split} at={10} color={split > 0.5 ? ROLE.loss : ROLE.buying} left={870} top={170} scale={1.25} />
-      <Enter at={rel[0] + 30} style={{left: 300, top: 660}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
-      <Enter at={rel[0] + 36} style={{left: 840, top: 660}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
-      <Enter at={tFirst} style={{left: 300, top: 770}}><CountMoney from={50000} to={hou.buyingPower50k} at={tFirst} color={ROLE.buying} size={TYPE.figure} /></Enter>
-      <Enter at={tOnly} style={{left: 840, top: 770}}><CountMoney from={50000} to={mia.buyingPower50k} at={tOnly} color={ROLE.loss} size={TYPE.figure} /></Enter>
-      <Enter at={rel[1] + 20} style={{left: 300, top: 910}}><Label size={TYPE.caption}>buys this much at average U.S. prices</Label></Enter>
+      {/* Left group (avatars, labels, coin stacks, "$50,000 a year", figures, caption). Final layout spans y ~38-967, centred above the source footer
+          (y 998). Before the figures arrive the group is only ~y 38-805 tall, so it starts SHIFT px lower (centred in the 1080 frame) and glides
+          up into its final place as the first figure lands. Avatars are 270 px wide, centred over their coin stacks, with the Person label beside them. */}
+      <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transform: `translateY(${(1 - settle) * SHIFT}px)`}}>
+        <Enter at={0} idle={3} rise={14} style={{left: 285, top: 38}}>
+          <div style={{position: 'relative', width: AV}}>
+            <Img src={staticFile('avatar.png')} style={{width: AV, height: 'auto', display: 'block', filter: 'drop-shadow(0 10px 22px rgba(2,6,14,0.45))'}} />
+            <div style={{position: 'absolute', left: '50%', bottom: 8, transform: 'translateX(-50%)', width: 76, height: 76, borderRadius: 38, background: C.navy3, border: `3px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 44, lineHeight: '70px', textAlign: 'center'}}>A</div>
+          </div>
+        </Enter>
+        <Enter at={4} style={{left: 571, top: 172}}><Meta>Person A</Meta></Enter>
+        <Enter at={6} idle={3} rise={14} style={{left: 825, top: 38}}>
+          <div style={{position: 'relative', width: AV}}>
+            <Img src={staticFile('avatar.png')} style={{width: AV, height: 'auto', display: 'block', transform: 'scaleX(-1)', filter: 'drop-shadow(0 10px 22px rgba(2,6,14,0.45))'}} />
+            <div style={{position: 'absolute', left: '50%', bottom: 8, transform: 'translateX(-50%)', width: 76, height: 76, borderRadius: 38, background: C.navy3, border: `3px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: 44, lineHeight: '70px', textAlign: 'center'}}>B</div>
+          </div>
+        </Enter>
+        <Enter at={10} style={{left: 1111, top: 172}}><Meta>Person B</Meta></Enter>
+        <Stack dollars={50000} at={4} color={ROLE.buying} left={330} top={284} scale={1.1} />
+        <Stack dollars={50000 - (50000 - mia.buyingPower50k) * split} at={10} color={split > 0.5 ? ROLE.loss : ROLE.buying} left={870} top={284} scale={1.1} />
+        <Enter at={rel[0] + 30} style={{left: 300, top: 717}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
+        <Enter at={rel[0] + 36} style={{left: 840, top: 717}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: big, color: C.text}}>$50,000 a year</div></Enter>
+        <Enter at={tFirst} style={{left: 300, top: 817}}><CountMoney from={50000} to={hou.buyingPower50k} at={tFirst} color={ROLE.buying} size={TYPE.figure} /></Enter>
+        <Enter at={tOnly} style={{left: 840, top: 817}}><CountMoney from={50000} to={mia.buyingPower50k} at={tOnly} color={ROLE.loss} size={TYPE.figure} /></Enter>
+        <Enter at={rel[1] + 20} style={{left: 300, top: 929}}><Label size={TYPE.caption}>buys this much at average U.S. prices</Label></Enter>
+      </div>
       <SourceFooter items={[{at: rel[1] + 20, text: SRC.beaCalc}]} />
       <div style={{position: 'absolute', left: 1290, top: 280, opacity: tween(f, tGap, 8), transform: `scale(${1 + (1 - tween(f, tGap, 14, slam)) * 0.8})`, transformOrigin: '0% 50%'}}>
         <div style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.label, color: C.muted}}>THE GAP</div>

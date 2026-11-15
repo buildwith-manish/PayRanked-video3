@@ -51,3 +51,4 @@ Video 1 is tagged `video-1` (commit c2dc658). Video 2 is built on the `video-2` 
 - Cold open: presenter avatar (public/avatar.png, background cut out) one per person (A at x150, B at x695, B mirrored), 130 px wide at the top so the ring labels never overlap.
 - Cold open avatars carry an A / B badge on the shirt so viewers can tell who is who.
 - Cold open: whole layout moved 60 px lower to balance the frame; avatars 190 px wide with 58 px A/B badges, each beside its Person label.
+- Cold open (centering fix): left group now starts 120 px lower so the first frames (avatars, coins, "$50,000 a year") are centred in the frame, then glides up as the first figure arrives so the full layout (y ~38-967) sits above the source footer. Avatars 270 px wide, centred over their coin stacks, A/B badges 76 px. To preview offline: `REMOTION_SKIP_GOOGLE_FONTS=1 npx remotion still src/index.ts Video2 out.png --frame=200`.
