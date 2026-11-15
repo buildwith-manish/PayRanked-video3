@@ -95,7 +95,7 @@ export const Method: React.FC = () => {
     <>
       <div style={{position: 'absolute', inset: 0, opacity: 1 - mapIn}}>
       <ChapterTag n={1} title="The method" at={6} />
-      <Enter at={rel[0] + 24} style={{left: 160, top: 168}}><Dial value={byRank(10).bea.allItems} at={tDial} width={620} /></Enter>
+      <Enter at={rel[0] + 24} style={{left: 160, top: 120}}><Dial value={byRank(10).bea.allItems} at={tDial} width={700} /></Enter>
       <SourceFooter items={[{at: rel[0] + 24, text: SRC.bea}]} />
       <Enter at={rel[0] + 10} style={{left: 960, top: 190}}>
         <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, color: C.text, width: 800}}>Bureau of Economic Analysis<br /><span style={{color: C.muted}}>price level of every metro area</span></div>
@@ -104,6 +104,15 @@ export const Method: React.FC = () => {
         <div style={{fontFamily: FONT.text, fontSize: TYPE.label, color: C.text, lineHeight: 1.5}}>
           <span style={{color: ROLE.rent}}>Above 100</span> prices run higher<br /><span style={{color: ROLE.buying}}>Below 100</span> prices run lower
         </div>
+      </Enter>
+      {/* how to read the dial: the same 114.2 reading, said as a percentage, in the free band under the text above and clear of the formula below (top 640) */}
+      <Enter at={tAbove + 12} style={{left: 960, top: 505, width: 800}}>
+        <Card accent={ROLE.rent} padding="14px 28px">
+          <Meta size={TYPE.footnote}>How to read it</Meta>
+          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: C.text, marginTop: 4, whiteSpace: 'nowrap'}}>
+            <span style={{color: ROLE.rent}}>{byRank(10).bea.allItems.toFixed(1)}</span> <span style={{color: C.muted}}>=</span> {(byRank(10).bea.allItems - 100).toFixed(1)}% above average
+          </div>
+        </Card>
       </Enter>
       <div style={{position: 'absolute', left: 160, top: 640, opacity: eq, transform: `translateY(${(1 - eq) * 30}px)`, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text}}>
         salary <span style={{color: C.muted}}>×</span> 100 <span style={{color: C.muted}}>÷</span> <span style={{color: ROLE.rent}}>price level</span> <span style={{color: C.muted}}>=</span> <span style={{color: ROLE.buying}}>buying power</span>
