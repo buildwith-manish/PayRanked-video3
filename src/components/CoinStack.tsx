@@ -158,7 +158,7 @@ export const CoinStack: React.FC<{
             transform: 'translateX(-100%)',
             fontFamily: F.display,
             fontWeight: 700,
-            fontSize: 28,
+            fontSize: 30,
             color: C.text,
             whiteSpace: 'nowrap',
             lineHeight: '36px',
@@ -167,7 +167,7 @@ export const CoinStack: React.FC<{
           }}
         >
           {refLabel}
-          {refSub && <span style={{fontFamily: F.body, fontWeight: 500, fontSize: 20, opacity: 0.8, marginLeft: 8}}>{refSub}</span>}
+          {refSub && <span style={{fontFamily: F.body, fontWeight: 500, fontSize: 26, opacity: 0.8, marginLeft: 8}}>{refSub}</span>}
         </div>
       )}
     </div>

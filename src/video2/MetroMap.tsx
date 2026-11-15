@@ -41,8 +41,8 @@ const MetroMapCss: React.FC<{at: number; out: number}> = ({at, out}) => {
   const drift = (f - at) * 0.05; // slow push across the shot so it never sits still
   return (
     <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, opacity: inP, background: 'rgba(5,14,29,0.97)'}}>
-      <div style={{position: 'absolute', left: 160, top: 70, fontFamily: FONT.num, fontWeight: 700, fontSize: 60, color: ROLE.buying}}>10 METRO AREAS</div>
-      <div style={{position: 'absolute', left: 160, top: 150, fontFamily: FONT.text, fontWeight: 600, fontSize: 34, color: C.muted}}>not just city limits</div>
+      <div style={{position: 'absolute', left: 160, top: 70, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: ROLE.buying}}>10 METRO AREAS</div>
+      <div style={{position: 'absolute', left: 160, top: 150, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.muted}}>not just city limits</div>
       <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, perspective: 2200, perspectiveOrigin: '50% 30%'}}>
         <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transformStyle: 'preserve-3d', transformOrigin: '50% 55%', transform: `translateY(${60 - rise * 20}px) scale(${0.86 + drift * 0.004}) rotateX(${TILT * rise}deg)`}}>
           {Array.from({length: DEPTH}, (_, i) => (
@@ -63,7 +63,7 @@ const MetroMapCss: React.FC<{at: number; out: number}> = ({at, out}) => {
                 <div style={{position: 'absolute', left: 0, top: 0, transformOrigin: '0 0', transform: `rotateX(${-TILT * rise}deg)`}}>
                   <div style={{position: 'absolute', left: -13, top: -(46 + (1 - drop) * 90), width: 26, height: 26, borderRadius: 13, background: ROLE.buying, boxShadow: `0 0 26px ${ROLE.buying}`, border: '3px solid #fff'}} />
                   <div style={{position: 'absolute', left: -2, top: -22, width: 4, height: 22, background: ROLE.buying, opacity: drop}} />
-                  <div style={{position: 'absolute', left: 22, top: -58 - (1 - drop) * 90, whiteSpace: 'nowrap', fontFamily: FONT.text, fontWeight: 700, fontSize: 32, color: C.text, textShadow: '0 2px 8px #000'}}>{SHORT[name] ?? name}</div>
+                  <div style={{position: 'absolute', left: 22, top: -58 - (1 - drop) * 90, whiteSpace: 'nowrap', fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.caption, color: C.text, textShadow: '0 2px 8px #000'}}>{SHORT[name] ?? name}</div>
                 </div>
               </div>
             );
@@ -346,8 +346,8 @@ const CameraSet: React.FC<{pos: THREE.Vector3; look: THREE.Vector3}> = ({pos, lo
 /** The title and caption: plain 2D, above the canvas. */
 const MapHeader: React.FC = () => (
   <>
-    <div style={{position: 'absolute', left: 160, top: 70, fontFamily: FONT.num, fontWeight: 700, fontSize: 60, color: ROLE.buying}}>10 METRO AREAS</div>
-    <div style={{position: 'absolute', left: 160, top: 150, fontFamily: FONT.text, fontWeight: 600, fontSize: 34, color: C.muted}}>not just city limits</div>
+    <div style={{position: 'absolute', left: 160, top: 70, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: ROLE.buying}}>10 METRO AREAS</div>
+    <div style={{position: 'absolute', left: 160, top: 150, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.muted}}>not just city limits</div>
   </>
 );
 
