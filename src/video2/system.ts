@@ -39,6 +39,18 @@ export const TYPE = {
 /** The one place every "Source: ..." line lives (bottom-left, inside the title-safe area). */
 export const FOOTER = {left: 160, top: 998} as const;
 
+/**
+ * One card style for every data container: same radius, same soft fill, a thin rim (tinted by `accent` when a card carries a
+ * role colour) and the same soft shadow. Deliberately not the full Glass component: its backdrop blur is the most expensive
+ * thing to render in software GL, and the background is already soft.
+ */
+export const CARD = {
+  radius: 24,
+  fill: 'linear-gradient(135deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.03) 100%)',
+  rim: 'rgba(255,255,255,0.14)',
+  shadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 18px 40px -16px rgba(0,0,0,0.55)',
+} as const;
+
 export const FONT = {num: F.display, text: F.body};
 
 /** Motion language: the same entry and exit everywhere. Frames are design frames (30 fps). */

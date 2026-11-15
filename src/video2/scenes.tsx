@@ -3,9 +3,9 @@ import {useDesignFrame} from '../clock';
 import {C} from '../theme';
 import {glide, roll, slam, tween} from '../motion';
 import {CoinStack} from '../components/CoinStack';
-import {FONT, MOTION, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
+import {CARD, FONT, MOTION, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
 import {MetroMap} from './MetroMap';
-import {ChapterTag, Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceFooter, Tag} from './parts';
+import {ChapterTag, Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceFooter, Tag, Card} from './parts';
 import {SRC} from './sources';
 import {MaskLine, MaskWords} from '../components/MaskText';
 import {END_SCREEN_SECONDS, METROS, Metro, byRank, d, group, money, shownName} from './layout';
@@ -269,7 +269,7 @@ export const Twist: React.FC = () => {
         const col = f >= tHou ? (m.twistRank < m.rank ? ROLE.buying : m.twistRank > m.rank ? ROLE.loss : C.text) : ROLE.buying;
         const shownRank = p > 0.5 ? m.twistRank : m.rank;
         return (
-          <div key={m.rank} style={{position: 'absolute', left: 160, top: y, height: rowH - 10, width: 1000, display: 'flex', alignItems: 'center', borderRadius: 14, padding: '0 16px', background: lit ? `${col}22` : 'rgba(255,255,255,0.05)', border: `1.5px solid ${lit ? col : 'rgba(255,255,255,0.08)'}`, boxShadow: lit ? `0 0 ${16 + pulse * 22}px ${col}77` : 'none'}}>
+          <div key={m.rank} style={{position: 'absolute', left: 160, top: y, height: rowH - 10, width: 1000, display: 'flex', alignItems: 'center', borderRadius: 14, padding: '0 16px', background: lit ? `${col}22` : CARD.fill, border: `1.5px solid ${lit ? col : CARD.rim}`, boxShadow: lit ? `0 0 ${16 + pulse * 22}px ${col}77` : 'none'}}>
             <div style={{width: 60, fontFamily: FONT.num, fontWeight: 700, fontSize: 36, color: col}}>{shownRank}</div>
             <div style={{width: 300, fontFamily: FONT.text, fontWeight: 600, fontSize: 32, color: C.text}}>{shownName(m)}</div>
             <div style={{width: (value / maxV) * 380, height: 22, borderRadius: 11, background: col, opacity: 0.9}} />
@@ -310,7 +310,7 @@ export const Twist: React.FC = () => {
         const at0 = stage === 1 ? tHou + 10 : stage === 2 ? tDC : stage === 3 ? tNY + i * 40 : tMia;
         return (
           <Enter key={`${stage}-${m.rank}`} at={at0} style={{left: 1330, top: two ? 235 + i * 255 : 250, width: 490}}>
-            <div style={{borderRadius: 20, padding: two ? '16px 24px' : 24, background: 'rgba(255,255,255,0.06)', border: `1.5px solid ${ROLE.wage}`}}>
+            <Card accent={ROLE.wage} padding={two ? '16px 24px' : 24}>
               {two ? (
                 <>
                   <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between'}}>
@@ -338,7 +338,7 @@ export const Twist: React.FC = () => {
                   <RankChip from={m.rank} to={m.twistRank} at={at0 + 60} />
                 </>
               )}
-            </div>
+            </Card>
           </Enter>
         );
       })}
@@ -429,11 +429,11 @@ export const Outro: React.FC = () => {
       <div style={{position: 'absolute', inset: 0, opacity: 1 - tween(f, endAt, 14)}}>
       {cards.map((c, i) => (
         <Enter key={c.title} at={rel[0] + 30 + i * 70} style={{left: 160 + i * 570, top: 200 + Math.sin(f / 20 + i * 2) * 6, width: 520}}>
-          <div style={{borderRadius: 24, padding: 32, height: 330, boxSizing: 'border-box', background: 'rgba(255,255,255,0.06)', border: `2px solid ${c.col}`}}>
+          <Card accent={c.col} padding={32} style={{height: 330}}>
             <Label color={c.col}>{c.title.toUpperCase()}</Label>
             <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 50, color: C.text, margin: '12px 0', whiteSpace: 'nowrap'}}>{c.city}</div>
             <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 64, color: c.col, fontVariantNumeric: 'tabular-nums'}}>{c.num ? money(c.num * tween(f, rel[0] + 50 + i * 70, MOTION.countFrames, roll)) : c.value}</div>
-          </div>
+          </Card>
         </Enter>
       ))}
       <SourceFooter items={[{at: rel[0] + 100, text: 'BEA price levels 2024 · BLS OEWS May 2024 · our calculations'}]} />

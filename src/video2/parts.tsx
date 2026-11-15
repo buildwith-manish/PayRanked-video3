@@ -3,7 +3,7 @@ import {useDesignFrame} from '../clock';
 import {C} from '../theme';
 import {glide, roll, slam, snap, tween} from '../motion';
 import {MaskLine} from '../components/MaskText';
-import {FONT, FOOTER, MOTION, ROLE, TYPE, heroShadow} from './system';
+import {CARD, FONT, FOOTER, MOTION, ROLE, TYPE, heroShadow} from './system';
 import {money} from './layout';
 
 /**
@@ -66,6 +66,13 @@ export const SourceLine: React.FC<{text: string; size?: number; wrap?: boolean}>
   <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: size, color: C.muted, whiteSpace: wrap ? 'normal' : 'nowrap', lineHeight: 1.25, textShadow: '0 1px 6px rgba(3,8,18,0.75)'}}>Source: {text}</div>
 );
 
+
+/** The one data container. `accent` tints the rim with a role colour; everything else is identical across the video. */
+export const Card: React.FC<{accent?: string; padding?: number | string; style?: React.CSSProperties; children?: React.ReactNode}> = ({accent, padding = 28, style, children}) => (
+  <div style={{borderRadius: CARD.radius, padding, background: CARD.fill, border: `1.5px solid ${accent ? `${accent}99` : CARD.rim}`, boxShadow: accent ? `${CARD.shadow}, 0 0 30px ${accent}22` : CARD.shadow, boxSizing: 'border-box', ...style}}>
+    {children}
+  </div>
+);
 
 /**
  * The single source footer. Every scene passes the sources it needs as {at, text}; the one that has most recently started is
