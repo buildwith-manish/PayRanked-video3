@@ -210,7 +210,8 @@ export const Dial: React.FC<{value: number; at: number; width?: number; hideValu
       {ticks}
       {/* 100 = the U.S. average */}
       <line x1={t0x} y1={t0y} x2={t1x} y2={t1y} stroke={C.text} strokeWidth={4} strokeLinecap="round" opacity={tween(f, at - 6, 10)} />
-      <text x={cx} y={cy - R - tw / 2 - 22} textAnchor="middle" fill={C.muted} fontSize={TYPE.footnote} fontWeight={600} fontFamily={FONT.text} letterSpacing={big ? 1 : 0}>100 = U.S. average</text>
+      {/* TYPE.caption (30 px); the baseline sits 6 px higher than it did at 26 px so the descenders keep ~10 px of air above the 100 tick and the bezel */}
+      <text x={cx} y={cy - R - tw / 2 - 28} textAnchor="middle" fill={C.muted} fontSize={TYPE.caption} fontWeight={600} fontFamily={FONT.text} letterSpacing={big ? 1 : 0}>100 = U.S. average</text>
       {/* needle and hub */}
       <polygon points={needle} fill={`url(#${id}n)`} filter={`url(#${id}s)`} />
       <circle cx={cx} cy={cy} r={hubR} fill={C.navy2} stroke={col} strokeWidth={big ? 4 : 3} filter={`url(#${id}s)`} />
