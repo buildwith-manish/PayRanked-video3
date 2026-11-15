@@ -103,10 +103,12 @@ export const CoinStack: React.FC<{
   const poolPulse = Math.min(1, impact);
 
   const refY = refLineAt !== undefined ? refLineAt * PITCH + 2 : undefined;
-  // The reference ring and its label stay hidden until the coins have dropped up to that height, then fade in together.
-  // Before this they floated in empty space (a lone ring and "$50,000" with no stack under them).
-  const refAt = appearAt + Math.min(refLineAt ?? 0, max) * 3 + LAND;
-  const refP = refLineAt !== undefined ? tween(frame, refAt, 14, glide) : 0;
+  // The reference ring and its label show only while coins are falling: they fade in as the first coin drops and fade out
+  // as the last coin lands, so the finished stack is clean.
+  const lastCoin = Math.max(0, Math.min(max, Math.ceil(count)) - 1);
+  const dropStart = appearAt;
+  const dropEnd = appearAt + lastCoin * 3 + LAND;
+  const refP = refLineAt !== undefined ? tween(frame, dropStart, 6, glide) * (1 - tween(frame, dropEnd - 10, 10, glide)) : 0;
   // screen position of the right end of the reference ring, for the DOM label
   const labelY = useMemo(() => {
     if (refY === undefined) return 0;
