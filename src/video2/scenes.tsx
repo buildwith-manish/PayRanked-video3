@@ -366,6 +366,7 @@ export const Takeaway: React.FC = () => {
   const card = (i: number) => ({opacity: tween(f, rel[i], 10) * (1 - (i < 3 ? tween(f, rel[i + 1] - 6, 8) : 0))});
   return (
     <>
+      <ChapterTag n={4} title="The takeaway" at={4} />
       <div style={{position: 'absolute', inset: 0, ...card(0)}}>
         <Enter at={rel[0]} style={{left: 160, top: 120}}><Label color={ROLE.buying} size={TYPE.title * 0.6}>RULE 1 · compare what salaries buy</Label></Enter>
         <Enter at={rel[0] + 60} style={{left: 160, top: 360}}>
