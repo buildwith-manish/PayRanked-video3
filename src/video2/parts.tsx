@@ -35,8 +35,10 @@ export const CountMoney: React.FC<{from: number; to: number; at: number; dur?: n
   const land = at + dur;
   const pulse = f >= land ? Math.max(0, 1 - (f - land) / 16) : 0;
   const text = `${prefix}${money(v)}`;
+  // the number itself never overshoots (it would show a wrong figure); instead the whole figure gives one tiny scale bump as it lands
+  const bump = f >= land ? Math.sin(Math.min(1, (f - land) / 12) * Math.PI) * 0.035 : 0;
   return (
-    <span style={{fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, fontVariantNumeric: 'tabular-nums', opacity: vis ? 1 : 0, textShadow: heroShadow(color), ...style}}>
+    <span style={{display: 'inline-block', transform: bump > 0.0005 ? `scale(${1 + bump})` : undefined, transformOrigin: '0% 60%', fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, fontVariantNumeric: 'tabular-nums', opacity: vis ? 1 : 0, textShadow: heroShadow(color), ...style}}>
       {text.slice(0, -1)}
       <span style={pulse > 0.02 ? {textShadow: `${heroShadow(color)}, 0 0 ${(10 + 34 * pulse).toFixed(1)}px ${color}, 0 0 ${(24 * pulse).toFixed(1)}px #ffffff` } : undefined}>{text.slice(-1)}</span>
     </span>
