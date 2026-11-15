@@ -49,6 +49,11 @@ export const Source: React.FC<{text: string}> = ({text}) => (
   <div style={{display: 'inline-block', fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.source, color: C.muted, border: `1.5px solid ${C.muted}88`, borderRadius: 8, padding: '4px 12px', marginRight: 10}}>{text}</div>
 );
 
+/** A small "Source: ..." line that sits next to the number it backs. Shown on the same cue as the number (wrap it in Enter at that cue). */
+export const SourceLine: React.FC<{text: string; size?: number; wrap?: boolean}> = ({text, size = 24, wrap = false}) => (
+  <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: size, color: C.muted, whiteSpace: wrap ? 'normal' : 'nowrap', lineHeight: 1.25, textShadow: '0 1px 6px rgba(3,8,18,0.75)'}}>Source: {text}</div>
+);
+
 /** Rank number that slams in. */
 export const RankSlam: React.FC<{text: string; at: number; color?: string; size?: number}> = ({text, at, color = ROLE.buying, size = TYPE.hero}) => {
   const f = useDesignFrame();

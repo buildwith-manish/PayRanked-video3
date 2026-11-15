@@ -5,7 +5,8 @@ import {glide, slam, tween} from '../motion';
 import {CoinStack} from '../components/CoinStack';
 import {FONT, ROLE, ROLE_LABEL, TYPE, coinsFor} from './system';
 import {MetroMap} from './MetroMap';
-import {Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, Tag} from './parts';
+import {Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceLine, Tag} from './parts';
+import {SRC} from './sources';
 import {END_SCREEN_SECONDS, METROS, Metro, byRank, d, group, money, shownName} from './layout';
 import {breakBeats, cityBeats, coldBeats, methodBeats, twistBeats} from './beats';
 
@@ -36,10 +37,12 @@ export const ColdOpen: React.FC = () => {
       <Enter at={tFirst} style={{left: 300, top: 710}}><CountMoney from={50000} to={hou.buyingPower50k} at={tFirst} color={ROLE.buying} size={TYPE.number * 0.8} /></Enter>
       <Enter at={tOnly} style={{left: 840, top: 710}}><CountMoney from={50000} to={mia.buyingPower50k} at={tOnly} color={ROLE.loss} size={TYPE.number * 0.8} /></Enter>
       <Enter at={rel[1] + 20} style={{left: 300, top: 850}}><Label size={32}>buys this much at average U.S. prices</Label></Enter>
+      <Enter at={rel[1] + 20} style={{left: 300, top: 905}}><SourceLine text={SRC.beaCalc} /></Enter>
       <div style={{position: 'absolute', left: 1290, top: 220, opacity: tween(f, tGap, 8), transform: `scale(${1 + (1 - tween(f, tGap, 14, slam)) * 0.8})`, transformOrigin: '0% 50%'}}>
         <div style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.label, color: C.muted}}>THE GAP</div>
         <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.hero * 0.62, color: ROLE.loss, textShadow: `0 0 50px ${ROLE.loss}88`}}>{money(gap)}</div>
         <div style={{fontFamily: FONT.text, fontSize: 32, color: C.text}}>just from where they live</div>
+        <div style={{marginTop: 10}}><SourceLine text={SRC.beaCalc} /></div>
       </div>
       <Enter at={tWinner} style={{left: 1290, top: 620}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 24}}>
@@ -66,6 +69,7 @@ export const Method: React.FC = () => {
       <div style={{position: 'absolute', inset: 0, opacity: 1 - mapIn}}>
       <Enter at={6} style={{left: 160, top: 90}}><Label color={ROLE.buying} size={TYPE.title * 0.6}>THE METHOD</Label></Enter>
       <Enter at={rel[0] + 24} style={{left: 160, top: 190}}><Dial value={byRank(10).bea.allItems} at={tDial} width={620} /></Enter>
+      <Enter at={rel[0] + 24} style={{left: 160, top: 598}}><SourceLine text={SRC.bea} /></Enter>
       <Enter at={rel[0] + 10} style={{left: 960, top: 190}}>
         <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, color: C.text, width: 800}}>Bureau of Economic Analysis<br /><span style={{color: C.muted}}>price level of every metro area</span></div>
       </Enter>
@@ -85,7 +89,7 @@ export const Method: React.FC = () => {
         </div>
       </div>
       <Enter at={rel[2] + 60} style={{left: 160, top: 900}}><Label>2024 data · metro areas, not just city limits</Label></Enter>
-      <Enter at={tSources} style={{left: 1200, top: 900}}><Source text="BEA" /><Source text="CENSUS rent" /><Source text="BLS wages" /></Enter>
+      <Enter at={tSources} style={{left: 1040, top: 900, width: 800}}><Source text={SRC.chips.bea} /><Source text={SRC.chips.rent} /><Source text={SRC.chips.wage} /></Enter>
       </div>
       <MetroMap at={tMap} out={tMapOut} />
     </>
@@ -118,6 +122,7 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
         <div style={{position: 'absolute', left: 1000, top: 160}}>
           <CountMoney from={50000} to={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} size={TYPE.number * 0.82} />
         </div>
+        <Enter at={tPower + 24} style={{left: 1000, top: 332}}><SourceLine text={SRC.beaCalc} size={32} /></Enter>
         <Enter at={tPower + 24} style={{left: 1000, top: 285}}>
           {atAvg ? (
             <Label color={C.text}>RIGHT AT THE AVERAGE</Label>
@@ -132,12 +137,15 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
           <Meta size={30}>Price level</Meta>
           <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 72, color: m.bea.allItems > 100 ? ROLE.rent : ROLE.buying}}>{m.bea.allItems.toFixed(1)}</div>
         </Enter>
+        <Enter at={tBars + 10} style={{left: 1390, top: 530}}><SourceLine text={SRC.bea} size={28} /></Enter>
       </div>
       <div style={{position: 'absolute', left: 1000, top: 650, display: 'flex', flexDirection: 'column', gap: 20}}>
         <IndexBar label={ROLE_LABEL.rent} value={m.bea.rents} color={ROLE.rent} at={tRentBar} />
         <IndexBar label={ROLE_LABEL.goods} value={m.bea.goods} color={ROLE.goods} at={tGoodsBar} />
         <IndexBar label="Other services" value={m.bea.otherServices} color={ROLE.services} at={tServBar} />
       </div>
+      <Enter at={tServBar} style={{left: 1000, top: 612}}><SourceLine text={`${SRC.bea} · rent, goods, services`} /></Enter>
+      <Enter at={tRent} style={{left: 500, top: 846}}><SourceLine text={SRC.rent} /></Enter>
       <Enter at={tRent} style={{left: 500, top: 880}}>
         <Pill text={`Median rent ${money(m.census.medianGrossRent)}/mo`} color={ROLE.rent} />
       </Enter>
@@ -146,10 +154,16 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
           <Pill text={`Median wage ${money(m.wage.medianAnnual)} — remember this`} color={ROLE.wage} size={28} />
         </Enter>
       )}
+      {rank === 7 && (
+        <Enter at={tRemember} style={{left: 500, top: 1024}}><SourceLine text={SRC.wage} /></Enter>
+      )}
       {tWin >= 0 && (
         <Enter at={tWin} style={{left: 500, top: 960}}>
           <Tag text={`${money(power - byRank(10).buyingPower50k)} more than Miami`} color={C.text} size={30} />
         </Enter>
+      )}
+      {tWin >= 0 && (
+        <Enter at={tWin} style={{left: 500, top: 1024}}><SourceLine text={SRC.beaCalc} /></Enter>
       )}
     </>
   );
@@ -180,7 +194,7 @@ export const RentBreak: React.FC = () => {
           </div>
         );
       })}
-      <Enter at={tNote} style={{left: 160, top: 922}}><Tag text="OUR OWN CALCULATION · yearly rent ÷ median wage, before taxes" size={24} /></Enter>
+      <Enter at={tNote} style={{left: 160, top: 922}}><Tag text="OUR OWN CALCULATION · 12 × Census ACS 2024 rent ÷ BLS OEWS May 2024 median wage, before taxes" size={24} /></Enter>
       <Enter at={tNote + 6} style={{left: 160, top: 990}}><Label size={28}>white tick = 40%, our own threshold</Label></Enter>
     </>
   );
@@ -260,6 +274,7 @@ export const Twist: React.FC = () => {
       </svg>
       <Enter at={tHou + 40} style={{left: 1268, top: top0 - 40}}><Meta size={22}>Was</Meta></Enter>
       <div style={{position: 'absolute', left: 160, top: 1000, opacity: 0.8}}><Label size={22}>bars start at $0 · wages are before taxes</Label></div>
+      <Enter at={tHou} style={{left: 160, top: 1036}}><SourceLine text={SRC.afterPrices} size={22} /></Enter>
       {tiePairs.map(([a, b]) => {
         const y1 = top0 + (a.twistRank - 1) * rowH + 6, y2 = top0 + b.twistRank * rowH - 16;
         const o = tween(f, tHou + 80, 16);
@@ -294,6 +309,7 @@ export const Twist: React.FC = () => {
                       <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={ROLE.buying} size={46} /></div>
                     </div>
                   </div>
+                  <div style={{marginTop: 8}}><SourceLine text="BLS OEWS May 2024 wages ÷ BEA 2024 price levels · our calculation" size={20} wrap /></div>
                 </>
               ) : (
                 <>
@@ -303,6 +319,7 @@ export const Twist: React.FC = () => {
                   <Meta color={ROLE.buying} size={28}>After prices</Meta>
                   <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={ROLE.buying} size={64} /></div>
                   <RankChip from={m.rank} to={m.twistRank} at={at0 + 60} />
+                  <div style={{marginTop: 10}}><SourceLine text="BLS OEWS May 2024 wages ÷ BEA 2024 price levels · our calculation" size={22} wrap /></div>
                 </>
               )}
             </div>
@@ -333,6 +350,7 @@ export const Takeaway: React.FC = () => {
           <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 90, color: C.text}}>$50,000 <span style={{color: C.muted}}>×</span> 100 <span style={{color: C.muted}}>÷</span> <span style={{color: ROLE.rent}}>{mia.bea.allItems.toFixed(1)}</span></div>
         </Enter>
         <div style={{position: 'absolute', left: 160, top: 560}}><CountMoney from={50000} to={mia.buyingPower50k} at={rel[0] + 140} color={ROLE.loss} size={TYPE.hero * 0.8} /></div>
+        <Enter at={rel[0] + 140} style={{left: 160, top: 780}}><SourceLine text={`${SRC.beaCalc} · Miami`} /></Enter>
       </div>
       <div style={{position: 'absolute', inset: 0, ...card(1)}}>
         <Enter at={rel[1]} style={{left: 160, top: 120}}><Label color={ROLE.rent} size={TYPE.title * 0.6}>RULE 2 · put rent next to your pay</Label></Enter>
@@ -342,6 +360,7 @@ export const Takeaway: React.FC = () => {
             <Label color={C.text} size={30}>{shownName(m)}</Label>
           </Enter>
         ))}
+        <Enter at={rel[1] + 30} style={{left: 160, top: 960}}><SourceLine text={SRC.rentShare} /></Enter>
         <Enter at={rel[1] + 90} style={{left: 160, top: 840}}><Pill text={`${over40} of 10 cities: rent is over 40% of the typical wage, before taxes`} color={ROLE.rent} size={34} /></Enter>
       </div>
       <div style={{position: 'absolute', inset: 0, ...card(2)}}>
@@ -356,6 +375,7 @@ export const Takeaway: React.FC = () => {
         {[{v: wageUp, c: ROLE.wage, at: rel[2] + 40, y: 690}, {v: priceUp, c: ROLE.rent, at: rel[2] + 90, y: 740}].map((b) => (
           <div key={b.y} style={{position: 'absolute', left: 160, top: b.y, height: 26, width: Math.max(8, (b.v / Math.max(wageUp, priceUp)) * 900 * tween(f, b.at, 36, glide)), borderRadius: 13, background: b.c}} />
         ))}
+        <Enter at={rel[2] + 40} style={{left: 160, top: 930}}><SourceLine text={`${SRC.wage} · ${SRC.bea} · our calculation`} /></Enter>
         <Enter at={rel[2] + 150} style={{left: 160, top: 830}}><Pill text={`Pay grows ${wageUp > priceUp ? 'faster' : 'slower'} than prices: ${Math.abs(wageUp - priceUp).toFixed(0)} points`} color={wageUp > priceUp ? ROLE.buying : ROLE.loss} size={34} /></Enter>
       </div>
       <div style={{position: 'absolute', inset: 0, ...card(3)}}>
@@ -364,7 +384,7 @@ export const Takeaway: React.FC = () => {
           <Label size={TYPE.label}>Your own situation will differ.</Label>
           <Label size={30} style={{marginTop: 14}}>Wages are before taxes; rent is the metro median.</Label>
         </Enter>
-        <Enter at={rel[3] + 40} style={{left: 160, top: 560}}><Source text="BEA price levels" /><Source text="Census rent" /><Source text="BLS wages" /><Source text="formula + sources in description" /></Enter>
+        <Enter at={rel[3] + 40} style={{left: 160, top: 560}}><Source text={SRC.chips.bea} /><Source text={SRC.chips.rent} /><Source text={SRC.chips.wage} /><Source text="formula + sources in description" /></Enter>
       </div>
     </>
   );
@@ -394,6 +414,7 @@ export const Outro: React.FC = () => {
           </div>
         </Enter>
       ))}
+      <Enter at={rel[0] + 100} style={{left: 160, top: 560}}><SourceLine text="BEA price levels 2024 · BLS OEWS May 2024 · our calculations" /></Enter>
       <Enter at={rel[1]} style={{left: 160, top: 620}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text, textShadow: `0 0 ${14 + 14 * (0.5 + 0.5 * Math.sin(f / 9))}px ${ROLE.wage}66`}}>Which city surprised you most?</div></Enter>
       <Enter at={rel[1] + 80} style={{left: 160, top: 760, width: 1500}}><Label style={{textWrap: 'balance'}}>New price data is due in December. If it covers metro areas, this ranking may be updated.</Label></Enter>
       <Enter at={rel[1] + 100} style={{left: 160, top: 915}}><Label size={30}>General information, not financial advice.</Label></Enter>
