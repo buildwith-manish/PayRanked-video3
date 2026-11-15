@@ -4,7 +4,7 @@ import {useDesignFrame} from '../clock';
 import {C, mix} from '../theme';
 import {glide, roll, settleSoft, slam, tween} from '../motion';
 import {CoinStack} from '../components/CoinStack';
-import {CARD, FONT, MOTION, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
+import {CARD, FONT, MOTION, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus, heroShadow} from './system';
 import {MetroMap} from './MetroMap';
 import {ChapterTag, Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceFooter, Tag, Card, DeltaChip} from './parts';
 import {SRC} from './sources';
@@ -403,6 +403,13 @@ export const Twist: React.FC = () => {
 };
 
 /* ------------------------------------------------------------------ takeaway */
+/** Each rule card is two columns: the message on the left (x 160-940), the evidence as a panel on the right (x ~1000-1760), vertically centred. */
+const TakeawayPanel: React.FC<{at: number; left: number; top: number; width: number; height: number; accent?: string; children?: React.ReactNode}> = ({at, left, top, width, height, accent, children}) => (
+  <Enter at={at} style={{left, top, width, height}}>
+    <Card accent={accent} padding={0} style={{width, height, position: 'relative'}}>{children}</Card>
+  </Enter>
+);
+
 export const Takeaway: React.FC = () => {
   const f = useDesignFrame();
   const {rel} = group('s05_');
@@ -411,48 +418,138 @@ export const Takeaway: React.FC = () => {
   const wageUp = (dc.wage.medianAnnual / hou.wage.medianAnnual - 1) * 100;
   const priceUp = (dc.bea.allItems / hou.bea.allItems - 1) * 100;
   const card = (i: number) => ({opacity: tween(f, rel[i], 10) * (1 - (i < 3 ? tween(f, rel[i + 1] - 6, 8) : 0))});
+  const ranked = [...METROS].sort((a, b) => b.rentShareOfWagePct - a.rentShareOfWagePct);
+  const lost = 50000 - mia.buyingPower50k;
+  const track = 'rgba(255,255,255,0.07)';
+  // Rule 1: salary vs what it buys in Miami
+  const buyAt = rel[0] + 140;
+  const buyNow = 50000 + (mia.buyingPower50k - 50000) * tween(f, buyAt, MOTION.countFrames, roll);
+  // Rule 3: vertical bars
+  const BAR_MAX = 330;
   return (
     <>
       <ChapterTag n={4} title="The takeaway" at={4} />
+
+      {/* RULE 1 */}
       <div style={{position: 'absolute', inset: 0, ...card(0)}}>
         <Enter at={rel[0]} style={{left: 160, top: 120}}><Label color={ROLE.buying} size={TYPE.name}>RULE 1 · compare what salaries buy</Label></Enter>
-        <Enter at={rel[0] + 60} style={{left: 160, top: 360}}>
-          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text}}>$50,000 <span style={{color: C.muted}}>×</span> 100 <span style={{color: C.muted}}>÷</span> <span style={{color: ROLE.rent}}>{mia.bea.allItems.toFixed(1)}</span></div>
+        <Enter at={rel[0] + 60} style={{left: 160, top: 330}}>
+          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text, whiteSpace: 'nowrap'}}>$50,000 <span style={{color: C.muted}}>×</span> 100 <span style={{color: C.muted}}>÷</span> <span style={{color: ROLE.rent}}>{mia.bea.allItems.toFixed(1)}</span></div>
+          <Label size={TYPE.caption} style={{marginTop: 10}}>your salary × 100 ÷ your city's price level</Label>
         </Enter>
-        <div style={{position: 'absolute', left: 160, top: 560}}><CountMoney from={50000} to={mia.buyingPower50k} at={rel[0] + 140} color={ROLE.loss} size={TYPE.number} /></div>
+        <div style={{position: 'absolute', left: 160, top: 560}}><CountMoney from={50000} to={mia.buyingPower50k} at={buyAt} color={ROLE.loss} size={TYPE.number} /></div>
+        <Enter at={buyAt} style={{left: 160, top: 725}}><Label size={TYPE.label}>what $50,000 buys in Miami</Label></Enter>
+        <TakeawayPanel at={rel[0] + 60} left={1110} top={300} width={650} height={470}>
+          <div style={{position: 'absolute', left: 44, top: 44, right: 44}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}>
+              <Label color={C.text} size={TYPE.label}>Your salary</Label>
+              <span style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: ROLE.buying, fontVariantNumeric: 'tabular-nums'}}>$50,000</span>
+            </div>
+            <div style={{height: 40, borderRadius: 20, background: track, marginTop: 14}}>
+              <div style={{height: 40, borderRadius: 20, width: `${100 * tween(f, rel[0] + 80, 30, glide)}%`, background: `linear-gradient(90deg, ${ROLE.buying}99, ${ROLE.buying})`, boxShadow: `0 0 22px ${ROLE.buying}55`}} />
+            </div>
+          </div>
+          <div style={{position: 'absolute', left: 44, top: 200, right: 44}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}>
+              <Label color={C.text} size={TYPE.label} style={{whiteSpace: 'nowrap'}}>Buys in Miami</Label>
+              <span style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: ROLE.loss, fontVariantNumeric: 'tabular-nums', opacity: f >= buyAt ? 1 : 0}}>{money(buyNow)}</span>
+            </div>
+            <div style={{height: 40, borderRadius: 20, background: track, marginTop: 14}}>
+              <div style={{height: 40, borderRadius: 20, width: `${(buyNow / 50000) * 100 * (f >= buyAt ? 1 : 0)}%`, background: `linear-gradient(90deg, ${ROLE.loss}99, ${ROLE.loss})`, boxShadow: `0 0 22px ${ROLE.loss}55`}} />
+            </div>
+          </div>
+          <Enter at={buyAt + MOTION.countFrames} style={{left: 44, top: 340}}><Pill text={`${money(lost)} less than it looks`} color={ROLE.loss} size={TYPE.caption} /></Enter>
+        </TakeawayPanel>
       </div>
+
+      {/* RULE 2 */}
       <div style={{position: 'absolute', inset: 0, ...card(1)}}>
         <Enter at={rel[1]} style={{left: 160, top: 120}}><Label color={ROLE.rent} size={TYPE.name}>RULE 2 · put rent next to your pay</Label></Enter>
-        {[...METROS].sort((a, b) => b.rentShareOfWagePct - a.rentShareOfWagePct).map((m, i) => (
-          <Enter key={m.rank} at={rel[1] + 30 + i * 4} style={{left: 160 + (i % 5) * 340, top: 300 + Math.floor(i / 5) * 260}}>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, fontVariantNumeric: 'tabular-nums', color: m.rentShareOfWagePct > 40 ? ROLE.rent : C.muted}}>{(m.rentShareOfWagePct * tween(f, rel[1] + 30 + i * 4, 30, roll)).toFixed(0)}%</div>
-            <Label color={C.text} size={TYPE.caption}>{shownName(m)}</Label>
-          </Enter>
-        ))}
-        <Enter at={rel[1] + 90} style={{left: 160, top: 840}}><Pill text={`${over40} of 10 cities: rent is over 40% of the typical wage, before taxes`} color={ROLE.rent} size={TYPE.caption} /></Enter>
-      </div>
-      <div style={{position: 'absolute', inset: 0, ...card(2)}}>
-        <Enter at={rel[2]} style={{left: 160, top: 120}}><Label color={ROLE.wage} size={TYPE.name}>RULE 3 · judge a job offer the same way</Label></Enter>
-        <Enter at={rel[2] + 20} style={{left: 160, top: 330}}>
-          <Label>WASHINGTON vs HOUSTON</Label>
-          <div style={{display: 'flex', gap: 120, marginTop: 20}}>
-            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>+{(wageUp * tween(f, rel[2] + 40, MOTION.countFrames, roll)).toFixed(0)}%</div><Label color={ROLE.wage}>median wage</Label></div>
-            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, color: ROLE.rent, fontVariantNumeric: 'tabular-nums'}}>+{(priceUp * tween(f, rel[2] + 90, MOTION.countFrames, roll)).toFixed(0)}%</div><Label color={ROLE.rent}>prices</Label></div>
+        <Enter at={rel[1] + 30} style={{left: 160, top: 330}}>
+          <div style={{display: 'flex', alignItems: 'baseline', gap: 24, whiteSpace: 'nowrap'}}>
+            <span style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.hero, color: ROLE.rent, lineHeight: 1, textShadow: heroShadow(ROLE.rent)}}>{over40}</span>
+            <span style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.muted}}>of 10</span>
           </div>
         </Enter>
-        {[{v: wageUp, c: ROLE.wage, at: rel[2] + 40, y: 690}, {v: priceUp, c: ROLE.rent, at: rel[2] + 90, y: 740}].map((b) => (
-          <div key={b.y} style={{position: 'absolute', left: 160, top: b.y, height: 26, width: Math.max(8, (b.v / Math.max(wageUp, priceUp)) * 900 * tween(f, b.at, 36, glide)), borderRadius: 13, background: b.c}} />
-        ))}
-        <Enter at={rel[2] + 150} style={{left: 160, top: 830}}><Pill text={`Pay grows ${wageUp > priceUp ? 'faster' : 'slower'} than prices: ${Math.abs(wageUp - priceUp).toFixed(0)} points`} color={wageUp > priceUp ? ROLE.buying : ROLE.loss} size={TYPE.caption} /></Enter>
-      </div>
-      <div style={{position: 'absolute', inset: 0, ...card(3)}}>
-        <Enter at={rel[3]} style={{left: 160, top: 300}}>
-          <Label color={C.text} size={TYPE.name}>Medians for each metro area, 2024.</Label>
-          <Label size={TYPE.label}>Your own situation will differ.</Label>
-          <Label size={TYPE.caption} style={{marginTop: 14}}>Wages are before taxes; rent is the metro median.</Label>
+        <Enter at={rel[1] + 90} style={{left: 160, top: 600, width: 740}}>
+          <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, lineHeight: 1.3, color: C.text}}>cities where a year of typical rent takes over 40% of the typical wage, before taxes</div>
         </Enter>
-        <Enter at={rel[3] + 40} style={{left: 160, top: 560}}><Source text={SRC.chips.bea} /><Source text={SRC.chips.rent} /><Source text={SRC.chips.wage} /><Source text="formula + sources in description" /></Enter>
+        <TakeawayPanel at={rel[1] + 10} left={960} top={200} width={800} height={728}>
+          <div style={{position: 'absolute', left: 28 + 250 + (40 / 60) * 380 - 40, top: 14, width: 80, textAlign: 'center', fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.footnote, color: ROLE.rent, opacity: tween(f, rel[1] + 60, 12)}}>40%</div>
+          <div style={{position: 'absolute', left: 28 + 250 + (40 / 60) * 380, top: 50, height: 10 * 64 - 4, borderLeft: `2px dashed ${ROLE.rent}99`, opacity: tween(f, rel[1] + 60, 12)}} />
+          {ranked.map((m, i) => {
+            const at = rel[1] + 30 + i * 4;
+            const hot = m.rentShareOfWagePct > 40;
+            const col = hot ? ROLE.rent : ROLE.goods;
+            return (
+              <Enter key={m.rank} at={at} rise={14} style={{left: 28, top: 60 + i * 64, width: 744, height: 56}}>
+                <div style={{display: 'flex', alignItems: 'center', height: 56}}>
+                  <span style={{width: 250, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: hot ? C.text : C.muted, whiteSpace: 'nowrap'}}>{shownName(m)}</span>
+                  <div style={{width: 380, height: 30, borderRadius: 15, background: track}}>
+                    <div style={{height: 30, borderRadius: 15, width: (m.rentShareOfWagePct / 60) * 380 * tween(f, at, 30, glide), background: `linear-gradient(90deg, ${col}77, ${col})`, boxShadow: hot ? `0 0 18px ${col}55` : undefined}} />
+                  </div>
+                  <span style={{width: 86, textAlign: 'right', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, fontVariantNumeric: 'tabular-nums', color: col}}>{(m.rentShareOfWagePct * tween(f, at, 30, roll)).toFixed(0)}%</span>
+                </div>
+              </Enter>
+            );
+          })}
+        </TakeawayPanel>
       </div>
+
+      {/* RULE 3 */}
+      <div style={{position: 'absolute', inset: 0, ...card(2)}}>
+        <Enter at={rel[2]} style={{left: 160, top: 120}}><Label color={ROLE.wage} size={TYPE.name}>RULE 3 · judge a job offer the same way</Label></Enter>
+        <Enter at={rel[2] + 20} style={{left: 160, top: 250}}><Meta>Washington vs Houston</Meta></Enter>
+        <Enter at={rel[2] + 40} style={{left: 160, top: 310}}>
+          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, lineHeight: 1.05, color: ROLE.wage, fontVariantNumeric: 'tabular-nums', textShadow: heroShadow(ROLE.wage)}}>+{(wageUp * tween(f, rel[2] + 40, MOTION.countFrames, roll)).toFixed(0)}%</div>
+          <Label color={ROLE.wage} size={TYPE.label}>median wage</Label>
+        </Enter>
+        <Enter at={rel[2] + 90} style={{left: 160, top: 560}}>
+          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.number, lineHeight: 1.05, color: ROLE.rent, fontVariantNumeric: 'tabular-nums', textShadow: heroShadow(ROLE.rent)}}>+{(priceUp * tween(f, rel[2] + 90, MOTION.countFrames, roll)).toFixed(0)}%</div>
+          <Label color={ROLE.rent} size={TYPE.label}>prices</Label>
+        </Enter>
+        <Enter at={rel[2] + 150} style={{left: 160, top: 850}}><Pill text={`Pay grows ${wageUp > priceUp ? 'faster' : 'slower'} than prices: ${Math.abs(wageUp - priceUp).toFixed(0)} points`} color={wageUp > priceUp ? ROLE.buying : ROLE.loss} size={TYPE.caption} /></Enter>
+        <TakeawayPanel at={rel[2] + 20} left={1000} top={250} width={760} height={580}>
+          <div style={{position: 'absolute', left: 48, right: 48, top: 60 + BAR_MAX + 4, height: 2, background: 'rgba(255,255,255,0.22)'}} />
+          {[{v: wageUp, c: ROLE.wage, at: rel[2] + 40, x: 110, label: 'Wages'}, {v: priceUp, c: ROLE.rent, at: rel[2] + 90, x: 430, label: 'Prices'}].map((b) => {
+            const h = Math.max(10, (b.v / Math.max(wageUp, priceUp)) * BAR_MAX * tween(f, b.at, 36, glide));
+            return (
+              <React.Fragment key={b.label}>
+                <div style={{position: 'absolute', left: b.x, width: 220, top: 60 + BAR_MAX + 4 - h, height: h, borderRadius: '18px 18px 0 0', background: `linear-gradient(0deg, ${b.c}66, ${b.c})`, boxShadow: `0 0 28px ${b.c}44`, opacity: f >= b.at ? 1 : 0}} />
+                <div style={{position: 'absolute', left: b.x, width: 220, top: 60 + BAR_MAX + 30, textAlign: 'center', fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, color: b.c}}>{b.label}</div>
+              </React.Fragment>
+            );
+          })}
+        </TakeawayPanel>
+      </div>
+
+      {/* CLOSING */}
+      <div style={{position: 'absolute', inset: 0, ...card(3)}}>
+        <Enter at={rel[3]} style={{left: 160, top: 250, width: 800}}>
+          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, lineHeight: 1.1, color: C.text}}>Medians for each metro area, 2024.</div>
+          <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.name, lineHeight: 1.2, color: C.muted, marginTop: 24}}>Your own situation will differ.</div>
+          <Label size={TYPE.caption} style={{marginTop: 24}}>Wages are before taxes; rent is the metro median.</Label>
+        </Enter>
+        <Enter at={rel[3] + 40} style={{left: 160, top: 760, width: 800}}>
+          <div style={{lineHeight: 2}}><Source text={SRC.chips.bea} /><Source text={SRC.chips.rent} /><Source text={SRC.chips.wage} /><Source text="formula + sources in description" /></div>
+        </Enter>
+        <TakeawayPanel at={rel[3] + 20} left={1040} top={250} width={720} height={540}>
+          <div style={{position: 'absolute', left: 44, top: 36}}><Meta>The three rules</Meta></div>
+          {[
+            {n: 1, c: ROLE.buying, t: 'Compare what salaries buy'},
+            {n: 2, c: ROLE.rent, t: 'Put rent next to your pay'},
+            {n: 3, c: ROLE.wage, t: 'Judge offers the same way'},
+          ].map((r, i) => (
+            <Enter key={r.n} at={rel[3] + 40 + i * 24} rise={16} style={{left: 44, top: 110 + i * 130, width: 632}}>
+              <div style={{display: 'flex', alignItems: 'center', gap: 28}}>
+                <div style={{width: 76, height: 76, borderRadius: 38, flex: 'none', border: `3px solid ${r.c}`, background: `${r.c}22`, color: r.c, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, lineHeight: '70px', textAlign: 'center', boxShadow: `0 0 24px ${r.c}44`}}>{r.n}</div>
+                <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, lineHeight: 1.2, color: C.text}}>{r.t}</div>
+              </div>
+            </Enter>
+          ))}
+        </TakeawayPanel>
+      </div>
+
       <SourceFooter
         items={[
           {at: rel[0] + 140, text: `${SRC.beaCalc} · Miami`},
