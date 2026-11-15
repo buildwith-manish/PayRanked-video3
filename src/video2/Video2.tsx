@@ -46,17 +46,17 @@ const cityCam = (rank: number): Omit<SceneCameraProps, 'frames' | 'children'> =>
  * Lighting per scene: `mood` (0 cool .. 0.65 warm reveal .. 1 mint), how much grid shows, and where the single key light
  * sits (behind that scene's hero element). The values ease from the previous scene's over the first LOOK_BLEND frames.
  */
-type Look = {mood: number; grid: number; x: number; y: number};
+type Look = {mood: number; grid: number; x: number; y: number; brand: number};
 const LOOK_BLEND = 36;
 const lookFor = (name: string, rank?: number): Look => {
-  if (rank) return {mood: 0.12 + ((10 - rank) / 9) * 0.5, grid: 1, x: 1130, y: 340};
+  if (rank) return {mood: 0.12 + ((10 - rank) / 9) * 0.5, grid: 1, x: 1130, y: 340, brand: 1};
   switch (name) {
-    case 'coldOpen': return {mood: 0, grid: 0.35, x: 960, y: 500};
-    case 'method': return {mood: 0.02, grid: 1, x: 800, y: 690};
-    case 'rentBreak': return {mood: 0.65, grid: 1, x: 860, y: 560};
-    case 'twist': return {mood: 0.72, grid: 1, x: 960, y: 520};
-    case 'takeaway': return {mood: 0.9, grid: 0.5, x: 760, y: 560};
-    default: return {mood: 1, grid: 0.3, x: 960, y: 430}; // outro
+    case 'coldOpen': return {mood: 0, grid: 0.35, x: 960, y: 500, brand: 1};
+    case 'method': return {mood: 0.02, grid: 1, x: 800, y: 690, brand: 1};
+    case 'rentBreak': return {mood: 0.65, grid: 1, x: 860, y: 560, brand: 1};
+    case 'twist': return {mood: 0.72, grid: 1, x: 960, y: 520, brand: 0}; // data-dense: no watermark behind the table
+    case 'takeaway': return {mood: 0.9, grid: 0.5, x: 760, y: 560, brand: 0}; // data-dense: no watermark behind the % values
+    default: return {mood: 1, grid: 0.3, x: 960, y: 430, brand: 1}; // outro
   }
 };
 const mixLook = (a: Look, b: Look, t: number): Look => ({
@@ -64,6 +64,7 @@ const mixLook = (a: Look, b: Look, t: number): Look => ({
   grid: a.grid + (b.grid - a.grid) * t,
   x: a.x + (b.x - a.x) * t,
   y: a.y + (b.y - a.y) * t,
+  brand: a.brand + (b.brand - a.brand) * t,
 });
 
 /**
@@ -120,7 +121,7 @@ export const Video2: React.FC = () => {
     <AbsoluteFill style={{backgroundColor: C.navy3}}>
       <MasterAudio />
       <SfxTrack cues={VIDEO2_CUES} offset={0} />
-      <Background parallax={parallax} mood={look.mood} grid={look.grid} glowX={look.x} glowY={look.y} />
+      <Background parallax={parallax} mood={look.mood} grid={look.grid} glowX={look.x} glowY={look.y} brand={look.brand} />
       {map && <MapCamera rank={map.rank} local={map.local} frames={map.frames} />}
       {parts.map((p) => (
         <Seq key={p.name} from={p.g.from} frames={p.g.frames} name={p.name}>

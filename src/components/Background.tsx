@@ -54,7 +54,9 @@ export const Background: React.FC<{
   mood?: number;
   /** 0..1: how much of the grid shows. Full in data scenes, faint elsewhere. */
   grid?: number;
-}> = ({glowX = W / 2, glowY = H / 2, glowColor, tint = 0, children, drift = true, parallax = [0, 0], mood = 0, grid = 1}) => {
+  /** 0..1: how much of the faint "P" coin ring shows. 0 in data-dense scenes (twist, takeaway) where it would sit behind numbers. */
+  brand?: number;
+}> = ({glowX = W / 2, glowY = H / 2, glowColor, tint = 0, children, drift = true, parallax = [0, 0], mood = 0, grid = 1, brand = 1}) => {
   const frame = useDesignFrame();
   const {durationInFrames} = useVideoConfig();
   const camera = drift ? interpolate(frame, [0, durationInFrames / K], [1, 1.04], {extrapolateRight: 'clamp'}) : 1;
@@ -84,7 +86,7 @@ export const Background: React.FC<{
           opacity: pulse + tint,
         }}
       />
-      <BrandRing frame={frame} parallax={parallax} />
+      <BrandRing frame={frame} parallax={parallax} show={brand} />
       <AbsoluteFill style={{transform: `scale(${camera})`, transformOrigin: '50% 50%'}}>{children}</AbsoluteFill>
       <AbsoluteFill
         style={{background: 'radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,0.42) 100%)', pointerEvents: 'none'}}
@@ -135,7 +137,7 @@ const DepthLayer: React.FC<{frame: number; parallax: [number, number]}> = ({fram
 
 /* ------------------------------------------------------------------ brand shape */
 /** A faint coin ring with a "P" in it, bottom right, far behind everything. A signature, not a graphic: about 4 % opacity. */
-const BrandRing: React.FC<{frame: number; parallax: [number, number]}> = ({frame, parallax}) => (
+const BrandRing: React.FC<{frame: number; parallax: [number, number]; show: number}> = ({frame, parallax, show}) => show < 0.005 ? null : (
   <svg
     width={760}
     height={760}
@@ -144,7 +146,7 @@ const BrandRing: React.FC<{frame: number; parallax: [number, number]}> = ({frame
       position: 'absolute',
       left: 1230 - parallax[0] * 0.06,
       top: 520 + parallax[1] * 0.06,
-      opacity: 0.045,
+      opacity: 0.045 * show,
       pointerEvents: 'none',
       transform: `rotate(${frame * 0.02}deg)`,
     }}
