@@ -1,7 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, OffthreadVideo, Sequence, staticFile} from 'remotion';
 import {Background} from '../components/Background';
-import {Watermark} from '../components/Watermark';
 import {C} from '../theme';
 import {toReal} from '../clock';
 import {MasterAudio, SfxTrack} from '../audio/Sfx';
@@ -123,7 +122,6 @@ export const Video2: React.FC = () => {
           <OffthreadVideo src={staticFile('intro.mp4')} />
         </AbsoluteFill>
       </Seq>
-      <Watermark />
     </AbsoluteFill>
   );
 };

@@ -103,6 +103,10 @@ export const CoinStack: React.FC<{
   const poolPulse = Math.min(1, impact);
 
   const refY = refLineAt !== undefined ? refLineAt * PITCH + 2 : undefined;
+  // The reference ring and its label stay hidden until the coins have dropped up to that height, then fade in together.
+  // Before this they floated in empty space (a lone ring and "$50,000" with no stack under them).
+  const refAt = appearAt + Math.min(refLineAt ?? 0, max) * 3 + LAND;
+  const refP = refLineAt !== undefined ? tween(frame, refAt, 14, glide) : 0;
   // screen position of the right end of the reference ring, for the DOM label
   const labelY = useMemo(() => {
     if (refY === undefined) return 0;
@@ -138,16 +142,16 @@ export const CoinStack: React.FC<{
 
         {coins}
 
-        {refY !== undefined && (
+        {refY !== undefined && refP > 0.001 && (
           <mesh position={[cx, refY, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[R + 14, 1.7, 8, 96]} />
-            <meshBasicMaterial color={C.text} transparent opacity={0.7} toneMapped={false} />
+            <meshBasicMaterial color={C.text} transparent opacity={0.7 * refP} toneMapped={false} />
           </mesh>
         )}
         <Sync />
       </ThreeCanvas>
       </MotionBlur>
-      {refY !== undefined && (
+      {refY !== undefined && refP > 0.001 && (
         // sits just LEFT of the ring's end, centred on it: in the reveals the stack hugs the right edge of the frame, so there
         // is no room on its right, while the space above the dollar figure on its left is empty
         <div
@@ -163,7 +167,7 @@ export const CoinStack: React.FC<{
             whiteSpace: 'nowrap',
             lineHeight: '36px',
             textAlign: 'right',
-            opacity: 0.85,
+            opacity: 0.85 * refP,
           }}
         >
           {refLabel}
