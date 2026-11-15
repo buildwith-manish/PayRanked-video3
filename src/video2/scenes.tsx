@@ -50,7 +50,7 @@ export const ColdOpen: React.FC = () => {
           <Label color={C.text} size={32}>{crack > 0.5 ? 'stops winning' : '10 metros ranked'}</Label>
         </div>
       </Enter>
-      <Enter at={tTitle} style={{left: 0, top: 0, width: 1920, height: 1080, background: 'rgba(5,14,29,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+      <Enter at={tTitle} weight="heavy" rise={24} style={{left: 0, top: 0, width: 1920, height: 1080, background: 'rgba(5,14,29,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
         <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.hero * 0.6, color: C.text}}>Let's start at the bottom.</div>
       </Enter>
     </>
@@ -116,7 +116,7 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
     <>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.4 * recede1}) translate(${-recede1 * 70}px, ${-recede1 * 36}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.16 * recede1}}>
         <div style={{position: 'absolute', left: 500, top: 100}}><RankSlam text={`#${rank}`} at={0} /></div>
-        <Enter at={10} style={{left: 500, top: 300}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? 56 : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}>{shownName(m)}</div></Enter>
+        <Enter at={10} weight="heavy" idle={1.5} style={{left: 500, top: 300}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? 56 : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}>{shownName(m)}</div></Enter>
         <Stack dollars={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} left={625} top={450} />
         <Enter at={tPower} style={{left: 1000, top: 110}}><Meta size={30}>Buying power of $50,000</Meta></Enter>
         <div style={{position: 'absolute', left: 1000, top: 160}}>

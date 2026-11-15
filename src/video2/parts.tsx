@@ -1,15 +1,26 @@
 import React from 'react';
 import {useDesignFrame} from '../clock';
 import {C} from '../theme';
-import {glide, slam, tween} from '../motion';
+import {glide, slam, snap, tween} from '../motion';
 import {FONT, MOTION, ROLE, TYPE} from './system';
 import {METROS, money, shownName} from './layout';
 
-/** Fade + rise on entry. `at` is a design frame local to the scene. */
-export const Enter: React.FC<{at: number; style?: React.CSSProperties; children: React.ReactNode; rise?: number}> = ({at, style, children, rise = 28}) => {
+/**
+ * Fade + rise on entry, with weight. `weight` picks the curve so not everything arrives the same way:
+ *   light  (default for small text): snap, a crisp 4% overshoot, short travel
+ *   heavy  (panels, big figures):    glide with a longer travel, and the fade leads the move by a few frames
+ * After it lands, `idle` px of slow sine float keeps it alive (0 = perfectly still). `at` is a design frame local to the scene.
+ */
+export const Enter: React.FC<{at: number; style?: React.CSSProperties; children: React.ReactNode; rise?: number; weight?: 'light' | 'heavy'; idle?: number}> = ({
+  at, style, children, rise, weight = 'light', idle = 0,
+}) => {
   const f = useDesignFrame();
-  const p = tween(f, at, MOTION.enterFrames, glide);
-  return <div style={{position: 'absolute', opacity: p, transform: `translateY(${(1 - p) * rise}px)`, ...style}}>{children}</div>;
+  const heavy = weight === 'heavy';
+  const travel = rise ?? (heavy ? 40 : 22);
+  const move = tween(f, at, heavy ? MOTION.enterFrames + 6 : MOTION.enterFrames - 4, heavy ? glide : snap);
+  const fade = tween(f, at, 10, glide); // opacity finishes before the move settles
+  const float = idle > 0 && f > at + MOTION.enterFrames ? Math.sin((f - at) / 38) * idle : 0;
+  return <div style={{position: 'absolute', opacity: fade, transform: `translateY(${(1 - move) * travel + float}px)`, ...style}}>{children}</div>;
 };
 
 /** A number that counts from `from` to `to` between `at` and `at + dur`. */
@@ -59,8 +70,11 @@ export const RankSlam: React.FC<{text: string; at: number; color?: string; size?
   const f = useDesignFrame();
   const p = tween(f, at, MOTION.slamFrames, slam);
   const o = tween(f, at, 6);
+  const settled = f > at + MOTION.slamFrames;
+  const breathe = settled ? Math.sin((f - at) / 30) * 0.006 : 0; // the numeral keeps breathing after it lands
+  const glowPulse = settled ? (0.5 + 0.5 * Math.sin((f - at) / 22)) * 18 : 0;
   return (
-    <div style={{position: 'absolute', fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, lineHeight: 1, opacity: o, transform: `scale(${1 + (1 - p) * 0.8})`, transformOrigin: '0% 50%', textShadow: `0 0 50px ${color}88`}}>
+    <div style={{position: 'absolute', fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, lineHeight: 1, opacity: o, transform: `scale(${1 + (1 - p) * 0.8 + breathe})`, transformOrigin: '0% 50%', textShadow: `0 0 ${50 + glowPulse}px ${color}88`}}>
       {text}
     </div>
   );
