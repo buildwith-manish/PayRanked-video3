@@ -3,7 +3,7 @@ import {useDesignFrame} from '../clock';
 import {C} from '../theme';
 import {glide, roll, slam, snap, tween} from '../motion';
 import {MaskLine} from '../components/MaskText';
-import {FONT, MOTION, ROLE, TYPE, heroShadow} from './system';
+import {FONT, FOOTER, MOTION, ROLE, TYPE, heroShadow} from './system';
 import {money} from './layout';
 
 /**
@@ -65,6 +65,34 @@ export const Source: React.FC<{text: string}> = ({text}) => (
 export const SourceLine: React.FC<{text: string; size?: number; wrap?: boolean}> = ({text, size = 24, wrap = false}) => (
   <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: size, color: C.muted, whiteSpace: wrap ? 'normal' : 'nowrap', lineHeight: 1.25, textShadow: '0 1px 6px rgba(3,8,18,0.75)'}}>Source: {text}</div>
 );
+
+
+/**
+ * The single source footer. Every scene passes the sources it needs as {at, text}; the one that has most recently started is
+ * shown, and it cross-fades into the next. Fixed position (FOOTER), one size (TYPE.source), so sources never wander around the frame.
+ * An item with empty text clears the footer.
+ */
+export const SourceFooter: React.FC<{items: {at: number; text: string}[]}> = ({items}) => {
+  const f = useDesignFrame();
+  const sorted = [...items].sort((a, b) => a.at - b.at);
+  let idx = -1;
+  sorted.forEach((it, i) => { if (f >= it.at) idx = i; });
+  if (idx < 0) return null;
+  const line = (text: string, o: number) => text && o > 0.01 ? (
+    <div style={{position: 'absolute', left: FOOTER.left, top: FOOTER.top, whiteSpace: 'nowrap', opacity: 0.8 * o, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.source, lineHeight: 1.25, color: C.muted, textShadow: '0 1px 6px rgba(3,8,18,0.75)'}}>
+      Source: {text}
+    </div>
+  ) : null;
+  const cur = sorted[idx];
+  const t = tween(f, cur.at, 10);
+  const prev = idx > 0 ? sorted[idx - 1] : null;
+  return (
+    <>
+      {prev && line(prev.text, 1 - t)}
+      {line(cur.text, t)}
+    </>
+  );
+};
 
 /** Rank number that slams in. */
 export const RankSlam: React.FC<{text: string; at: number; color?: string; size?: number}> = ({text, at, color = ROLE.buying, size = TYPE.hero}) => {

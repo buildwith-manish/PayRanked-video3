@@ -36,6 +36,9 @@ export const TYPE = {
   source: 26,  // source badges ("BEA", "Census", "BLS")
 } as const;
 
+/** The one place every "Source: ..." line lives (bottom-left, inside the title-safe area). */
+export const FOOTER = {left: 160, top: 998} as const;
+
 export const FONT = {num: F.display, text: F.body};
 
 /** Motion language: the same entry and exit everywhere. Frames are design frames (30 fps). */
