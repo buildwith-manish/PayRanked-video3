@@ -279,7 +279,7 @@ const RankChip: React.FC<{from: number; to: number; at: number; size?: number}> 
   const f = useDesignFrame();
   const p = tween(f, at, 14, slam);
   const up = to < from, same = to === from;
-  const col = same ? C.muted : up ? ROLE.buying : ROLE.loss;
+  const col = same ? C.muted : up ? C.emerald : ROLE.loss;
   return (
     <div style={{display: 'inline-block', marginTop: size < 44 ? 0 : 10, opacity: tween(f, at, 6), transform: `scale(${1 + (1 - p) * 0.6})`, transformOrigin: '100% 50%', fontFamily: FONT.num, fontWeight: 700, fontSize: size, color: col, whiteSpace: 'nowrap'}}>
       {same ? '•' : up ? '▲' : '▼'} #{from} → #{to}{same ? '' : ` (${up ? '+' : '−'}${Math.abs(from - to)})`}
@@ -295,6 +295,9 @@ export const Twist: React.FC = () => {
   const stage = f >= tMia ? 4 : f >= tNY ? 3 : f >= tDC ? 2 : f >= tHou ? 1 : 0;
   const hou = byRank(1), dc = byRank(7), ny = byRank(8), phl = byRank(3), mia = byRank(10);
   const featured: Metro[] = stage === 1 ? [hou] : stage === 2 ? [dc] : stage === 3 ? [ny, phl] : stage >= 4 ? [mia] : [];
+  // rank movement: emerald up / red down. Mint (ROLE.buying) is reserved for buying power, so it never means "moved up".
+  const UP = C.emerald;
+  const avgWage = METROS.reduce((a, m) => a + m.wageAfterPrices, 0) / METROS.length;
   const maxV = 65000; // bars start at $0, so a $5k gap looks like a $5k gap
   // metros whose after-price paycheck is the same to the nearest $100 are shown as ties, so ranks 4/5 and 7/8 are not read as real gaps
   const byTwist = [...METROS].sort((x, y) => x.twistRank - y.twistRank);
@@ -303,8 +306,8 @@ export const Twist: React.FC = () => {
   const changed = Math.round(METROS.filter((m) => m.twistRank !== m.rank).length * tween(f, tHou, 60, roll));
   return (
     <>
-      <Enter at={tHou} style={{left: 1350, top: 150}}><Meta size={TYPE.footnote}>Ranks changed</Meta></Enter>
-      <Enter at={tHou} style={{left: 1670, top: 128}}>
+      <Enter at={tHou} style={{left: 1390, top: 150}}><Meta size={TYPE.footnote}>Ranks changed</Meta></Enter>
+      <Enter at={tHou} style={{left: 1690, top: 128}}>
         <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>{changed}/10</div>
       </Enter>
       <ChapterTag n={3} title="The twist" at={4} />
@@ -321,32 +324,34 @@ export const Twist: React.FC = () => {
         const y = top0 + ((m.rank - 1) + (m.twistRank - m.rank) * p) * rowH;
         const value = m.buyingPower50k + (m.wageAfterPrices - m.buyingPower50k) * p;
         const lit = featured.includes(m);
-        const col = f >= tHou ? (m.twistRank < m.rank ? ROLE.buying : m.twistRank > m.rank ? ROLE.loss : C.text) : ROLE.buying;
+        const col = f >= tHou ? (m.twistRank < m.rank ? UP : m.twistRank > m.rank ? ROLE.loss : C.text) : C.text;
         const shownRank = p > 0.5 ? m.twistRank : m.rank;
         return (
           <div key={m.rank} style={{position: 'absolute', left: 160, top: y, height: rowH - 10, width: 1000, display: 'flex', alignItems: 'center', borderRadius: 14, padding: '0 16px', background: lit ? `${col}22` : CARD.fill, border: `1.5px solid ${lit ? col : CARD.rim}`, boxShadow: lit ? `0 0 ${16 + pulse * 22}px ${col}77` : 'none'}}>
             <div style={{width: 60, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: col}}>{shownRank}</div>
             <div style={{width: 300, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.text}}>{shownName(m)}</div>
-            <div style={{width: (value / maxV) * 380, height: 22, borderRadius: 11, background: `linear-gradient(90deg, ${mix(col === C.text ? C.muted : col, C.navy3, 0.3)}, ${col === C.text ? C.text : mix(col, '#ffffff', 0.25)})`, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.3)${lit ? `, 0 0 20px ${col}66` : ''}`}} />
-            <div style={{marginLeft: 'auto', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.caption, color: col, fontVariantNumeric: 'tabular-nums'}}>{money(value)}</div>
+            <div style={{width: (value / maxV) * 380, height: 22, borderRadius: 11, background: ROLE.wage, opacity: 0.5}} />
+            <div style={{marginLeft: 'auto', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.caption, color: C.text, fontVariantNumeric: 'tabular-nums'}}>{money(value)}</div>
           </div>
         );
       })}
+      {/* thin reference marker at the average paycheck after prices (bars start at $0) */}
+      <div style={{position: 'absolute', left: 160 + 16 + 60 + 300 + (avgWage / maxV) * 380, top: top0 - 6, width: 0, height: 10 * rowH, borderLeft: `2px dashed ${C.muted}`, opacity: 0.55 * tween(f, tHou + 40, 20)}} />
       <svg width={150} height={1080} style={{position: 'absolute', left: 1166, top: 0, opacity: tween(f, tHou + 40, 20), overflow: 'visible'}}>
         {METROS.map((m) => {
           const p = tween(f, tHou + (m.rank - 1) * 6, 30, glide);
           const yNew = top0 + ((m.rank - 1) + (m.twistRank - m.rank) * p) * rowH + (rowH - 10) / 2;
           const yOld = top0 + (m.rank - 1) * rowH + (rowH - 10) / 2;
-          const c = m.twistRank < m.rank ? ROLE.buying : m.twistRank > m.rank ? ROLE.loss : C.muted;
+          const c = m.twistRank < m.rank ? UP : m.twistRank > m.rank ? ROLE.loss : C.muted;
           return (
             <g key={`slope-${m.rank}`}>
               <path d={`M 0 ${yNew} C 50 ${yNew}, 50 ${yOld}, 100 ${yOld}`} fill="none" stroke={c} strokeWidth={m.twistRank === m.rank ? 2 : 3.5} strokeOpacity={m.twistRank === m.rank ? 0.5 : 0.95} strokeLinecap="round" />
-              <text x={112} y={yOld + 9} fill={C.muted} fontSize={26} fontWeight={700} fontFamily={FONT.num}>{m.rank}</text>
+              <text x={112} y={yOld + 9} fill={C.muted} fontSize={TYPE.caption} fontWeight={700} fontFamily={FONT.num}>{m.rank}</text>
             </g>
           );
         })}
       </svg>
-      <Enter at={tHou + 40} style={{left: 1268, top: top0 - 40}}><Meta size={TYPE.footnote}>Was</Meta></Enter>
+      <Enter at={tHou + 40} style={{left: 1250, top: top0 - 40}}><Meta size={TYPE.caption}>Was</Meta></Enter>
       <SourceFooter items={[{at: tHou, text: `${SRC.afterPrices} · bars start at $0 · wages are before taxes`}]} />
       {tiePairs.map(([a, b]) => {
         const y1 = top0 + (a.twistRank - 1) * rowH + 6, y2 = top0 + b.twistRank * rowH - 16;
@@ -378,8 +383,8 @@ export const Twist: React.FC = () => {
                       <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: ROLE.wage}}>{money(m.wage.medianAnnual)}</div>
                     </div>
                     <div>
-                      <Meta color={ROLE.buying} size={TYPE.footnote}>After prices</Meta>
-                      <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={ROLE.buying} size={TYPE.name} /></div>
+                      <Meta color={C.text} size={TYPE.footnote}>After prices</Meta>
+                      <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={C.text} size={TYPE.name} /></div>
                     </div>
                   </div>
                 </>
@@ -388,8 +393,8 @@ export const Twist: React.FC = () => {
                   <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: C.text}}>{shownName(m)}</div>
                   <Meta color={ROLE.wage} size={TYPE.caption}>Median wage</Meta>
                   <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: ROLE.wage}}>{money(m.wage.medianAnnual)}</div>
-                  <Meta color={ROLE.buying} size={TYPE.caption}>After prices</Meta>
-                  <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={ROLE.buying} size={TYPE.stat} /></div>
+                  <Meta color={C.text} size={TYPE.caption}>After prices</Meta>
+                  <div><CountMoney from={m.wage.medianAnnual} to={m.wageAfterPrices} at={at0 + 20} dur={36} color={C.text} size={TYPE.stat} /></div>
                   <RankChip from={m.rank} to={m.twistRank} at={at0 + 60} />
                 </>
               )}
