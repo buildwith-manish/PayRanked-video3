@@ -27,3 +27,8 @@ Video 1 is tagged `video-1` (commit c2dc658). Video 2 is built on the `video-2` 
 - Digits that change on screen use tabular-nums everywhere (including the SVG dial readout), so counters never jitter.
 - Render lessons (software GL, from the 3D map work): matte Lambert materials were about 3x cheaper than PBR plus an environment map; triangle count was not the cost; a WebGL canvas in the page has a baseline compositing cost; --gl=swangle is needed with the Lambda-style Chromium.
 - Still to verify in a real render: the "why" line under the bars (left 1000, top 975), the lower-left pills moved up by 6-20 px for the safe area, long labels ("Washington, DC") against the coin stack, and the real fonts.
+
+## Video 2: background and lighting
+- src/components/Background.tsx: warm bokeh removed. One soft key light (position set per scene in Video2.tsx `lookFor`), grid drawn through a radial mask (full in data scenes, faint in cold open / takeaway / outro), a low-contrast depth layer of 6 large blue-teal shapes that move less than the foreground, a faint coin ring with a "P" (about 4 % opacity, bottom right), softer vignette (0.42) and grain (0.025).
+- Mood runs 0 cool (method) -> 0.65 warm (rent break, twist) -> 1 mint (takeaway, outro); countdown warms from 0.12 (#10) to 0.62 (#1). Eases over 36 frames at each scene change.
+- Not rendered yet (no Chrome in the sandbox): check opacities of the depth shapes, ring and warm key light in npm run dev.
