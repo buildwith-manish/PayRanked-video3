@@ -11,7 +11,7 @@ import {FONT, ROLE, TYPE} from './system';
 import {METROS, byRank} from './layout';
 import {MAP_FLY, cityBeats} from './beats';
 import {Sync, radialTexture} from '../three/scene';
-import {FOV, toWorld} from '../three/camera';
+import {CAM_D, FOV, toWorld} from '../three/camera';
 
 /** true = real 3D map (react-three-fiber). false = the old CSS-tilt map (MetroMapCss below), kept so it can be switched back. */
 const USE_3D_MAP = true;
@@ -355,8 +355,8 @@ const MapHeader: React.FC = () => (
 export const MetroMap: React.FC<{at: number; out: number}> = ({at, out}) => (USE_3D_MAP ? <MetroMap3D at={at} out={out} /> : <MetroMapCss at={at} out={out} />);
 
 /* ------------------------------------------------------------------ persistent map camera for the countdown */
-/** false = CSS scale-and-translate camera on the flat map (MapCameraCss). A 3D camera can replace it later: it only has to follow cameraAt(). */
-const USE_3D_CAMERA = false;
+/** true = real 3D camera over the extruded map (MapCamera3D). false = the CSS scale-and-translate camera on the flat map (MapCameraCss). Both follow cameraAt(). */
+const USE_3D_CAMERA = true;
 
 const BB = GEO.reduce(
   (b, g) => [Math.min(b[0], g.bounds[0][0]), Math.min(b[1], g.bounds[0][1]), Math.max(b[2], g.bounds[1][0]), Math.max(b[3], g.bounds[1][1])],
@@ -434,7 +434,8 @@ const Mark: React.FC<{x: number; y: number; k: number; lift?: number; opacity?: 
 
 type MapCameraProps = {rank: number; local: number; frames: number};
 
-const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
+/** Everything both cameras share: where the camera is, how fast it moves (for blur), and whether the map is visible at all. */
+const useMapState = (rank: number, f: number, frames: number) => {
   const beats = useMemo(() => cityBeats(rank), [rank]);
   const cam = cameraAt(rank, f, frames);
   const here = cityPx(byRank(rank).name);
@@ -444,26 +445,24 @@ const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
   const blur = MAP_BLUR + Math.min(3.5, speed * 0.03);
   // the map appears at the first city of each run (#10, and #4 after the rent break) and leaves with the last (#5, #1)
   const fade = (rank === 10 || rank === 4 ? tween(f, 0, 14, glide) : 1) * (rank === 5 || rank === 1 ? 1 - tween(f, frames - 10, 10, (t) => t) : 1);
-  if (fade <= 0.001) return null;
+  return {beats, cam, blur, fade};
+};
 
-  const drop = tween(f, beats.tPin, 16, slam);
-  const ring = tween(f, beats.tPin + 4, 26, glide);
-  const [hx, hy] = a;
+/**
+ * The crisp layer on top of the map: ticks for revealed cities, and the current city's pin (slam drop), ring pulse and label.
+ * `project` turns a map point into a screen point through whichever camera is in use, so this is identical for CSS and 3D.
+ */
+const MapMarks: React.FC<{rank: number; f: number; tPin: number; project: (p: [number, number]) => [number, number]}> = ({rank, f, tPin, project}) => {
+  const drop = tween(f, tPin, 16, slam);
+  const ring = tween(f, tPin + 4, 26, glide);
+  const [hx, hy] = project(cityPx(byRank(rank).name));
   const lift = (1 - drop) * 90;
-  const shown = tween(f, beats.tPin, 6);
+  const shown = tween(f, tPin, 6);
   return (
-    <div style={{position: 'absolute', left: 0, top: 0, width: W, height: H, pointerEvents: 'none', opacity: fade}}>
-      <div
-        style={{
-          position: 'absolute', left: 0, top: 0, width: W, height: H, transformOrigin: '0 0', opacity: MAP_OPACITY, filter: `blur(${blur}px)`,
-          transform: `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.z}) translate(${-cam.cx}px, ${-cam.cy}px)`,
-        }}
-      >
-        {STATE_PATHS}
-      </div>
+    <>
       {/* cities already revealed: a small mint tick each. Cities not yet revealed are not drawn at all, so nothing is spoiled. */}
       {METROS.filter((m) => m.rank > rank).map((m) => {
-        const [x, y] = toScreen(cityPx(m.name), cam);
+        const [x, y] = project(cityPx(m.name));
         if (x < -60 || x > W + 60 || y < -60 || y > H + 60) return null;
         const k = m.rank === rank + 1 ? 1 - tween(f, 0, 12, glide) : 0; // last scene's pin shrinks into its tick
         return <Mark key={m.name} x={x} y={y} k={k} opacity={0.85} />;
@@ -477,12 +476,101 @@ const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
           </div>
         </>
       )}
-    </div>
+    </>
   );
 };
 
-/** Placeholder: the 3D camera is not built yet, so this falls back to the CSS one. Replace the body, keep the props. */
-const MapCamera3D: React.FC<MapCameraProps> = (p) => <MapCameraCss {...p} />;
+const Layer: React.FC<{fade: number; children: React.ReactNode}> = ({fade, children}) => (
+  <div style={{position: 'absolute', left: 0, top: 0, width: W, height: H, pointerEvents: 'none', opacity: fade}}>{children}</div>
+);
+
+/** CSS camera: the flat map under one scale-and-translate. Kept as the fallback for USE_3D_CAMERA = false. */
+const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
+  const {beats, cam, blur, fade} = useMapState(rank, f, frames);
+  if (fade <= 0.001) return null;
+  return (
+    <Layer fade={fade}>
+      <div
+        style={{
+          position: 'absolute', left: 0, top: 0, width: W, height: H, transformOrigin: '0 0', opacity: MAP_OPACITY, filter: `blur(${blur}px)`,
+          transform: `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.z}) translate(${-cam.cx}px, ${-cam.cy}px)`,
+        }}
+      >
+        {STATE_PATHS}
+      </div>
+      <MapMarks rank={rank} f={f} tPin={beats.tPin} project={(p) => toScreen(p, cam)} />
+    </Layer>
+  );
+};
+
+/* ---- 3D camera: the same flight, driven through a real perspective camera over the extruded map */
+const CAM_TILT = 38; // degrees from straight down: the same gentle tilt as the method-moment map
+const SCRATCH = new THREE.Vector3();
+
+/**
+ * Puts a perspective camera where the flat camera `c` would be: it looks at the city's point on the map top, at the distance that
+ * reproduces the flat camera's zoom (CAM_D / z), tilted CAM_TILT degrees, and the view is shifted so that point lands on screen
+ * at (tx, ty) rather than at the centre. Pure function of `c`, so the canvas camera and the label projection always agree.
+ */
+const placeCamera = (cam3: THREE.PerspectiveCamera, c: Cam) => {
+  const [lx, ly] = toWorld(c.cx, c.cy);
+  const d = CAM_D / c.z;
+  const t = (CAM_TILT * Math.PI) / 180;
+  cam3.position.set(lx, ly - d * Math.sin(t), MAP_DEPTH + d * Math.cos(t));
+  cam3.up.set(0, 1, 0);
+  cam3.lookAt(lx, ly, MAP_DEPTH);
+  cam3.setViewOffset(W, H, W / 2 - c.tx, H / 2 - c.ty, W, H);
+  cam3.updateProjectionMatrix();
+  cam3.updateMatrixWorld();
+};
+
+/** Places the canvas camera on every commit (Remotion changes the props frame by frame). */
+const CameraRig3D: React.FC<{cam: Cam}> = ({cam}) => {
+  const {camera} = useThree() as {camera: THREE.PerspectiveCamera};
+  useLayoutEffect(() => {
+    placeCamera(camera, cam);
+  });
+  return null;
+};
+
+const MapCamera3D: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
+  const {beats, cam, blur, fade} = useMapState(rank, f, frames);
+  // built once and shared: geometry, materials and the camera used to project the labels
+  const map = useMemo(() => buildMap(), []);
+  const mats = useMemo(
+    () => ({
+      cap: new THREE.MeshLambertMaterial({color: COL.top}),
+      side: new THREE.MeshLambertMaterial({color: COL.edge}),
+      outline: new THREE.LineBasicMaterial({color: '#e8eef7', transparent: true, opacity: 0.35, toneMapped: false}),
+    }),
+    [],
+  );
+  const projCam = useMemo(() => new THREE.PerspectiveCamera(FOV, W / H, 10, 9000), []);
+  if (fade <= 0.001) return null;
+  placeCamera(projCam, cam);
+  const project = (p: [number, number]): [number, number] => {
+    const [x, y] = toWorld(p[0], p[1]);
+    SCRATCH.set(x, y, MAP_DEPTH).project(projCam);
+    return [((SCRATCH.x + 1) / 2) * W, ((1 - SCRATCH.y) / 2) * H];
+  };
+  return (
+    <Layer fade={fade}>
+      {/* only the states live in the canvas, dimmed and softened like the CSS map; pins, ticks and the label stay crisp on top */}
+      <div style={{position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: MAP_OPACITY, filter: `blur(${blur}px)`}}>
+        <ThreeCanvas width={W} height={H} camera={{fov: FOV, near: 10, far: 9000, position: [0, 0, CAM_D]}} gl={{antialias: true, alpha: true, preserveDrawingBuffer: true}} style={{position: 'absolute', left: 0, top: 0}}>
+          <ambientLight intensity={0.55} />
+          <directionalLight position={[-700, -600, 1300]} intensity={2.2} color="#fff1dc" />
+          <CameraRig3D cam={cam} />
+          <mesh geometry={map.caps} material={mats.cap} />
+          <mesh geometry={map.sides} material={mats.side} />
+          <lineSegments geometry={map.outline} material={mats.outline} />
+          <Sync />
+        </ThreeCanvas>
+      </div>
+      <MapMarks rank={rank} f={f} tPin={beats.tPin} project={project} />
+    </Layer>
+  );
+};
 
 /**
  * The persistent countdown map. Video2 mounts it behind the scene content for the active city (`local` = scene-local design frame).
