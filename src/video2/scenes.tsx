@@ -152,6 +152,10 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
   ];
   return (
     <>
+      {/* the city's skyline, very faint, behind everything: it gives each metro its own look without competing with the numbers */}
+      <div style={{position: 'absolute', left: 0, top: 590, width: 1920, height: 410, opacity: 0.1 * tween(f, 4, 24, glide), transform: `translateY(${(1 - tween(f, 4, 30, glide)) * 24}px)`}}>
+        <Img src={staticFile(`skylines/r${String(rank).padStart(2, '0')}.png`)} style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center bottom'}} />
+      </div>
       <SourceFooter items={srcItems} />
       {rank === 10 && <ChapterTag n={2} title="The countdown" at={10} leaveAt={100} />}
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.4 * recede1}) translate(${-recede1 * 70}px, ${-recede1 * 36}px)`, transformOrigin: '0% 0%', opacity: 1 - (1 - MOTION.recedeTo) * recede1, filter: defocus(recede1)}}>

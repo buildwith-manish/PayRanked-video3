@@ -50,3 +50,4 @@ Video 1 is tagged `video-1` (commit c2dc658). Video 2 is built on the `video-2` 
 - Fix: the coin-stack reference ring and its "$50,000" label no longer show before the coins; they now show only while coins are falling (fade in at the first drop, out as the last coin lands).
 - Cold open: presenter avatar (public/avatar.png, background cut out) one per person (A at x150, B at x695, B mirrored), 130 px wide at the top so the ring labels never overlap.
 - Cold open avatars carry an A / B badge on the shirt so viewers can tell who is who.
+- City scenes: faint skyline behind each metro (public/skylines/r01-r10.png, white on transparent, 10% opacity). Houston, Atlanta, Dallas, Phoenix, Washington and Los Angeles are drawn in code; Philadelphia, Chicago, New York and Miami come from CC0 freesvg silhouettes with the solid base trimmed. Raise or lower the 0.1 opacity in CityScene.
