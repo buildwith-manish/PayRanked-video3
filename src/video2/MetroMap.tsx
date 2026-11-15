@@ -364,10 +364,11 @@ const BB = GEO.reduce(
 );
 
 /** Camera state: map point (cx, cy) sits at screen point (tx, ty), at zoom z (1 = the whole country fills the frame). */
-type Cam = {cx: number; cy: number; z: number; tx: number; ty: number};
+type Cam = {cx: number; cy: number; z: number; tx: number; ty: number; tilt?: number};
 /** Where the current city sits on screen: the middle of the frame, so the map reads as centred on the city (the map is dimmed behind the content). */
 const PIN_SCREEN: [number, number] = [400, 660];
 const WIDE_CAM: Cam = {cx: (BB[0] + BB[2]) / 2, cy: (BB[1] + BB[3]) / 2, z: 1, tx: W / 2, ty: H / 2};
+const CAM_TILT = 38; // degrees from straight down: the same gentle tilt as the method-moment map
 const ZOOM = 3.4;
 const ZOOM_CLOSE = 5.6; // the crowded Northeast: close enough that the pins and labels separate
 const CLOSE = new Set(['New York', 'Philadelphia', 'Washington']);
@@ -400,7 +401,17 @@ export const cameraAt = (rank: number, f: number, frames: number): Cam => {
   const e = tween(f, 0, MAP_FLY, cubicInOut);
   const flying = lerp(prev.z, cur.z * 0.9, e) * (1 - FLY_DIP * Math.sin(Math.PI * e));
   const arrived = cur.z * (0.9 + 0.1 * tween(f, MAP_FLY, ZOOM_IN, glide));
-  return {cx: lerp(prev.cx, cur.cx, e), cy: lerp(prev.cy, cur.cy, e), z: f < MAP_FLY ? flying : arrived, tx: lerp(prev.tx, cur.tx, e), ty: lerp(prev.ty, cur.ty, e)};
+  // long flights (LA to New York and the like) bow sideways and swell the tilt a little mid-flight, so the move reads as an arc
+  // rather than a straight slide; short hops stay straight. Both are zero at the ends, so arrival and departure are unchanged.
+  const dx = cur.cx - prev.cx, dy = cur.cy - prev.cy;
+  const dist = Math.hypot(dx, dy);
+  const long = Math.min(1, Math.max(0, (dist - 150) / 350));
+  const bow = Math.sin(Math.PI * e) * 0.14 * dist * long;
+  const nx = dist > 0 ? -dy / dist : 0, ny = dist > 0 ? dx / dist : 0;
+  return {
+    cx: lerp(prev.cx, cur.cx, e) + nx * bow, cy: lerp(prev.cy, cur.cy, e) + ny * bow, z: f < MAP_FLY ? flying : arrived,
+    tx: lerp(prev.tx, cur.tx, e), ty: lerp(prev.ty, cur.ty, e), tilt: CAM_TILT + 9 * Math.sin(Math.PI * e) * long,
+  };
 };
 
 const toScreen = (p: [number, number], c: Cam): [number, number] => [c.tx + (p[0] - c.cx) * c.z, c.ty + (p[1] - c.cy) * c.z];
@@ -506,7 +517,6 @@ const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
 };
 
 /* ---- 3D camera: the same flight, driven through a real perspective camera over the extruded map */
-const CAM_TILT = 38; // degrees from straight down: the same gentle tilt as the method-moment map
 const SCRATCH = new THREE.Vector3();
 
 /**
@@ -517,7 +527,7 @@ const SCRATCH = new THREE.Vector3();
 const placeCamera = (cam3: THREE.PerspectiveCamera, c: Cam) => {
   const [lx, ly] = toWorld(c.cx, c.cy);
   const d = CAM_D / c.z;
-  const t = (CAM_TILT * Math.PI) / 180;
+  const t = ((c.tilt ?? CAM_TILT) * Math.PI) / 180;
   cam3.position.set(lx, ly - d * Math.sin(t), MAP_DEPTH + d * Math.cos(t));
   cam3.up.set(0, 1, 0);
   cam3.lookAt(lx, ly, MAP_DEPTH);
