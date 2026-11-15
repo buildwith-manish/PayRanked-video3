@@ -128,6 +128,8 @@ export const Method: React.FC = () => {
  * (a pricey city: the biggest component above average; a cheap one: the biggest below). Computed from the same BEA numbers
  * the bars show, so it never says anything the bars do not.
  */
+/** every bar that is not the story of its city: one dim slate, so colour only ever points at what the voiceover is talking about */
+const BAR_DIM = '#7C8FAE';
 const driverOf = (m: Metro) => {
   const parts = [
     {key: 'rent', label: ROLE_LABEL.rent, v: m.bea.rents, color: ROLE.rent},
@@ -196,9 +198,9 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
         </Enter>
       </div>
       <div style={{position: 'absolute', left: 1000, top: 625, display: 'flex', flexDirection: 'column', gap: 20}}>
-        <IndexBar label={ROLE_LABEL.rent} value={m.bea.rents} color={ROLE.rent} at={tRentBar} hero={driverOf(m).key === 'rent'} />
-        <IndexBar label={ROLE_LABEL.goods} value={m.bea.goods} color={ROLE.goods} at={tGoodsBar} hero={driverOf(m).key === 'goods'} />
-        <IndexBar label="Other services" value={m.bea.otherServices} color={ROLE.services} at={tServBar} hero={driverOf(m).key === 'services'} />
+        <IndexBar label={ROLE_LABEL.rent} value={m.bea.rents} color={driverOf(m).key === 'rent' ? ROLE.rent : BAR_DIM} at={tRentBar} hero={driverOf(m).key === 'rent'} />
+        <IndexBar label={ROLE_LABEL.goods} value={m.bea.goods} color={driverOf(m).key === 'goods' ? ROLE.goods : BAR_DIM} at={tGoodsBar} hero={driverOf(m).key === 'goods'} />
+        <IndexBar label="Other services" value={m.bea.otherServices} color={driverOf(m).key === 'services' ? ROLE.services : BAR_DIM} at={tServBar} hero={driverOf(m).key === 'services'} />
       </div>
       {rank !== 7 && rank !== 1 && (
         <Enter at={tServBar + 24} style={{left: 1000, top: 962}}><Pill text={driverOf(m).text} color={driverOf(m).color} size={TYPE.caption} /></Enter>
