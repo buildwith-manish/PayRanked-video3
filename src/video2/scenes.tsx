@@ -5,7 +5,7 @@ import {glide, roll, slam, tween} from '../motion';
 import {CoinStack} from '../components/CoinStack';
 import {CARD, FONT, MOTION, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
 import {MetroMap} from './MetroMap';
-import {ChapterTag, Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceFooter, Tag, Card} from './parts';
+import {ChapterTag, Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceFooter, Tag, Card, DeltaChip} from './parts';
 import {SRC} from './sources';
 import {MaskLine, MaskWords} from '../components/MaskText';
 import {END_SCREEN_SECONDS, METROS, Metro, byRank, d, group, money, shownName} from './layout';
@@ -148,13 +148,18 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
         <div style={{position: 'absolute', left: 1000, top: 160}}>
           <CountMoney from={50000} to={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} size={TYPE.figure} />
         </div>
-        <Enter at={tPower + 24} style={{left: 1000, top: 285}}>
-          {atAvg ? (
-            <Label color={C.text}>RIGHT AT THE AVERAGE</Label>
-          ) : (
-            <Label color={good ? ROLE.buying : ROLE.loss}>{good ? '+' : '−'}{money(Math.abs(diff))} vs $50,000</Label>
-          )}
-        </Enter>
+        {atAvg ? (
+          <Enter at={tPower + 24} style={{left: 1000, top: 285}}><Label color={C.text}>RIGHT AT THE AVERAGE</Label></Enter>
+        ) : (
+          // slides in beside the figure once its count has landed; left is the figure's approximate width (tabular digits)
+          <DeltaChip
+            at={tPower + MOTION.countFrames}
+            left={1000 + money(power).length * TYPE.figure * 0.6 + 40}
+            top={196}
+            color={good ? ROLE.buying : ROLE.loss}
+            text={`${good ? '+' : '−'}${money(Math.abs(diff))}`}
+          />
+        )}
       </div>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.28 * recede2}) translate(${-recede2 * 36}px, ${-recede2 * 24}px)`, transformOrigin: '0% 0%', opacity: 1 - (1 - MOTION.recedeTo) * recede2, filter: defocus(recede2, 2)}}>
         <div style={{position: 'absolute', left: 1000, top: 380}}><Dial value={m.bea.allItems} at={tBars} width={340} hideValue /></div>

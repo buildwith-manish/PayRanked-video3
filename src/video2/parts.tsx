@@ -31,10 +31,27 @@ export const CountMoney: React.FC<{from: number; to: number; at: number; dur?: n
   const f = useDesignFrame();
   const v = from + (to - from) * tween(f, at, dur, roll); // leaves fast, brakes hard: the last digits click into place
   const vis = f >= at;
+  // One brief glow pulse on the final digit as the count lands: up fast, back down over about half a second.
+  const land = at + dur;
+  const pulse = f >= land ? Math.max(0, 1 - (f - land) / 16) : 0;
+  const text = `${prefix}${money(v)}`;
   return (
     <span style={{fontFamily: FONT.num, fontWeight: 700, fontSize: size, color, fontVariantNumeric: 'tabular-nums', opacity: vis ? 1 : 0, textShadow: heroShadow(color), ...style}}>
-      {prefix}{money(v)}
+      {text.slice(0, -1)}
+      <span style={pulse > 0.02 ? {textShadow: `${heroShadow(color)}, 0 0 ${(10 + 34 * pulse).toFixed(1)}px ${color}, 0 0 ${(24 * pulse).toFixed(1)}px #ffffff` } : undefined}>{text.slice(-1)}</span>
     </span>
+  );
+};
+
+/** Delta chip that slides in beside a number once it has landed: "+$2,100". Plain glide, no overshoot. */
+export const DeltaChip: React.FC<{text: string; color: string; at: number; left: number; top: number}> = ({text, color, at, left, top}) => {
+  const f = useDesignFrame();
+  const p = tween(f, at, 16, glide);
+  if (p <= 0.001) return null;
+  return (
+    <div style={{position: 'absolute', left, top, opacity: p, transform: `translateX(${(1 - p) * -28}px)`}}>
+      <Pill text={text} color={color} size={TYPE.caption} />
+    </div>
   );
 };
 
