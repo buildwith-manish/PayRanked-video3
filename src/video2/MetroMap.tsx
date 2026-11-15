@@ -366,7 +366,7 @@ const BB = GEO.reduce(
 /** Camera state: map point (cx, cy) sits at screen point (tx, ty), at zoom z (1 = the whole country fills the frame). */
 type Cam = {cx: number; cy: number; z: number; tx: number; ty: number};
 /** Where the current city sits on screen: the middle of the frame, so the map reads as centred on the city (the map is dimmed behind the content). */
-const PIN_SCREEN: [number, number] = [740, 590];
+const PIN_SCREEN: [number, number] = [400, 660];
 const WIDE_CAM: Cam = {cx: (BB[0] + BB[2]) / 2, cy: (BB[1] + BB[3]) / 2, z: 1, tx: W / 2, ty: H / 2};
 const ZOOM = 3.4;
 const ZOOM_CLOSE = 5.6; // the crowded Northeast: close enough that the pins and labels separate
