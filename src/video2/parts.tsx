@@ -3,7 +3,7 @@ import {useDesignFrame} from '../clock';
 import {C} from '../theme';
 import {glide, roll, slam, snap, tween} from '../motion';
 import {FONT, MOTION, ROLE, TYPE, heroShadow} from './system';
-import {METROS, money, shownName} from './layout';
+import {money} from './layout';
 
 /**
  * Fade + rise on entry, with weight. `weight` picks the curve so not everything arrives the same way:
@@ -25,7 +25,7 @@ export const Enter: React.FC<{at: number; style?: React.CSSProperties; children:
 
 /** A number that counts from `from` to `to` between `at` and `at + dur`. */
 export const CountMoney: React.FC<{from: number; to: number; at: number; dur?: number; color?: string; size?: number; prefix?: string; style?: React.CSSProperties}> = ({
-  from, to, at, dur = 30, color = C.text, size = TYPE.number, prefix = '', style,
+  from, to, at, dur = MOTION.countFrames, color = C.text, size = TYPE.number, prefix = '', style,
 }) => {
   const f = useDesignFrame();
   const v = from + (to - from) * tween(f, at, dur, roll); // leaves fast, brakes hard: the last digits click into place
@@ -99,7 +99,7 @@ export const Dial: React.FC<{value: number; at: number; width?: number; hideValu
       <text x={cx} y={cy - R - 18} textAnchor="middle" fill={C.muted} fontSize={22} fontFamily={FONT.text}>100 = U.S. average</text>
       <line x1={cx} y1={cy} x2={nx} y2={ny} stroke={col} strokeWidth={8} strokeLinecap="round" />
       <circle cx={cx} cy={cy} r={12} fill={col} />
-      {!hideValue && <text x={cx} y={cy + 50} textAnchor="middle" fill={col} fontSize={34} fontWeight={700} fontFamily={FONT.num}>{cur.toFixed(1)}</text>}
+      {!hideValue && <text x={cx} y={cy + 50} textAnchor="middle" fill={col} fontSize={34} fontWeight={700} fontFamily={FONT.num} style={{fontVariantNumeric: 'tabular-nums'}}>{cur.toFixed(1)}</text>}
     </svg>
   );
 };

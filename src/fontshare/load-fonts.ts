@@ -13,7 +13,7 @@
  *    style={{ fontFamily: PAYRANKED_FONTS.body }}
  */
 
-import {staticFile} from "remotion";
+import {continueRender, delayRender, staticFile} from "remotion";
 
 // Self-hosted Fontshare fonts loaded via staticFile() so Remotion's webpack doesn't try to resolve the
 // absolute /fonts/... URLs in fonts.css at build time. The @font-face rules are injected at runtime instead.
@@ -80,6 +80,18 @@ if (typeof document !== "undefined") {
   const style = document.createElement("style");
   style.textContent = fontFaceCSS;
   document.head.appendChild(style);
+  // font-display: swap lets a frame render in the fallback face before the real one arrives, which shows up as a flash of
+  // different letter shapes (and different widths, so text jumps). Hold every frame until the faces used on screen are loaded.
+  // A failure only warns, so an offline render still finishes with the fallbacks instead of hanging.
+  const handle = delayRender("Loading Fontshare fonts");
+  Promise.all([
+    document.fonts.load('700 48px "Clash Display"'),
+    document.fonts.load('600 32px "Satoshi"'),
+    document.fonts.load('700 32px "Satoshi"'),
+    document.fonts.load('400 32px "Satoshi"'),
+  ])
+    .catch((e) => console.warn("Fontshare fonts did not load, using fallbacks:", e))
+    .finally(() => continueRender(handle));
 }
 
 import { loadFont as loadJakarta } from "@remotion/google-fonts/PlusJakartaSans";

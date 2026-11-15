@@ -3,7 +3,7 @@ import {useDesignFrame} from '../clock';
 import {C} from '../theme';
 import {glide, roll, slam, tween} from '../motion';
 import {CoinStack} from '../components/CoinStack';
-import {FONT, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
+import {FONT, MOTION, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
 import {MetroMap} from './MetroMap';
 import {Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceLine, Tag} from './parts';
 import {SRC} from './sources';
@@ -128,8 +128,8 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
   // (shrink a little, nudge toward the corner, dim slightly) instead of all three staying full-size at once.
   // The ladder, the NEXT teaser and the locator map are gone: the persistent map camera (MapCamera, mounted by Video2
   // behind this scene) now shows where each city is, flying in from the previous one at the start of every scene.
-  const recede1 = tween(f, tDial, 20, glide);
-  const recede2 = tween(f, tRentBar, 20, glide);
+  const recede1 = tween(f, tDial, MOTION.recedeFrames, glide);
+  const recede2 = tween(f, tRentBar, MOTION.recedeFrames, glide);
   return (
     <>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.4 * recede1}) translate(${-recede1 * 70}px, ${-recede1 * 36}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.16 * recede1, filter: defocus(recede1)}}>
@@ -166,25 +166,25 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
       {rank !== 7 && rank !== 1 && (
         <Enter at={tServBar + 24} style={{left: 1000, top: 975}}><Pill text={driverOf(m).text} color={driverOf(m).color} size={28} /></Enter>
       )}
-      <Enter at={tRent} style={{left: 500, top: 846}}><SourceLine text={SRC.rent} /></Enter>
-      <Enter at={tRent} style={{left: 500, top: 880}}>
+      <Enter at={tRent} style={{left: 500, top: 840}}><SourceLine text={SRC.rent} /></Enter>
+      <Enter at={tRent} style={{left: 500, top: 874}}>
         <Pill text={`Median rent ${money(m.census.medianGrossRent)}/mo`} color={ROLE.rent} />
       </Enter>
       {rank === 7 && (
-        <Enter at={tRemember} style={{left: 500, top: 960}}>
+        <Enter at={tRemember} style={{left: 500, top: 944}}>
           <Pill text={`Median wage ${money(m.wage.medianAnnual)} — remember this`} color={ROLE.wage} size={28} />
         </Enter>
       )}
       {rank === 7 && (
-        <Enter at={tRemember} style={{left: 500, top: 1024}}><SourceLine text={SRC.wage} /></Enter>
+        <Enter at={tRemember} style={{left: 500, top: 1004}}><SourceLine text={SRC.wage} /></Enter>
       )}
       {tWin >= 0 && (
-        <Enter at={tWin} style={{left: 500, top: 960}}>
+        <Enter at={tWin} style={{left: 500, top: 944}}>
           <Tag text={`${money(power - byRank(10).buyingPower50k)} more than Miami`} color={C.text} size={30} />
         </Enter>
       )}
       {tWin >= 0 && (
-        <Enter at={tWin} style={{left: 500, top: 1024}}><SourceLine text={SRC.beaCalc} /></Enter>
+        <Enter at={tWin} style={{left: 500, top: 1004}}><SourceLine text={SRC.beaCalc} /></Enter>
       )}
     </>
   );
@@ -193,8 +193,7 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
 /* ------------------------------------------------------------------ rent vs paycheck */
 export const RentBreak: React.FC = () => {
   const f = useDesignFrame();
-  const {g, tMiami, tLA, tNote} = breakBeats();
-  const rel = g.rel;
+  const {tMiami, tLA, tNote} = breakBeats();
   const rows = [...METROS].sort((a, b) => b.rentShareOfWagePct - a.rentShareOfWagePct);
   return (
     <>
@@ -294,8 +293,8 @@ export const Twist: React.FC = () => {
         })}
       </svg>
       <Enter at={tHou + 40} style={{left: 1268, top: top0 - 40}}><Meta size={22}>Was</Meta></Enter>
-      <div style={{position: 'absolute', left: 160, top: 1000, opacity: 0.8}}><Label size={22}>bars start at $0 · wages are before taxes</Label></div>
-      <Enter at={tHou} style={{left: 160, top: 1036}}><SourceLine text={SRC.afterPrices} size={22} /></Enter>
+      <div style={{position: 'absolute', left: 160, top: 1002, opacity: 0.8}}><Label size={22}>bars start at $0 · wages are before taxes</Label></div>
+      <Enter at={tHou} style={{left: 760, top: 1002}}><SourceLine text={SRC.afterPrices} size={22} /></Enter>
       {tiePairs.map(([a, b]) => {
         const y1 = top0 + (a.twistRank - 1) * rowH + 6, y2 = top0 + b.twistRank * rowH - 16;
         const o = tween(f, tHou + 80, 16);
@@ -304,7 +303,7 @@ export const Twist: React.FC = () => {
             <svg width={40} height={y2 - y1 + 4} style={{position: 'absolute', left: 116, top: y1 - 2, opacity: o, overflow: 'visible'}}>
               <path d={`M 34 2 H 12 V ${y2 - y1 + 2} H 34`} fill="none" stroke={C.text} strokeOpacity={0.75} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <div style={{position: 'absolute', left: 90, top: (y1 + y2) / 2 - 30, opacity: o, fontFamily: FONT.text, fontWeight: 700, fontSize: 22, letterSpacing: 3, color: C.text, writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>TIE</div>
+            <div style={{position: 'absolute', left: 100, top: (y1 + y2) / 2 - 30, opacity: o, fontFamily: FONT.text, fontWeight: 700, fontSize: 22, letterSpacing: 3, color: C.text, writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>TIE</div>
           </React.Fragment>
         );
       })}
@@ -389,8 +388,8 @@ export const Takeaway: React.FC = () => {
         <Enter at={rel[2] + 20} style={{left: 160, top: 330}}>
           <Label>WASHINGTON vs HOUSTON</Label>
           <div style={{display: 'flex', gap: 120, marginTop: 20}}>
-            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>+{(wageUp * tween(f, rel[2] + 40, 36, roll)).toFixed(0)}%</div><Label color={ROLE.wage}>median wage</Label></div>
-            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.rent, fontVariantNumeric: 'tabular-nums'}}>+{(priceUp * tween(f, rel[2] + 90, 36, roll)).toFixed(0)}%</div><Label color={ROLE.rent}>prices</Label></div>
+            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>+{(wageUp * tween(f, rel[2] + 40, MOTION.countFrames, roll)).toFixed(0)}%</div><Label color={ROLE.wage}>median wage</Label></div>
+            <div><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 150, color: ROLE.rent, fontVariantNumeric: 'tabular-nums'}}>+{(priceUp * tween(f, rel[2] + 90, MOTION.countFrames, roll)).toFixed(0)}%</div><Label color={ROLE.rent}>prices</Label></div>
           </div>
         </Enter>
         {[{v: wageUp, c: ROLE.wage, at: rel[2] + 40, y: 690}, {v: priceUp, c: ROLE.rent, at: rel[2] + 90, y: 740}].map((b) => (
@@ -431,7 +430,7 @@ export const Outro: React.FC = () => {
           <div style={{borderRadius: 24, padding: 32, height: 330, boxSizing: 'border-box', background: 'rgba(255,255,255,0.06)', border: `2px solid ${c.col}`}}>
             <Label color={c.col}>{c.title.toUpperCase()}</Label>
             <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 50, color: C.text, margin: '12px 0', whiteSpace: 'nowrap'}}>{c.city}</div>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 64, color: c.col, fontVariantNumeric: 'tabular-nums'}}>{c.num ? money(c.num * tween(f, rel[0] + 50 + i * 70, 36, roll)) : c.value}</div>
+            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 64, color: c.col, fontVariantNumeric: 'tabular-nums'}}>{c.num ? money(c.num * tween(f, rel[0] + 50 + i * 70, MOTION.countFrames, roll)) : c.value}</div>
           </div>
         </Enter>
       ))}

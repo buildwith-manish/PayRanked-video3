@@ -20,3 +20,10 @@ Video 1 is tagged `video-1` (commit c2dc658). Video 2 is built on the `video-2` 
 - scripts/pace_audit.py [limit_s]: lists shots with long speech. Longest stretches with only one new element: the twist (clips of 15-17 s), takeaway and outro. Add extra beats there next.
 - Fixed: the "NEXT" teaser used to overlap the Other services bar; it now sits below the bars.
 - Not reviewed as motion: only still frames were rendered. Check the whip speed and blur in npm run dev.
+
+## Video 2: consistency and polish
+- src/video2/system.ts is the one place for repeated values: MOTION.countFrames (every counting number, on the `roll` curve), MOTION.recedeFrames (an earlier beat softening), SAFE (title-safe area: 96 px sides, 54 px top, nothing below y = 1032).
+- Fonts: src/fontshare/load-fonts.ts now holds each frame (delayRender) until Clash Display 700 and Satoshi 400/600/700 are loaded. Before, font-display: swap could render early frames in fallback letter shapes. If a render ever hangs on "Loading Fontshare fonts", check the woff2 paths in public/fonts/fontshare.
+- Digits that change on screen use tabular-nums everywhere (including the SVG dial readout), so counters never jitter.
+- Render lessons (software GL, from the 3D map work): matte Lambert materials were about 3x cheaper than PBR plus an environment map; triangle count was not the cost; a WebGL canvas in the page has a baseline compositing cost; --gl=swangle is needed with the Lambda-style Chromium.
+- Still to verify in a real render: the "why" line under the bars (left 1000, top 975), the lower-left pills moved up by 6-20 px for the safe area, long labels ("Washington, DC") against the coin stack, and the real fonts.

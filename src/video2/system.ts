@@ -4,6 +4,9 @@
  */
 import {C, F} from '../theme';
 
+/** Title-safe area (px at 1920x1080): text stays inside it so the YouTube player bar and phone corners never cover it. */
+export const SAFE = {left: 96, right: 1824, top: 54, bottom: 1032} as const;
+
 /** Colour roles: one meaning each, everywhere. Never reuse a role colour for something else. */
 export const ROLE = {
   buying: C.mint,     // buying power (the $50,000 stack, the ranking number)
@@ -43,6 +46,8 @@ export const MOTION = {
   stagger: 4,        // between siblings
   overshoot: 0.06,   // settle past the target by 6% then return
   beatEvery: 75,     // something must move at least every ~2.5 s
+  countFrames: 36,   // every number that counts up (CountMoney, percent counters, takeaway figures), on the `roll` curve
+  recedeFrames: 20,  // an earlier beat shrinking and softening when the next hero arrives
 } as const;
 
 /** The reference stack: $50,000 = this many coins. Every city's stack is value / DOLLARS_PER_COIN. */
