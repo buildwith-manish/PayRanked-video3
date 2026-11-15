@@ -253,20 +253,22 @@ export const RentBreak: React.FC = () => {
         const p = tween(f, at, 26, settleSoft);
         const hot = m.rentShareOfWagePct > 40;
         const pct = Math.max(0, (m.rentShareOfWagePct / 60) * 100 * p);
-        const base = hot ? ROLE.rent : mix(ROLE.rent, C.navy3, 0.3);
+        // mix() takes hex colours and returns rgb(): build every shade from a hex base (mixing a mix gave NaN and a black bar).
+        const barFrom = hot ? mix(ROLE.rent, C.navy3, 0.3) : mix(ROLE.goods, C.navy3, 0.45);
+        const barTo = hot ? mix(ROLE.rent, '#ffffff', 0.3) : mix(ROLE.goods, '#ffffff', 0.05);
         return (
           <div key={m.rank} style={{position: 'absolute', left: 160, top: 196 + i * 68, width: 1400, opacity: tween(f, at, 8), display: 'flex', alignItems: 'center'}}>
             <div style={{width: 360, fontFamily: FONT.text, fontWeight: hot ? 700 : 600, fontSize: TYPE.caption, color: hot ? C.text : C.muted}}>{shownName(m)}</div>
             <div style={{flex: 1, height: 36, borderRadius: 18, background: 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.11))', boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.38)', border: '1px solid rgba(255,255,255,0.06)', boxSizing: 'border-box', position: 'relative'}}>
-              <div style={{position: 'absolute', left: 0, top: 2, width: `${pct}%`, height: 30, borderRadius: 15, background: `linear-gradient(90deg, ${mix(base, C.navy3, hot ? 0.3 : 0.1)}, ${hot ? mix(base, '#ffffff', 0.3) : mix(base, '#ffffff', 0.08)})`, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.32)${hot ? `, 0 0 24px ${ROLE.rent}55` : ''}`}} />
+              <div style={{position: 'absolute', left: 0, top: 2, width: `${pct}%`, height: 30, borderRadius: 15, background: `linear-gradient(90deg, ${barFrom}, ${barTo})`, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.32)${hot ? `, 0 0 24px ${ROLE.rent}55` : ''}`}} />
               {pct > 3 && <div style={{position: 'absolute', top: 10, left: `calc(${pct}% - 12px)`, width: 14, height: 14, borderRadius: 7, background: '#fff', opacity: hot ? 0.92 : 0.5, boxShadow: hot ? `0 0 14px 3px ${ROLE.rent}` : 'none'}} />}
             </div>
-            <div style={{width: 120, textAlign: 'right', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: hot ? ROLE.rent : mix(ROLE.rent, C.navy3, 0.2), fontVariantNumeric: 'tabular-nums', textShadow: hot ? `0 0 20px ${ROLE.rent}66` : undefined}}>{(m.rentShareOfWagePct * Math.min(1, p)).toFixed(0)}%</div>
+            <div style={{width: 120, textAlign: 'right', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label, color: hot ? ROLE.rent : C.muted, fontVariantNumeric: 'tabular-nums', textShadow: hot ? `0 0 20px ${ROLE.rent}66` : undefined}}>{(m.rentShareOfWagePct * Math.min(1, p)).toFixed(0)}%</div>
           </div>
         );
       })}
       <Enter at={tNote} style={{left: 160, top: 958}}><Tag text="OUR OWN CALCULATION · 12 × Census ACS 2024 rent ÷ BLS OEWS May 2024 median wage, before taxes" size={TYPE.footnote} /></Enter>
-      <Enter at={tNote + 6} style={{left: 1133 - 220, top: 896, width: 440, textAlign: 'center'}}><Label size={TYPE.footnote}>dashed line = 40%, our own threshold</Label></Enter>
+      <Enter at={tNote + 6} style={{left: 1133 - 320, top: 894, width: 640, textAlign: 'center', whiteSpace: 'nowrap'}}><Label size={TYPE.footnote}>dashed line = 40%, our own threshold</Label></Enter>
     </>
   );
 };
