@@ -5,7 +5,7 @@ import {glide, roll, slam, tween} from '../motion';
 import {CoinStack} from '../components/CoinStack';
 import {FONT, MOTION, ROLE, ROLE_LABEL, TYPE, coinsFor, defocus} from './system';
 import {MetroMap} from './MetroMap';
-import {Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceLine, Tag} from './parts';
+import {ChapterTag, Dial, Enter, CountMoney, IndexBar, Label, Pill, Meta, RankSlam, Source, SourceLine, Tag} from './parts';
 import {SRC} from './sources';
 import {MaskLine, MaskWords} from '../components/MaskText';
 import {END_SCREEN_SECONDS, METROS, Metro, byRank, d, group, money, shownName} from './layout';
@@ -68,7 +68,7 @@ export const Method: React.FC = () => {
   return (
     <>
       <div style={{position: 'absolute', inset: 0, opacity: 1 - mapIn}}>
-      <div style={{position: 'absolute', left: 160, top: 90}}><Label color={ROLE.buying} size={TYPE.title * 0.6}><MaskLine start={6}>THE METHOD</MaskLine></Label></div>
+      <ChapterTag n={1} title="The method" at={6} />
       <Enter at={rel[0] + 24} style={{left: 160, top: 190}}><Dial value={byRank(10).bea.allItems} at={tDial} width={620} /></Enter>
       <Enter at={rel[0] + 24} style={{left: 160, top: 598}}><SourceLine text={SRC.bea} /></Enter>
       <Enter at={rel[0] + 10} style={{left: 960, top: 190}}>
@@ -132,6 +132,7 @@ export const CityScene: React.FC<{rank: number}> = ({rank}) => {
   const recede2 = tween(f, tRentBar, MOTION.recedeFrames, glide);
   return (
     <>
+      {rank === 10 && <ChapterTag n={2} title="The countdown" at={10} leaveAt={100} />}
       <div style={{position: 'absolute', inset: 0, transform: `scale(${1 - 0.4 * recede1}) translate(${-recede1 * 70}px, ${-recede1 * 36}px)`, transformOrigin: '0% 0%', opacity: 1 - 0.16 * recede1, filter: defocus(recede1)}}>
         <div style={{position: 'absolute', left: 500, top: 100}}><RankSlam text={`#${rank}`} at={0} /></div>
         <div style={{position: 'absolute', left: 500, top: 300, fontFamily: FONT.num, fontWeight: 700, fontSize: shownName(m).length > 10 ? 56 : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}><MaskLine start={10} dur={20}>{shownName(m)}</MaskLine></div>
@@ -254,7 +255,8 @@ export const Twist: React.FC = () => {
       <Enter at={tHou} style={{left: 1670, top: 128}}>
         <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: 64, color: ROLE.wage, fontVariantNumeric: 'tabular-nums'}}>{changed}/10</div>
       </Enter>
-      <Enter at={4} style={{left: 160, top: 70}}>
+      <ChapterTag n={3} title="The twist" at={4} />
+      <Enter at={4} style={{left: 160, top: 98}}>
         <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title * 0.8, color: ROLE.wage}}>
           {f >= tHou ? 'Paycheck after prices' : 'Same ranking…'}
         </div>

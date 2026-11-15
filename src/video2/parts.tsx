@@ -2,6 +2,7 @@ import React from 'react';
 import {useDesignFrame} from '../clock';
 import {C} from '../theme';
 import {glide, roll, slam, snap, tween} from '../motion';
+import {MaskLine} from '../components/MaskText';
 import {FONT, MOTION, ROLE, TYPE, heroShadow} from './system';
 import {money} from './layout';
 
@@ -121,6 +122,23 @@ export const IndexBar: React.FC<{label: string; value: number; color: string; at
         <div style={{position: 'absolute', top: 0, height: '100%', left: half + (px < 0 ? -barW : 0), width: barW, borderRadius: 15, background: color}} />
         <div style={{position: 'absolute', left: half - 1.5, top: -8, width: 3, height: 46, background: C.text, opacity: 0.8}} />
       </div>
+    </div>
+  );
+};
+
+/**
+ * Chapter tag: the same small marker at the same spot (left 160, top 56) for every act, so the video reads as structured:
+ * a number in the buying colour, a hairline that draws out, then the title rising from behind a clip line. It adds no time
+ * (the voiceover sets every duration); it just labels the act. `leaveAt` takes it away again (local scene frame).
+ */
+export const ChapterTag: React.FC<{n: number; title: string; at: number; leaveAt?: number; left?: number; top?: number}> = ({n, title, at, leaveAt, left = 160, top = 56}) => {
+  const f = useDesignFrame();
+  const line = tween(f, at + 4, 22, glide) * (leaveAt === undefined ? 1 : 1 - tween(f, leaveAt, 12, glide));
+  return (
+    <div style={{position: 'absolute', left, top, display: 'flex', alignItems: 'center', gap: 18, fontFamily: FONT.text, fontWeight: 700, fontSize: 26, letterSpacing: 5, textTransform: 'uppercase', whiteSpace: 'nowrap'}}>
+      <MaskLine start={at} leaveAt={leaveAt} dur={16}><span style={{color: ROLE.buying, fontFamily: FONT.num, fontVariantNumeric: 'tabular-nums'}}>{String(n).padStart(2, '0')}</span></MaskLine>
+      <div style={{width: 64 * line, height: 2, background: C.muted, opacity: 0.8}} />
+      <MaskLine start={at + 3} leaveAt={leaveAt} dur={16}><span style={{color: C.text}}>{title}</span></MaskLine>
     </div>
   );
 };
