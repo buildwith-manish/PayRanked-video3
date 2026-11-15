@@ -589,6 +589,8 @@ export const Outro: React.FC = () => {
   const rel = g.rel;
   const hou = byRank(1), dc = byRank(7), mia = byRank(10);
   const endAt = g.frames - d(END_SCREEN_SECONDS);
+  const CARD_H = 400, CARD_TOP = 110, CARD_TOP_ALONE = Math.round((1080 - CARD_H) / 2);
+  const settle = tween(f, rel[1] - 12, 30, glide);
   const cards = [
     {title: 'Cheapest prices', city: shownName(hou), value: money(hou.buyingPower50k), num: hou.buyingPower50k, col: ROLE.buying},
     {title: 'Best paycheck after prices', city: shownName(dc), value: money(dc.wageAfterPrices), num: dc.wageAfterPrices, col: ROLE.wage},
@@ -598,18 +600,23 @@ export const Outro: React.FC = () => {
     <>
       <div style={{position: 'absolute', inset: 0, opacity: 1 - tween(f, endAt, 14)}}>
       {cards.map((c, i) => (
-        <Enter key={c.title} at={rel[0] + 30 + i * 70} style={{left: 160 + i * 570, top: 200 + Math.sin(f / 20 + i * 2) * 6, width: 520}}>
-          <Card accent={c.col} padding={32} style={{height: 330}}>
-            <Label color={c.col}>{c.title.toUpperCase()}</Label>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: C.text, margin: '12px 0', whiteSpace: 'nowrap'}}>{c.city}</div>
-            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.stat, color: c.col, fontVariantNumeric: 'tabular-nums'}}>{c.num ? money(c.num * tween(f, rel[0] + 50 + i * 70, MOTION.countFrames, roll)) : c.value}</div>
+        // The cards start vertically centred in the frame (CARD_TOP_ALONE) and glide up to CARD_TOP when the question arrives below them,
+        // so the group is balanced both while it is alone and once the full layout is on screen.
+        <Enter key={c.title} at={rel[0] + 30 + i * 70} style={{left: 160 + i * 540, top: CARD_TOP + (CARD_TOP_ALONE - CARD_TOP) * (1 - settle) + Math.sin(f / 20 + i * 2) * 6, width: 520}}>
+          <Card accent={c.col} padding="32px 24px" style={{height: CARD_H, display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
+            <div>
+              {/* two-line slot, so the city names and the numbers line up across the three cards */}
+              <Label color={c.col} style={{minHeight: 96, lineHeight: 1.2}}>{c.title.toUpperCase()}</Label>
+              <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: C.text, marginTop: 8, whiteSpace: 'nowrap'}}>{c.city}</div>
+            </div>
+            <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, lineHeight: 1.1, color: c.col, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>{c.num ? money(c.num * tween(f, rel[0] + 50 + i * 70, MOTION.countFrames, roll)) : c.value}</div>
           </Card>
         </Enter>
       ))}
       <SourceFooter items={[{at: rel[0] + 100, text: 'BEA price levels 2024 · BLS OEWS May 2024 · our calculations'}]} />
-      <Enter at={rel[1]} style={{left: 160, top: 620}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text, textShadow: `0 0 ${14 + 14 * (0.5 + 0.5 * Math.sin(f / 9))}px ${ROLE.wage}66`}}>Which city surprised you most?</div></Enter>
-      <Enter at={rel[1] + 80} style={{left: 160, top: 760, width: 1500}}><Label style={{textWrap: 'balance'}}>New price data is due in December. If it covers metro areas, this ranking may be updated.</Label></Enter>
-      <Enter at={rel[1] + 100} style={{left: 160, top: 915}}><Label size={TYPE.caption}>General information, not financial advice.</Label></Enter>
+      <Enter at={rel[1]} style={{left: 160, top: 590}}><div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.title, color: C.text, textShadow: `0 0 ${14 + 14 * (0.5 + 0.5 * Math.sin(f / 9))}px ${ROLE.wage}66`}}>Which city surprised you most?</div></Enter>
+      <Enter at={rel[1] + 80} style={{left: 160, top: 725, width: 1500}}><Label style={{textWrap: 'balance'}}>New price data is due in December. If it covers metro areas, this ranking may be updated.</Label></Enter>
+      <Enter at={rel[1] + 100} style={{left: 160, top: 880}}><Label size={TYPE.caption}>General information, not financial advice.</Label></Enter>
       </div>
       {f >= endAt && (() => {
         // End screen: two clear slots for YouTube's end-screen elements (next video, channel), each labelled, plus a subscribe button.
