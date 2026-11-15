@@ -1,14 +1,14 @@
 import React from 'react';
 import {useDesignFrame} from '../clock';
 import {C} from '../theme';
-import {glide, roll, slam, snap, tween} from '../motion';
+import {glide, roll, slam, tween} from '../motion';
 import {MaskLine} from '../components/MaskText';
 import {CARD, FONT, FOOTER, MOTION, ROLE, TYPE, heroShadow} from './system';
 import {money} from './layout';
 
 /**
  * Fade + rise on entry, with weight. `weight` picks the curve so not everything arrives the same way:
- *   light  (default for small text): snap, a crisp 4% overshoot, short travel
+ *   light  (default for small text): glide, short travel, no overshoot
  *   heavy  (panels, big figures):    glide with a longer travel, and the fade leads the move by a few frames
  * After it lands, `idle` px of slow sine float keeps it alive (0 = perfectly still). `at` is a design frame local to the scene.
  */
@@ -18,7 +18,7 @@ export const Enter: React.FC<{at: number; style?: React.CSSProperties; children:
   const f = useDesignFrame();
   const heavy = weight === 'heavy';
   const travel = rise ?? (heavy ? 40 : 22);
-  const move = tween(f, at, heavy ? MOTION.enterFrames + 6 : MOTION.enterFrames - 4, heavy ? glide : snap);
+  const move = tween(f, at, heavy ? MOTION.enterFrames + 6 : MOTION.enterFrames - 4, glide); // one easing family for everything that appears: glide, no overshoot (overshoot is for rank slams only)
   const fade = tween(f, at, 10, glide); // opacity finishes before the move settles
   const float = idle > 0 && f > at + MOTION.enterFrames ? Math.sin((f - at) / 38) * idle : 0;
   return <div style={{position: 'absolute', opacity: fade, transform: `translateY(${(1 - move) * travel + float}px)`, ...style}}>{children}</div>;

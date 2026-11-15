@@ -32,6 +32,7 @@ export type SceneCameraProps = {
 const WHIP_IN = 12;
 const WHIP_OUT = 10;
 const BUILD = 26;
+const HOLD = 8; // design frames of stillness before a whip-out (about 0.27 s)
 const WHIP_PX_IN = 220;
 const WHIP_PX_OUT = 260;
 
@@ -61,7 +62,11 @@ export const sceneCameraOffset = (
   const blurPx = blurLength(x - offsetX(f - 1, frames, enter, exit), 0.5, 48);
 
   // slow drift: alternate the direction per scene so consecutive cities do not push the same way
-  const s = Math.min(1, Math.max(0, f / frames));
+  // Calm hold: before a whip the drift decelerates to a stop HOLD frames ahead of it, so the last picture sits still for a
+  // beat and the cut feels deliberate rather than the camera still creeping when the whip starts.
+  const driftEnd = exit === 'whip' ? Math.max(1, frames - WHIP_OUT - HOLD) : frames;
+  const u = Math.min(1, Math.max(0, f / driftEnd));
+  const s = exit === 'whip' ? u * (2 - u) : u;
   const dir = seed % 2 === 0 ? 1 : -1;
   let scale = 1 + 0.035 * s * driftMul;
   const dx = dir * 14 * s * driftMul;
