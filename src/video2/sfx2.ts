@@ -53,13 +53,14 @@ const whoosh = (t: number) => add('whoosh_m', t, 0.45);
 {
   const b = methodBeats();
   const o = b.g.from;
+  add('click', o + 6 + 4, 0.28); // chapter 01 tag
   whoosh(o + 6);
   add('gauge_sweep', o + b.tDial + 22, 0.5);
   add('pop', o + b.tAbove, 0.4);
   add('swish', o + b.tEq, 0.4);
-  add('chip_0', o + b.tRent, 0.5);
-  add('chip_1', o + b.tGoods, 0.5);
-  add('chip_2', o + b.tServ, 0.5);
+  add('chip_0', o + b.tRent, 0.4);
+  add('chip_1', o + b.tGoods, 0.4);
+  add('chip_2', o + b.tServ, 0.4);
   add('click', o + b.tSources, 0.4);
   add('click', o + b.tSources + 3, 0.35);
   // the map moment: a soft whoosh in, then one quiet pop per pin (10 pins, west to east)
@@ -76,9 +77,11 @@ for (let rank = 10; rank >= 1; rank--) {
     add('hit_big', o + 2, 1, true);
     add('shimmer', o + 4, 0.5);
   } else {
-    whoosh(o + 6);
-    add('hit_med', o + 3, 0.8); // RankSlam strikes at about 2.3 frames and peaks its overshoot at 4.7
+    // #4 arrives right after the rent break's riser, so its hit and whoosh are thinned (the mix check found all three within 0.2 s)
+    add('whoosh_m', o + 6, rank === 4 ? 0.3 : 0.45);
+    add('hit_med', o + 3, rank === 4 ? 0.5 : 0.8); // RankSlam strikes at about 2.3 frames and peaks its overshoot at 4.7
   }
+  if (rank === 10) add('click', o + 10 + 4, 0.28); // chapter 02 tag
   add('coin_' + ((rank % 4) as 0 | 1 | 2 | 3) as SfxName, o + b.tPower, 0.45);
   ticks(o + b.tPower);
   add('gauge_sweep', o + b.tDial + 22, 0.45);
@@ -111,7 +114,8 @@ for (let rank = 10; rank >= 1; rank--) {
   const o = b.g.from;
   add('hit_big', o + 2, 1, true);
   add('shimmer', o + 4, 0.4);
-  add('stamp', o + b.tBadge, 0.5);
+  add('click', o + 4 + 4, 0.25); // chapter 03 tag
+  add('stamp', o + b.tBadge, 0.4);
   add('whoosh_l', o + b.tHou, 0.5);
   for (let i = 0; i < 10; i++) add((`tick_${i % 3}`) as SfxName, o + b.tHou + i * 6 + 14, 0.3);
   add('sink_down', o + b.tHou + 20, 0.5); // Houston drops
@@ -133,11 +137,12 @@ for (let rank = 10; rank >= 1; rank--) {
   const o = g.from;
   const rel = g.rel;
   whoosh(o + 6);
+  add('click', o + 4 + 4, 0.28); // chapter 04 tag
   for (let i = 0; i < 4; i++) add('swish', o + rel[i], 0.4);
   ticks(o + rel[0] + 140);
   for (let i = 0; i < 10; i++) add((`tick_${i % 3}`) as SfxName, o + rel[1] + 30 + i * 4 + 4, 0.3);
   add('ding', o + rel[1] + 90, 0.45);
-  add('hit_med', o + rel[2] + 20, 0.6);
+  add('hit_med', o + rel[2] + 20, 0.4);
   add('click', o + rel[3] + 40, 0.4);
   // rule 3: the wage % counts, then the price % counts, bars grow under them, then the net-gap pill
   ticks(o + rel[2] + 40, 5, 6, 0.22);
