@@ -9,11 +9,13 @@ export const SAFE = {left: 96, right: 1824, top: 54, bottom: 1032} as const;
 
 /** Colour roles: one meaning each, everywhere. Never reuse a role colour for something else. */
 export const ROLE = {
+  // Four hues only, so a viewer can learn them in ten seconds: mint = good, red = bad, amber = the rent warning,
+  // soft blue family = everything else (wages, goods, services). The old orange, purple and teal tints are gone.
   buying: C.mint,     // buying power (the $50,000 stack, the ranking number)
-  rent: '#FF8A3D',    // rent price level / median rent
-  goods: '#7FA6D6',   // goods price level (quiet tint)
-  services: '#78C2BB',// services price level (quiet tint)
-  wage: '#B084FF',    // median wage (the twist)
+  rent: C.amber,      // rent price level / median rent: the one warning colour
+  goods: '#7F95B2',   // goods price level (muted grey-blue)
+  services: '#7F95B2',// services price level (muted grey-blue, same as goods: the label tells them apart)
+  wage: '#9CC3F0',    // median wage (the twist): brighter blue, so it reads as a lead role without a new hue
   loss: C.red,        // a drop in rank or value
   neutral: C.muted,   // national average / reference
 } as const;
