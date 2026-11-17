@@ -291,21 +291,27 @@ const FacebookEndCard: React.FC = () => {
 // the link page opens like an in-app browser (that page is the PayRanked link page: brand film, "Data-backed finance", Subscribe on
 // YouTube, then "Latest video"); a swipe scrolls it down to the newest long video. About 3 s of demo inside the 4 s card.
 // ---------------------------------------------------------------------------------------------------------------------
-export const IG_HANDLE = 'payranked.official';
+export const IG_HANDLE = 'pay.ranked';
 export const IG_NAME = 'PayRanked';
 /** The bio exactly as it is on the real profile, one entry per line. */
 export const IG_BIO_LINES = ['PayRanked 📊', 'Ranking where your money goes furthest 💸', 'States, cities & real data', 'Full videos on YouTube 👇'];
-/** The link exactly as the real bio shows it. */
-export const IG_LINK_TEXT = 'links.payranked.workers.dev';
+/** What the real profile shows under the bio: the first link's address plus a count of the others. */
+export const IG_LINK_TEXT = 'www.youtube.com/@PayRanked and 1 more';
+/** The two rows of the Links list that opens on a tap, and the title of the page the second one opens (no web address is shown). */
+export const IG_LINK_ROWS = ['YouTube', 'Watch Full Videos on YouTube'];
+export const IG_LINK_TITLE = IG_LINK_ROWS[1];
 const IG_TAGLINE = 'Visualizing US incomes, career pay gaps, and wealth-building data backed by official numbers.';
 
-const IG_T = {head: 4, hero: 20, panel: 22, ui: 28, link: 34, finger: 36, push: 38, tap: 48, open: 51, openEnd: 64, scroll: 72, scrollEnd: 92, end: 120};
+const IG_T = {head: 4, hero: 20, panel: 22, ui: 28, link: 34, finger: 36, push: 38, tap: 44, sheet: 46, sheetEnd: 56, finger2: 52, tap2: 64, open: 66, openEnd: 78, scroll: 86, scrollEnd: 104, end: 120};
 const IG_CUES: Cue[] = [
   {sfx: 'hit_big', at: IG_T.hero, gain: 0.35, hero: true}, // the low thud on the "#1" slam
   {sfx: 'whoosh_s', at: IG_T.panel + 2, gain: 0.22, hero: true},
   {sfx: 'pop', at: IG_T.link + 2, gain: 0.28, hero: true},
   {sfx: 'tap_0', at: IG_T.tap, gain: 0.4, hero: true}, // the tap on the bio link
   {sfx: 'click', at: IG_T.tap, gain: 0.25, hero: true},
+  {sfx: 'whoosh_s', at: IG_T.sheet, gain: 0.22, hero: true}, // the Links list slides up
+  {sfx: 'tap_0', at: IG_T.tap2, gain: 0.4, hero: true}, // the tap on "Watch Full Videos on YouTube"
+  {sfx: 'click', at: IG_T.tap2, gain: 0.25, hero: true},
   {sfx: 'whoosh_m', at: IG_T.open, gain: 0.3, hero: true}, // the page opening
   {sfx: 'pop', at: IG_T.openEnd + 2, gain: 0.25, hero: true},
   {sfx: 'swish', at: IG_T.scroll, gain: 0.25, hero: true}, // the swipe
@@ -315,7 +321,9 @@ const IGC = {bg: '#0c1014', btn: '#25292e', text: '#f5f5f5', muted: '#a8a8a8', l
 const IG_PH0 = 610; // profile (taller: the bio is four lines)
 const IG_PH1 = 820; // link page open
 const IG_BAR_H = 76; // the in-app browser's top bar
-const IG_LINK = {l: 40, t: 506, w: 640, h: 52}; // the bio link, panel coordinates
+const IG_LINK = {l: 40, t: 506, w: 780, h: 52};
+const IG_ROW2 = {l: 24, t: 492, w: PANEL_W - 48, h: 80}; // the second row of the Links list, panel coordinates
+const IG_SHEET_T = 330; // top of the Links list inside the panel // the bio link, panel coordinates
 const IG_SCROLL = 760; // how far the page scrolls to put the newest video in view
 
 const InstagramEndCard: React.FC = () => {
@@ -328,13 +336,18 @@ const InstagramEndCard: React.FC = () => {
   const tapP = ramp(f, IG_T.tap, IG_T.tap + 8);
   const tapS = Math.sin(Math.PI * tapP);
   const open = ramp(f, IG_T.open, IG_T.openEnd, glide); // the link grows into the page
-  const s1 = uiIn * (1 - ramp(f, IG_T.tap + 2, IG_T.tap + 8)); // the profile: gone as the page opens
+  const s1 = uiIn * (1 - ramp(f, IG_T.open, IG_T.open + 4)); // the profile: gone as the page opens
+  const sheetP = ramp(f, IG_T.sheet, IG_T.sheetEnd, glide); // the Links list slides up
+  const sheetVis = 1 - ramp(f, IG_T.open, IG_T.open + 4);
+  const finger2 = ramp(f, IG_T.finger2, IG_T.tap2, glide);
+  const tap2P = ramp(f, IG_T.tap2, IG_T.tap2 + 8);
+  const tap2S = Math.sin(Math.PI * tap2P);
   const sc = ramp(f, IG_T.scroll, IG_T.scrollEnd, glide);
   const land = f - IG_T.openEnd;
   const bounce = land >= 0 ? 0.015 * Math.exp(-land / 5) * Math.sin(land * 1.15) : 0;
   const panelH = IG_PH0 + (IG_PH1 - IG_PH0) * open;
   const wake = ramp(f, IG_T.link + 6, IG_T.link + 20) * (1 - ramp(f, IG_T.tap, IG_T.tap + 6)) * (0.5 + 0.5 * Math.sin(f / 6));
-  const linkPressed = tapS > 0.05 && f < IG_T.open;
+  const linkPressed = tapS > 0.05 && f < IG_T.sheet;
   const pulse = 0.5 + 0.5 * Math.sin(f / 5);
   const cam = 1 + 0.08 * ramp(f, IG_T.push, IG_T.tap, glide) - 0.08 * ramp(f, IG_T.open, IG_T.openEnd, glide) + 0.02 * ramp(f, IG_T.scrollEnd, IG_T.end);
   const W = PANEL_W - 80; // content width on the page
@@ -362,8 +375,23 @@ const InstagramEndCard: React.FC = () => {
             </div>
           </div>
 
-          {/* stage 2: ONE element, the link, that grows into the in-app browser showing the PayRanked link page */}
-          <div style={{position: 'absolute', left: IG_LINK.l * (1 - open), top: IG_LINK.t * (1 - open), width: IG_LINK.w + (PANEL_W - IG_LINK.w) * open, height: IG_LINK.h + (IG_PH1 - IG_LINK.h) * open, borderRadius: 14 * (1 - open), overflow: 'hidden', background: '#060d18', opacity: ramp(f, IG_T.open, IG_T.open + 2), transform: `scale(${1 + bounce})`, transformOrigin: '50% 30%'}}>
+          {/* the Links list that opens when the bio link is tapped (two rows, titles only), like the real profile */}
+          <div style={{position: 'absolute', inset: 0, background: `rgba(0,0,0,${0.55 * sheetP * sheetVis})`, pointerEvents: 'none'}} />
+          <div style={{position: 'absolute', left: 0, top: IG_SHEET_T, width: PANEL_W, height: IG_PH0 - IG_SHEET_T, background: '#1c2126', borderRadius: '32px 32px 0 0', transform: `translateY(${(1 - sheetP) * 300}px)`, opacity: sheetVis * ramp(f, IG_T.sheet, IG_T.sheet + 3)}}>
+            <div style={{position: 'absolute', left: PANEL_W / 2 - 35, top: 12, width: 70, height: 6, borderRadius: 3, background: '#4a4f55'}} />
+            <div style={{position: 'absolute', left: 0, width: PANEL_W, top: 34, textAlign: 'center', fontFamily: F.body, fontWeight: 700, fontSize: 32, color: IGC.text}}>Links</div>
+            {IG_LINK_ROWS.map((t, i) => (
+              <div key={t} style={{position: 'absolute', left: IG_ROW2.l, top: 82 + i * 80, width: IG_ROW2.w, height: 80, borderRadius: 16, background: i === 1 && tap2S > 0.05 ? 'rgba(255,255,255,0.14)' : 'transparent', display: 'flex', alignItems: 'center', gap: 22}}>
+                <div style={{width: 64, height: 64, borderRadius: 32, border: '2px solid rgba(255,255,255,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none'}}>
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={IGC.text} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+                </div>
+                <span style={{fontFamily: F.body, fontWeight: 700, fontSize: 32, color: IGC.text, whiteSpace: 'nowrap'}}>{t}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* stage 2: ONE element, the second row of the Links list, that grows into the in-app browser showing the PayRanked link page */}
+          <div style={{position: 'absolute', left: IG_ROW2.l * (1 - open), top: IG_ROW2.t * (1 - open), width: IG_ROW2.w + (PANEL_W - IG_ROW2.w) * open, height: IG_ROW2.h + (IG_PH1 - IG_ROW2.h) * open, borderRadius: 14 * (1 - open), overflow: 'hidden', background: '#060d18', opacity: ramp(f, IG_T.open, IG_T.open + 2), transform: `scale(${1 + bounce})`, transformOrigin: '50% 30%'}}>
             <div style={{position: 'absolute', left: 0, top: 0, width: PANEL_W, height: IG_PH1, opacity: ramp(open, 0.5, 0.9)}}>
               {/* the page itself */}
               <div style={{position: 'absolute', left: 0, right: 0, top: IG_BAR_H, bottom: 0, overflow: 'hidden', background: 'radial-gradient(circle at 0% 0%, rgba(20,57,106,0.75), transparent 55%), radial-gradient(circle at 100% 100%, rgba(15,168,106,0.35), transparent 55%), #060d18'}}>
@@ -399,7 +427,7 @@ const InstagramEndCard: React.FC = () => {
               {/* the in-app browser's top bar: close, and the address */}
               <div style={{position: 'absolute', left: 0, top: 0, width: PANEL_W, height: IG_BAR_H, background: IGC.bg, borderBottom: '2px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
                 <svg style={{position: 'absolute', left: 30, top: 22}} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={IGC.text} strokeWidth="2.4" strokeLinecap="round"><path d="M5 5l14 14M19 5L5 19" /></svg>
-                <span style={{fontFamily: F.body, fontWeight: 600, fontSize: 28, color: IGC.text}}>{IG_LINK_TEXT}</span>
+                <span style={{fontFamily: F.body, fontWeight: 600, fontSize: 28, color: IGC.text}}>{IG_LINK_TITLE}</span>
               </div>
             </div>
           </div>
@@ -410,6 +438,11 @@ const InstagramEndCard: React.FC = () => {
             return <div key={d} style={{position: 'absolute', left: IG_LINK.l - 12 - r * 30, top: IG_LINK.t - r * 30, width: IG_LINK.w + r * 60, height: IG_LINK.h + r * 60, borderRadius: 999, border: `4px solid ${C.mint}`, opacity: r > 0 && r < 1 ? 0.8 * (1 - r) * (1 - ramp(f, IG_T.open, IG_T.open + 3)) : 0}} />;
           })}
           <div style={{position: 'absolute', left: IG_LINK.l + 200 + (1 - finger) * 300, top: IG_LINK.t + IG_LINK.h / 2 + (1 - finger) * 200, width: 68, height: 68, marginLeft: -34, marginTop: -34, borderRadius: 34, background: 'rgba(255,255,255,0.5)', border: '4px solid rgba(255,255,255,0.92)', boxShadow: `0 ${16 - 10 * tapS}px ${30 - 18 * tapS}px rgba(0,0,0,${0.5 + 0.2 * tapS})`, opacity: ramp(f, IG_T.finger, IG_T.finger + 6) * (1 - ramp(f, IG_T.tap + 2, IG_T.tap + 5)), transform: `scale(${1 - 0.28 * tapS})`}} />
+          {[0, 5].map((d) => {
+            const r = ramp(f, IG_T.tap2 + d, IG_T.tap2 + d + 16);
+            return <div key={`r2-${d}`} style={{position: 'absolute', left: IG_ROW2.l - r * 30, top: IG_ROW2.t - r * 30, width: IG_ROW2.w + r * 60, height: IG_ROW2.h + r * 60, borderRadius: 999, border: `4px solid ${C.mint}`, opacity: r > 0 && r < 1 ? 0.8 * (1 - r) * (1 - ramp(f, IG_T.open, IG_T.open + 3)) : 0}} />;
+          })}
+          <div style={{position: 'absolute', left: IG_ROW2.l + 330 + (1 - finger2) * 260, top: IG_ROW2.t + IG_ROW2.h / 2 + (1 - finger2) * 220, width: 68, height: 68, marginLeft: -34, marginTop: -34, borderRadius: 34, background: 'rgba(255,255,255,0.5)', border: '4px solid rgba(255,255,255,0.92)', boxShadow: `0 ${16 - 10 * tap2S}px ${30 - 18 * tap2S}px rgba(0,0,0,${0.5 + 0.2 * tap2S})`, opacity: ramp(f, IG_T.finger2, IG_T.finger2 + 6) * (1 - ramp(f, IG_T.tap2 + 2, IG_T.tap2 + 5)), transform: `scale(${1 - 0.28 * tap2S})`}} />
           <div style={{position: 'absolute', left: PANEL_W * 0.5, top: 640 - 330 * sc, width: 68, height: 68, marginLeft: -34, marginTop: -34, borderRadius: 34, background: 'rgba(255,255,255,0.5)', border: '4px solid rgba(255,255,255,0.92)', boxShadow: '0 6px 12px rgba(0,0,0,0.7)', opacity: swipeVis, transform: 'scale(0.78)'}} />
         </div>
       </div>

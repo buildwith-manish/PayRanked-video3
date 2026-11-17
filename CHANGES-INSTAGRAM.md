@@ -51,3 +51,8 @@ Instagram comments are not tappable, so the card shows the real path: the link i
 - The page lists videos live from your channel; the card can only show the one video it knows (the long video). It never shows invented videos.
 - Removed the old static end card (`SocialEndCard`, `CTA_T`, `CTA_CUES`, `PREVIEW_ROWS`, `CTA_LINE`): nothing used it any more.
 - Checked: typecheck, and the card rendered as a frame sequence and looked at stage by stage (profile, tap, page opening, scroll, hold). Not checked: a full render with sound; Shorts 2-7 (same component).
+
+## Instagram end card now matches the real profile (handle `pay.ranked`)
+- Profile shows the first link as Instagram does: `www.youtube.com/@PayRanked and 1 more`. A tap opens the **Links** list (rows `YouTube` and `Watch Full Videos on YouTube`, titles only, no web address), a second tap on the second row opens the link page. The in-app browser bar shows the title, not an address.
+- Constants at the top of the Instagram section of `src/shots/Short1.tsx`: `IG_HANDLE`, `IG_LINK_TEXT`, `IG_LINK_ROWS`, `IG_LINK_TITLE`, `IG_BIO_LINES`. Timeline `IG_T` has two taps (`tap`, `tap2`) inside the same 4 s card.
+- Checked: typecheck and stills of the profile, the Links list (second tap) and the opened page. Not checked: a full render with sound.
