@@ -25,7 +25,7 @@ import {CtaVariant, Short1EndCard, SHORT1_CTA_SECONDS, SHORT1_FRAMES, SHORT1_MET
 import {HOOK_SECONDS, SHORT_HOOK_ANIMS} from './shots/HookKit';
 import {SHORT_END_SECONDS, SHORT_HOOKS, ShortEndCard, ShortHook} from './shots/ShortOverlays';
 import {VH, VW} from './layout';
-import {Thumbnail, THUMB_END_FRAMES, THUMB_H, THUMB_W} from './thumbnails/Thumbnail';
+import {Thumbnail, THUMB_H, THUMB_W} from './thumbnails/Thumbnail';
 import voManifest from './audio/voiceover-manifest.json';
 import {AUDIO} from './audio/config';
 import {musicGain} from './audio/duck';
@@ -234,10 +234,6 @@ export const ShortSegment: React.FC<{spec: ShortSpec; cta?: CtaVariant}> = ({spe
           <Watermark />
         </AbsoluteFill>
       </Grade>
-      {/* thumbnail: the last frames of the Short (outside the grade, so it matches the exported still), picked as the cover in YouTube Studio */}
-      <Sequence from={toReal(sec(spec.seconds + SHORT_END_SECONDS)) - THUMB_END_FRAMES} durationInFrames={THUMB_END_FRAMES} name={`Short ${spec.id} thumbnail`}>
-        <Thumbnail id={spec.id} />
-      </Sequence>
     </AbsoluteFill>
   );
 };
@@ -318,10 +314,6 @@ const Short1: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => (
         <Watermark />
       </AbsoluteFill>
     </Grade>
-    {/* thumbnail: the last frames of the Short, outside the grade */}
-    <Sequence from={toReal(SHORT1_FRAMES) - THUMB_END_FRAMES} durationInFrames={THUMB_END_FRAMES} name="Short 1 thumbnail">
-      <Thumbnail id={1} />
-    </Sequence>
   </AbsoluteFill>
 );
 

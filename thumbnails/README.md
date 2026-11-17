@@ -17,12 +17,11 @@ bash thumbnails/render.sh 3      # just Short 3
 npm run dev                      # Studio: compositions "Short1-Thumbnail" ... "Short7-Thumbnail"
 ```
 
-## The cover frame inside every Short
+## Thumbnails are not part of the Short's video
 
-The last `THUMB_END_FRAMES` (12 real frames = 0.2 s) of every Short are the thumbnail. They replace the end of the end card, so
-the Short's length and the `TOTAL=` in `.github/workflows/render-short*.yml` do not change. In YouTube Studio drag the cover
-slider to the very end of the video; every one of those frames is identical. Shorts 1-7 all do this (`Root.tsx`).
-To upload a custom image instead, use the file in `thumbnails/exports/`.
+The rendered Shorts no longer end on a thumbnail frame: the end card plays to the last frame. Upload the cover as a separate image
+from `thumbnails/exports/shortN-thumbnail.jpg` (YouTube Studio: Customize / Thumbnail, 1080x1920). `THUMB_END_FRAMES` in
+`Thumbnail.tsx` is no longer used by `Root.tsx`.
 
 ## Picture naming (so future videos plug in without code changes)
 
