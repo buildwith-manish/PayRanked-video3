@@ -47,7 +47,7 @@ Instagram comments are not tappable, so the card shows the real path: the link i
 2. A touch point taps the bio link (rings, press, click); the link grows into an in-app browser (close button + address bar).
 3. It shows your actual link page (`PayRanked_link_page_preview.html`): brand film poster, "Data-backed finance", tagline, mint "Subscribe on YouTube", then a swipe scrolls to "Latest video" with the newest long video (thumbnail, "Newest" tag, title).
 - `public/linkpage-poster.jpg` is the page's own poster image, extracted from that file (the og:image).
-- `IG_HANDLE`, `IG_NAME`, `IG_BIO`, `IG_LINK_TEXT` are at the top of the Instagram section. **`IG_LINK_TEXT` (`payranked.com/links`) is a placeholder**: set it to the exact link text your bio shows.
+- `IG_HANDLE`, `IG_NAME`, `IG_BIO_LINES`, `IG_LINK_TEXT` are at the top of the Instagram section. They now match the real profile: the four-line bio (PayRanked 📊 / Ranking where your money goes furthest 💸 / States, cities & real data / Full videos on YouTube 👇) and the link `links.payranked.workers.dev`. Still no post / follower / following counts.
 - The page lists videos live from your channel; the card can only show the one video it knows (the long video). It never shows invented videos.
 - Removed the old static end card (`SocialEndCard`, `CTA_T`, `CTA_CUES`, `PREVIEW_ROWS`, `CTA_LINE`): nothing used it any more.
 - Checked: typecheck, and the card rendered as a frame sequence and looked at stage by stage (profile, tap, page opening, scroll, hold). Not checked: a full render with sound; Shorts 2-7 (same component).

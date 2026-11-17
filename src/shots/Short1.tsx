@@ -293,9 +293,10 @@ const FacebookEndCard: React.FC = () => {
 // ---------------------------------------------------------------------------------------------------------------------
 export const IG_HANDLE = 'payranked.official';
 export const IG_NAME = 'PayRanked';
-export const IG_BIO = 'Visualizing US incomes, career pay gaps, and wealth-building data backed by official numbers.';
-/** What the bio link looks like. Cosmetic: the real link is whatever is in your Instagram bio. Edit it to match. */
-export const IG_LINK_TEXT = 'payranked.com/links';
+/** The bio exactly as it is on the real profile, one entry per line. */
+export const IG_BIO_LINES = ['PayRanked 📊', 'Ranking where your money goes furthest 💸', 'States, cities & real data', 'Full videos on YouTube 👇'];
+/** The link exactly as the real bio shows it. */
+export const IG_LINK_TEXT = 'links.payranked.workers.dev';
 const IG_TAGLINE = 'Visualizing US incomes, career pay gaps, and wealth-building data backed by official numbers.';
 
 const IG_T = {head: 4, hero: 20, panel: 22, ui: 28, link: 34, finger: 36, push: 38, tap: 48, open: 51, openEnd: 64, scroll: 72, scrollEnd: 92, end: 120};
@@ -311,10 +312,10 @@ const IG_CUES: Cue[] = [
   {sfx: 'shimmer', at: IG_T.scrollEnd + 2, gain: 0.22, hero: true},
 ];
 const IGC = {bg: '#0c1014', btn: '#25292e', text: '#f5f5f5', muted: '#a8a8a8', link: '#e0f1ff', follow: '#0095f6'};
-const IG_PH0 = 500; // profile
+const IG_PH0 = 610; // profile (taller: the bio is four lines)
 const IG_PH1 = 820; // link page open
 const IG_BAR_H = 76; // the in-app browser's top bar
-const IG_LINK = {l: 40, t: 396, w: 440, h: 52}; // the bio link, panel coordinates
+const IG_LINK = {l: 40, t: 506, w: 640, h: 52}; // the bio link, panel coordinates
 const IG_SCROLL = 760; // how far the page scrolls to put the newest video in view
 
 const InstagramEndCard: React.FC = () => {
@@ -353,7 +354,7 @@ const InstagramEndCard: React.FC = () => {
             <div style={{position: 'absolute', left: 190, top: 100, fontFamily: F.body, fontWeight: 500, fontSize: 30, color: IGC.muted}}>{IG_NAME}</div>
             <div style={{position: 'absolute', left: 40, top: 190, width: 392, height: 76, borderRadius: 18, background: IGC.follow, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F.body, fontWeight: 700, fontSize: 32, color: '#fff'}}>Follow</div>
             <div style={{position: 'absolute', left: 448, top: 190, width: 392, height: 76, borderRadius: 18, background: IGC.btn, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F.body, fontWeight: 700, fontSize: 32, color: IGC.text}}>Message</div>
-            <div style={{position: 'absolute', left: 40, top: 296, width: 800, fontFamily: F.body, fontWeight: 500, fontSize: 30, lineHeight: '42px', color: IGC.text}}>{IG_BIO}</div>
+            <div style={{position: 'absolute', left: 40, top: 296, width: 800, fontWeight: 500, fontSize: 30, lineHeight: '42px', color: IGC.text, whiteSpace: 'nowrap', fontFamily: `${F.body}, 'Noto Color Emoji', sans-serif`}}>{IG_BIO_LINES.map((l) => <div key={l}>{l}</div>)}</div>
             {/* the bio link: icon + text, lights up softly before the tap */}
             <div style={{position: 'absolute', left: IG_LINK.l - 12, top: IG_LINK.t, width: IG_LINK.w, height: IG_LINK.h, borderRadius: 14, background: linkPressed ? 'rgba(224,241,255,0.2)' : `rgba(224,241,255,${0.1 * wake})`, display: 'flex', alignItems: 'center', gap: 14, padding: '0 12px', opacity: linkIn, transform: `translateY(${(1 - linkIn) * 30}px) scale(${1 - 0.05 * tapS})`}}>
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke={IGC.link} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
