@@ -36,6 +36,8 @@ def instagram(check_only=False):
     h = {'Authorization': f'Bearer {tok}'}
     r = requests.get(f'{g}/{uid}', params={'fields': 'username'}, headers=h, timeout=60)
     print('Instagram account check:', r.status_code, r.text[:300])
+    if r.status_code != 200:
+        print('::error title=Instagram check::' + r.text.replace('\n', ' ')[:500])
     r.raise_for_status()
     if check_only:
         return
@@ -125,5 +127,11 @@ for name, fn, want in (('Instagram', instagram, ('both', 'instagram', 'check')),
         fn(check_only=(PLAT == 'check'))
     except Exception as ex:  # noqa: BLE001
         print(f'{name} FAILED: {ex}')
+        msg = str(ex).replace('\n', ' ')[:400]
+        if getattr(ex, 'response', None) is not None:
+            msg += ' | ' + ex.response.text.replace('\n', ' ')[:400]
+        print(f'::error title={name} failed::{msg}')  # shows up as an annotation on the run
         errors.append(name)
+    else:
+        print(f'::notice title={name} OK::{PLAT}')
 sys.exit(1 if errors else 0)
