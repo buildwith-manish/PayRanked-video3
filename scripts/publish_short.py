@@ -100,6 +100,8 @@ def youtube(check_only=False):
             'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False}}
     if seconds_left() > 120:  # YouTube publishes it itself at that moment
         meta['status'] = {'privacyStatus': 'private', 'publishAt': target().strftime('%Y-%m-%dT%H:%M:%SZ'), 'selfDeclaredMadeForKids': False}
+    else:  # no future time: YT_PRIVACY decides (the batch upload sets it to private, so nothing goes public by accident)
+        meta['status']['privacyStatus'] = E.get('YT_PRIVACY', 'public')
     h = {'Authorization': f'Bearer {at}'}
     r = requests.post('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
                       headers={**h, 'Content-Type': 'application/json'}, data=json.dumps(meta), timeout=120)
