@@ -1,8 +1,8 @@
-name: Facebook versions from finished Shorts (new end card only)
-# The Facebook version differs from the YouTube version ONLY in the last END_FRAMES frames (the "link in comments" end card). So when the
-# YouTube versions are already rendered, there is nothing to render again except that end card: this takes the finished
-# shortN-vertical video from an earlier run, keeps every frame before the end card (video copied, no re-encode), renders the Facebook end
-# card (composition ShortN-Vertical-Social, last 240 frames) and joins the two. 5 small jobs instead of 40.
+name: Facebook versions from finished Shorts (one shared end card)
+# The Facebook version differs from the YouTube version ONLY in the last END_FRAMES frames (the "link in comments" end card).
+# That end card is the same component for every Short (ShortEndCard = Short1EndCard, 4 s, only SFX under it), so it is rendered ONCE
+# (Short 1, composition Short1-Vertical-Social, last 240 frames) and joined to the finished body of each shortN-vertical video from an
+# earlier run (video copied, no re-encode). 1 render job + 5 cheap join jobs, instead of 5 end-card renders.
 on:
   workflow_dispatch:
     inputs:
@@ -27,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
+      end_range: ${{ steps.m.outputs.end_range }}
     steps:
       - uses: actions/checkout@v4
         with: {ref: '${{ inputs.ref }}'}
@@ -47,22 +48,44 @@ jobs:
               if len(p) >= 4 and p[0].startswith('Short') and p[0].endswith('-Vertical-Social'):
                   frames[p[0]] = int(p[3])
           rows = [{'short': n, 'total': frames[f'Short{n}-Vertical-Social']} for n in os.environ['SHORTS'].split()]
+          # the one shared end card is cut from Short 1: its last END_FRAMES frames
+          t1 = frames['Short1-Vertical-Social']; end = int(os.environ.get('END_FRAMES', '240'))
           print('matrix=' + json.dumps({'include': rows}))
+          print(f'end_range={t1 - end}-{t1 - 1}')
           PY
 
-  facebook:
+  end:
+    # rendered once, used by every Short
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with: {ref: '${{ inputs.ref }}'}
       - uses: actions/setup-node@v4
         with: {node-version: '20', cache: npm}
       - run: npm ci
+      - name: Render the Facebook end card (once)
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts "Short1-Vertical-Social" out/end.mkv \
+            --frames=${{ needs.plan.outputs.end_range }} \
+            --codec=h264-mkv --crf=16 --x264-preset=slow --audio-codec=pcm-16 \
+            --scale=1 --concurrency=4 --color-space=bt709 --log=error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: facebook-end-card
+          path: out/end.mkv
+          retention-days: 3
+
+  join:
+    needs: [plan, end]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - uses: actions/download-artifact@v4
         with:
@@ -70,25 +93,23 @@ jobs:
           path: yt
           run-id: ${{ inputs.source_run }}
           github-token: ${{ github.token }}
-      - name: Render the Facebook end card
-        run: |
-          S=${{ matrix.short }}; TOTAL=${{ matrix.total }}; NB=$(( TOTAL - END_FRAMES ))
-          mkdir -p out
-          npx remotion render src/index.ts "Short${S}-Vertical-Social" out/end.mkv \
-            --frames=${NB}-$(( TOTAL - 1 )) \
-            --codec=h264-mkv --crf=16 --x264-preset=slow --audio-codec=pcm-16 \
-            --scale=1 --concurrency=4 --color-space=bt709 --log=error
-      - name: Keep the body of the finished video, add the Facebook end card
+      - uses: actions/download-artifact@v4
+        with:
+          name: facebook-end-card
+          path: end
+      - name: Keep the body of the finished video, add the shared Facebook end card
         run: |
           S=${{ matrix.short }}; TOTAL=${{ matrix.total }}; NB=$(( TOTAL - END_FRAMES ))
           SRC="yt/short${S}-vertical.mp4"; OUT="short${S}-vertical-facebook.mp4"
+          mkdir -p out
           ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$SRC" | { read G; echo "source video frames: $G"; [ "$G" = "$TOTAL" ] || { echo "::error::$SRC has $G frames, this Short is $TOTAL now: the code changed since that run, so the body cannot be reused"; exit 1; }; }
-          # video copied up to the end card (which starts on a keyframe), audio decoded to PCM so it joins the end card's PCM without padding
-          ffmpeg -y -v error -i "$SRC" -t "$(python3 -c "print($NB/60)")" -c:v copy -c:a pcm_s16le out/body.mkv
+          # Video is copied up to the end card (which starts on a keyframe); audio is decoded to PCM so it joins the end card's PCM without padding.
+          # -frames:v caps the video by packet count: a plain -t also lets in the 2 B-frame packets whose DTS lies before the first PTS (2066 instead of 2064).
+          ffmpeg -y -v error -i "$SRC" -t "$(python3 -c "print($NB/60)")" -frames:v "$NB" -c:v copy -c:a pcm_s16le out/body.mkv
           GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 out/body.mkv)
           echo "body frames: got $GOT, want $NB"
           [ "$GOT" = "$NB" ] || { echo "::error::body has $GOT frames, expected $NB (the end card is not on a keyframe boundary)"; exit 1; }
-          printf "file 'out/body.mkv'\nfile 'out/end.mkv'\n" > concat.txt
+          printf "file 'out/body.mkv'\nfile 'end/end.mkv'\n" > concat.txt
           ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c:v copy -c:a aac -b:a 320k -movflags +faststart "out/$OUT"
           GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "out/$OUT")
           echo "video frames: got $GOT, want $TOTAL"
