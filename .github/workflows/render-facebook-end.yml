@@ -1,0 +1,108 @@
+name: Facebook versions from finished Shorts (new end card only)
+# The Facebook version differs from the YouTube version ONLY in the last END_FRAMES frames (the "link in comments" end card). So when the
+# YouTube versions are already rendered, there is nothing to render again except that end card: this takes the finished
+# shortN-vertical video from an earlier run, keeps every frame before the end card (video copied, no re-encode), renders the Facebook end
+# card (composition ShortN-Vertical-Social, last 240 frames) and joins the two. 5 small jobs instead of 40.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref with the Shorts (must be the same code the earlier run rendered, apart from the Facebook end card)
+        required: true
+        default: feat/short-1-vertical
+      source_run:
+        description: Id of the earlier "Render + upload Shorts 1-5" run whose shortN-vertical (YouTube) videos are reused
+        required: true
+        default: '44074250546'
+      shorts:
+        description: Which Shorts, space separated
+        required: true
+        default: '1 2 3 4 5'
+
+env:
+  END_FRAMES: 240
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ inputs.ref }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20', cache: npm}
+      - run: npm ci
+      - id: m
+        env:
+          SHORTS: ${{ inputs.shorts }}
+        run: |
+          npx remotion compositions src/index.ts 2>/dev/null > comps.txt || true
+          cat comps.txt
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          frames = {}
+          for line in open('comps.txt'):
+              p = line.split()
+              if len(p) >= 4 and p[0].startswith('Short') and p[0].endswith('-Vertical-Social'):
+                  frames[p[0]] = int(p[3])
+          rows = [{'short': n, 'total': frames[f'Short{n}-Vertical-Social']} for n in os.environ['SHORTS'].split()]
+          print('matrix=' + json.dumps({'include': rows}))
+          PY
+
+  facebook:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ inputs.ref }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20', cache: npm}
+      - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          name: short${{ matrix.short }}-vertical
+          path: yt
+          run-id: ${{ inputs.source_run }}
+          github-token: ${{ github.token }}
+      - name: Render the Facebook end card
+        run: |
+          S=${{ matrix.short }}; TOTAL=${{ matrix.total }}; NB=$(( TOTAL - END_FRAMES ))
+          mkdir -p out
+          npx remotion render src/index.ts "Short${S}-Vertical-Social" out/end.mkv \
+            --frames=${NB}-$(( TOTAL - 1 )) \
+            --codec=h264-mkv --crf=16 --x264-preset=slow --audio-codec=pcm-16 \
+            --scale=1 --concurrency=4 --color-space=bt709 --log=error
+      - name: Keep the body of the finished video, add the Facebook end card
+        run: |
+          S=${{ matrix.short }}; TOTAL=${{ matrix.total }}; NB=$(( TOTAL - END_FRAMES ))
+          SRC="yt/short${S}-vertical.mp4"; OUT="short${S}-vertical-facebook.mp4"
+          ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$SRC" | { read G; echo "source video frames: $G"; [ "$G" = "$TOTAL" ] || { echo "::error::$SRC has $G frames, this Short is $TOTAL now: the code changed since that run, so the body cannot be reused"; exit 1; }; }
+          # video copied up to the end card (which starts on a keyframe), audio decoded to PCM so it joins the end card's PCM without padding
+          ffmpeg -y -v error -i "$SRC" -t "$(python3 -c "print($NB/60)")" -c:v copy -c:a pcm_s16le out/body.mkv
+          GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 out/body.mkv)
+          echo "body frames: got $GOT, want $NB"
+          [ "$GOT" = "$NB" ] || { echo "::error::body has $GOT frames, expected $NB (the end card is not on a keyframe boundary)"; exit 1; }
+          printf "file 'out/body.mkv'\nfile 'out/end.mkv'\n" > concat.txt
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c:v copy -c:a aac -b:a 320k -movflags +faststart "out/$OUT"
+          GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "out/$OUT")
+          echo "video frames: got $GOT, want $TOTAL"
+          [ "$GOT" = "$TOTAL" ] || { echo "::error::$OUT has $GOT frames, expected $TOTAL"; exit 1; }
+          python3 - "out/$OUT" "$TOTAL" <<'PY'
+          import json, subprocess, sys
+          path, total = sys.argv[1], int(sys.argv[2]); want = total / 60
+          out = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", path])
+          for st in json.loads(out)["streams"]:
+              got = float(st["duration"]); print(f"{st['codec_type']}: {got:.3f}s (want {want:.3f}s)")
+              if abs(got - want) > 0.05: sys.exit(f"::error::{path}: {st['codec_type']} is {got:.3f}s, expected {want:.3f}s")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short${{ matrix.short }}-vertical-facebook
+          path: out/short${{ matrix.short }}-vertical-facebook.mp4
+          retention-days: 30
