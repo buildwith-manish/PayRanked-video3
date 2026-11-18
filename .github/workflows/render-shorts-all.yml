@@ -1,0 +1,280 @@
+name: Render + upload Shorts 1-5
+# One run renders all five Shorts in parallel (40 body jobs on a Pro plan), then uploads them to YouTube as PRIVATE videos that YouTube
+# itself turns public at 9:30 PM IST on the Short's day (Nov 18 -> Short 1 ... Nov 22 -> Short 5). Instagram has no scheduling, so the
+# Instagram versions are kept as artifacts and post-instagram.yml posts each one at 9:30 PM IST. Facebook versions ("link in comments" end card,
+# composition ShortN-Vertical-Social) are kept as artifacts too; nothing posts them automatically.
+#
+#   plan    reads the frame count of every Short from Remotion and builds the job lists
+#   body    SHORTS x CHUNKS jobs (5 x 8 = 40), everything before the 4 s end card, rendered from the YouTube composition
+#   end     one job per Short and version (YouTube, Instagram, Facebook): the last 240 frames only
+#   check   body frames of the YouTube, Instagram and Facebook versions must be identical (retried, because one still can differ by a render race)
+#   join    per Short and version (three per Short): chunks + end card, video copied, audio encoded once, frame count and duration verified
+#   upload  YouTube, private + scheduled, with the separate thumbnail. Instagram and Facebook versions stay as artifacts (retention 30 days).
+# This file lives on main and on feat/short-1-vertical; it renders and reads scripts from the ref below (default feat/short-1-vertical).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref with the Shorts
+        required: true
+        default: feat/short-1-vertical
+      shorts:
+        description: Which Shorts, space separated
+        required: true
+        default: '1 2 3 4 5'
+      chunks:
+        description: Body jobs per Short (5 Shorts x 8 = 40)
+        required: true
+        default: '8'
+      resume_run:
+        description: RESUME - id of an earlier run whose finished body chunks and end cards are reused (leave empty for a full render)
+        required: false
+        default: ''
+      only:
+        description: RESUME - chunks to render again as "short:chunk:pieces", e.g. "2:7:4 4:6:4" (a slow chunk is cut into smaller pieces)
+        required: false
+        default: ''
+      upload_youtube:
+        description: Upload to YouTube (private, scheduled) after rendering
+        required: true
+        default: true
+        type: boolean
+
+env:
+  END_FRAMES: 240
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      body: ${{ steps.m.outputs.body }}
+      endm: ${{ steps.m.outputs.endm }}
+      joinm: ${{ steps.m.outputs.joinm }}
+      checkm: ${{ steps.m.outputs.checkm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ inputs.ref }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20', cache: npm}
+      - run: npm ci
+      - id: m
+        env:
+          SHORTS: ${{ inputs.shorts }}
+          CHUNKS: ${{ inputs.chunks }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          npx remotion compositions src/index.ts 2>/dev/null > comps.txt || true
+          cat comps.txt
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          END = int(os.environ.get('END_FRAMES', '240')); CH = int(os.environ['CHUNKS'])
+          frames = {}
+          for line in open('comps.txt'):
+              p = line.split()
+              if len(p) >= 4 and p[0].startswith('Short') and p[0].endswith('-Vertical'):
+                  frames[p[0]] = int(p[3])
+          body, endm, joinm, checkm = [], [], [], []
+          only = [x.split(':') for x in os.environ.get('ONLY', '').split()]
+          for n in os.environ['SHORTS'].split():
+              total = frames[f'Short{n}-Vertical']
+              nb = total - END
+              per = -(-nb // CH)
+              chunks = 0
+              for k in range(1, CH + 1):
+                  s, e = (k - 1) * per, min((k - 1) * per + per - 1, nb - 1)
+                  if s > e: break
+                  chunks = k
+                  if only:
+                      # resume: cut the listed chunk into smaller pieces; the other chunks come from the earlier run
+                      for sp in only:
+                          if sp[0] == n and int(sp[1]) == k:
+                              pieces = int(sp[2]); size = -(-(e - s + 1) // pieces)
+                              for i in range(pieces):
+                                  ps, pe = s + i * size, min(s + i * size + size - 1, e)
+                                  if ps <= pe: body.append({'short': n, 'chunk': f'{k}-{i + 1}', 'start': ps, 'end': pe})
+                  else:
+                      body.append({'short': n, 'chunk': k, 'start': s, 'end': e})
+              checkm.append({'short': n, 'total': total})
+              for v, comp, file in (('youtube', '', ''), ('instagram', '-Instagram', '-instagram'), ('facebook', '-Social', '-facebook')):
+                  endm.append({'short': n, 'variant': v, 'comp': comp, 'start': nb, 'end': total - 1})
+                  joinm.append({'short': n, 'variant': v, 'file': file, 'total': total, 'chunks': chunks})
+          for name, val in (('body', body), ('endm', endm), ('joinm', joinm), ('checkm', checkm)):
+              print(f'{name}=' + json.dumps({'include': val}))
+          PY
+
+  body:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix: ${{ fromJSON(needs.plan.outputs.body) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ inputs.ref }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20', cache: npm}
+      - run: npm ci
+      - name: Render body chunk
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts "Short${{ matrix.short }}-Vertical" "out/body.mkv" \
+            --frames=${{ matrix.start }}-${{ matrix.end }} \
+            --codec=h264-mkv --crf=16 --x264-preset=slow --audio-codec=pcm-16 \
+            --scale=1 --concurrency=4 --color-space=bt709 --log=error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s${{ matrix.short }}-body-${{ matrix.chunk }}
+          path: out/body.mkv
+          retention-days: 3
+
+  end:
+    needs: plan
+    if: ${{ inputs.resume_run == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.endm) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ inputs.ref }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20', cache: npm}
+      - run: npm ci
+      - name: Render end card
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts "Short${{ matrix.short }}-Vertical${{ matrix.comp }}" out/end.mkv \
+            --frames=${{ matrix.start }}-${{ matrix.end }} \
+            --codec=h264-mkv --crf=16 --x264-preset=slow --audio-codec=pcm-16 \
+            --scale=1 --concurrency=4 --color-space=bt709 --log=error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s${{ matrix.short }}-end-${{ matrix.variant }}
+          path: out/end.mkv
+          retention-days: 3
+
+  check:
+    # Nothing before the end card may depend on the version. A still can differ by a render race, so a mismatch is rendered again
+    # (up to 3 tries) and only a mismatch that repeats fails the run.
+    needs: plan
+    if: ${{ inputs.resume_run == '' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.checkm) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ inputs.ref }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20', cache: npm}
+      - run: npm ci
+      - name: Body frames must be identical in the YouTube, Instagram and Facebook versions
+        run: |
+          S=${{ matrix.short }}; TOTAL=${{ matrix.total }}
+          mkdir -p out/seam
+          for fr in $(( TOTAL / 2 )) $(( TOTAL - END_FRAMES - 1 )); do
+            ok=0
+            for try in 1 2 3; do
+              npx remotion still src/index.ts "Short${S}-Vertical" "out/seam/y.png" --frame="$fr" --scale=0.4 --log=error
+              npx remotion still src/index.ts "Short${S}-Vertical-Instagram" "out/seam/i.png" --frame="$fr" --scale=0.4 --log=error
+              npx remotion still src/index.ts "Short${S}-Vertical-Social" "out/seam/f.png" --frame="$fr" --scale=0.4 --log=error
+              a=$(md5sum out/seam/y.png | cut -d' ' -f1); b=$(md5sum out/seam/i.png | cut -d' ' -f1); c=$(md5sum out/seam/f.png | cut -d' ' -f1)
+              echo "Short $S frame $fr try $try: youtube=$a instagram=$b facebook=$c"
+              if [ "$a" = "$b" ] && [ "$a" = "$c" ]; then ok=1; break; fi
+            done
+            if [ "$ok" != 1 ]; then
+              echo "::error::Short $S frame $fr differs between the YouTube, Instagram and Facebook versions in 3 tries, so the body is no longer shared. Check END_FRAMES and anything variant-specific before the end card."
+              exit 1
+            fi
+          done
+
+  join:
+    needs: [plan, body, end, check]
+    if: ${{ always() && needs.plan.result == 'success' && needs.body.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.end.result) && contains(fromJSON('["success","skipped"]'), needs.check.result) }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.joinm) }}
+    steps:
+      # resume: finished chunks and end cards come from the earlier run, the re-rendered pieces from this one
+      - if: ${{ inputs.resume_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: 's${{ matrix.short }}-body-*'
+          path: parts
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+      - if: ${{ inputs.resume_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: 's${{ matrix.short }}-end-${{ matrix.variant }}'
+          path: parts/end
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        continue-on-error: ${{ inputs.resume_run != '' }}
+        with: {pattern: 's${{ matrix.short }}-body-*', path: parts}
+      - if: ${{ inputs.resume_run == '' }}
+        uses: actions/download-artifact@v4
+        with: {name: 's${{ matrix.short }}-end-${{ matrix.variant }}', path: parts/end}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Join chunks + end card
+        run: |
+          S=${{ matrix.short }}; OUT="short${S}-vertical${{ matrix.file }}.mp4"
+          : > concat.txt
+          # chunks in frame order (6 < 7-1 < 7-2 < 8 with version sort)
+          for d in $(ls -d parts/s${S}-body-* | sort -V); do echo "file '$d/body.mkv'" >> concat.txt; done
+          cat concat.txt
+          echo "file 'parts/end/end.mkv'" >> concat.txt
+          mkdir -p out
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c:v copy -c:a aac -b:a 320k -movflags +faststart "out/$OUT"
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate -show_entries format=duration -of default=nw=1 "out/$OUT"
+          WANT=${{ matrix.total }}
+          GOT=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "out/$OUT")
+          echo "video frames: got $GOT, want $WANT"
+          if [ "$GOT" != "$WANT" ]; then echo "::error::$OUT has $GOT frames, expected $WANT"; exit 1; fi
+          python3 - "out/$OUT" "$WANT" <<'PY'
+          import json, subprocess, sys
+          path, total = sys.argv[1], int(sys.argv[2]); want = total / 60
+          out = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", path])
+          for st in json.loads(out)["streams"]:
+              got = float(st["duration"]); print(f"{st['codec_type']}: {got:.3f}s (want {want:.3f}s)")
+              if abs(got - want) > 0.05: sys.exit(f"::error::{path}: {st['codec_type']} is {got:.3f}s, expected {want:.3f}s")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short${{ matrix.short }}-vertical${{ matrix.file }}
+          path: out/short${{ matrix.short }}-vertical${{ matrix.file }}.mp4
+          retention-days: 30
+
+  upload-youtube:
+    # Private + scheduled: YouTube makes each Short public by itself at 9:30 PM IST (16:00 UTC) on its day.
+    needs: [plan, join]
+    if: ${{ always() && needs.join.result == 'success' && inputs.upload_youtube }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ inputs.ref }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'short?-vertical', path: yt}
+      - run: pip install -q requests
+      - name: Upload each Short as a private, scheduled video
+        env:
+          SHORTS: ${{ inputs.shorts }}
+          PLATFORMS: youtube
+          YT_PRIVACY: private
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          ls -R yt | head -20
+          fail=0
+          for n in $SHORTS; do
+            day=$(( 17 + n ))   # Short 1 -> Nov 18 ... Short 5 -> Nov 22
+            SHORT=$n TARGET="2026-11-${day}T16:00:00Z" YT_VIDEO="yt/short${n}-vertical/short${n}-vertical.mp4" \
+              THUMB="thumbnails/exports/short${n}-thumbnail.jpg" python3 scripts/publish_short.py || fail=1
+          done
+          exit $fail
