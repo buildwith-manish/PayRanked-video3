@@ -4,7 +4,8 @@
  */
 import type {CSSProperties} from 'react';
 import {C, H, W} from '../theme';
-import {camEase, exitIn, glide, rise, roll, slam, snap} from '../motion';
+import {camEase, iosEnter, iosExit, iosSettle, roll, slam, snap} from '../motion';
+export {OVERSHOOT, spring3} from '../motion';
 import {CARD as CARD2, FONT, FOOTER, MOTION, SAFE} from '../video2/system';
 import {RENT_SHARE_RULE} from './data';
 
@@ -133,7 +134,8 @@ export const chipSlots3 = (count: number, at: number, hold: number = CHIP3.holdF
 
 /* ---- motion ---- */
 /** Easing curves by job (all from src/motion.ts). */
-export const EASE3 = {enter: glide, settle: rise, exit: exitIn, count: roll, hit: slam, snap, camera: camEase} as const;
+/** enter / exit: iOS cubic-bezier family (0.32, 0.72, 0, 1 and its accelerating partner); settle: damped spring (damping = OVERSHOOT in motion.ts). Same names and (t) => number signature as before. */
+export const EASE3 = {enter: iosEnter, settle: iosSettle, exit: iosExit, count: roll, hit: slam, snap, camera: camEase} as const;
 export const MOTION3 = {
   enterFrames: MOTION.enterFrames,
   exitFrames: MOTION.exitFrames,

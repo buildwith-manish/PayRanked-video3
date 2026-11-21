@@ -16,7 +16,7 @@
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
 /** Cubic bezier easing, the same maths as CSS cubic-bezier() and After Effects' easy-ease handles. */
-import {K} from './clock';
+import {K, DESIGN_FPS} from './clock';
 export const bezier = (x1: number, y1: number, x2: number, y2: number) => {
   const cx = 3 * x1;
   const bx = 3 * (x2 - x1) - cx;
@@ -188,3 +188,54 @@ export const blurLength = (distancePx: number, shutter = 0.5, cap = 60, floor = 
 
 /** Number roll: leaves fast and brakes hard over the last third, so the last digits visibly click into place. */
 export const roll = bezier(0.12, 0.78, 0.18, 1);
+
+/* =====================================================================================================================
+ * iOS-style curves (video 3, branch video-3-ios). ADDED only: glide, rise, exitIn and every other export above are
+ * unchanged, because video 2 still uses them. Video 3 points EASE3.enter / settle / exit at the curves below.
+ * Only the SHAPE changes: each curve still maps t 0..1 to 0..1 and ends exactly on 1, so no start or end frame moves.
+ * ===================================================================================================================== */
+
+/** Damping ratio of the settle spring: the ONE overshoot knob. 0.86 = about 0.5 % past the target (subtle). 1 = none, lower = bouncier. */
+export const OVERSHOOT = 0.86;
+
+/** Enter: the iOS "ease-out" family, cubic-bezier(0.32, 0.72, 0, 1). Fast start, long soft landing, no overshoot. */
+export const iosEnter = bezier(0.32, 0.72, 0, 1);
+
+/** Exit: the accelerating partner of iosEnter (easeInCirc, cubic-bezier(0.6, 0.04, 0.98, 0.335)). Slow lift-off, then away. */
+export const iosExit = bezier(0.6, 0.04, 0.98, 0.335);
+
+/**
+ * Unit step response of a damped spring (SwiftUI maths): `t` in units of the spring's own time, `response` = the period of
+ * the undamped oscillation in the same units, `damping` = damping ratio (1 = critical, below 1 overshoots, above 1 is clamped to 1).
+ * Returns 0 at t <= 0 and approaches 1; it is NOT forced to land on 1 (see `springCurve` for that).
+ */
+const springStep = (t: number, response: number, damping: number): number => {
+  if (t <= 0) return 0;
+  const z = Math.min(1, Math.max(0.05, damping));
+  const w = (Math.PI * 2) / Math.max(1e-6, response);
+  if (z >= 0.9999) return 1 - Math.exp(-w * t) * (1 + w * t);
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
+};
+
+/**
+ * SwiftUI-style spring from `from` to `to`, started at frame 0 of `frame` (pass `frame - startFrame`).
+ * `response`: seconds for one undamped swing (SwiftUI's response; 0.35 to 0.6 is the iOS range). `damping`: damping fraction,
+ * 0.9 to 1 = no visible overshoot, 0.86 (OVERSHOOT) = about 0.5 % past the target. `frame` is in DESIGN frames (30 fps, so it may be
+ * fractional at 60 fps render). Unlike a tween it has no end frame: it is within 0.1 % of `to` after roughly 3.5 x response / damping seconds.
+ */
+export const spring3 = (frame: number, from: number, to: number, {response = 0.5, damping = OVERSHOOT}: {response?: number; damping?: number} = {}): number =>
+  from + (to - from) * springStep(frame / DESIGN_FPS, response, damping);
+
+/**
+ * Settle: the same damped spring, as an easing over a fixed duration (t 0..1), so it drops into tween() / ramp() and keeps
+ * the caller's start and end. Spring response is 0.6 of the duration; the 0.01 % left at t = 1 is blended out with a smoothstep so it ends on exactly 1.
+ */
+export const iosSettle = (t: number): number => {
+  const x = clamp01(t);
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const resp = 0.6;
+  const rest = 1 - springStep(1, resp, OVERSHOOT);
+  return springStep(x, resp, OVERSHOOT) + rest * x * x * (3 - 2 * x);
+};

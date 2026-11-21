@@ -616,3 +616,10 @@ Goal: iOS-style premium motion and look. Only the SHAPE of each move changes, ne
 15. Final check: frame check identical to the baseline, tsc --noEmit once, 5 frames to compare by eye against video-3.
 Note: the list was first described as steps 1 to 12; counting parts 1 to 9 separately it comes to 15, so this plan numbers all of them.
 - Not verified: anything visual.
+
+## iOS step 1: easing tokens (src/motion.ts, src/video3/system3.ts only; tsc passes, nothing rendered)
+- EASE3.enter = cubic-bezier(0.32, 0.72, 0, 1) (was glide); EASE3.exit = cubic-bezier(0.6, 0.04, 0.98, 0.335), the accelerating partner (was exitIn); EASE3.settle = damped spring over the move's duration, response 0.6 of it, damping OVERSHOOT (was rise). Names and (t) => number signature unchanged, so no scene file changed. glide, rise, exitIn stay in motion.ts untouched (video 2 uses them).
+- Added in motion.ts: `OVERSHOOT` (0.86, the one damping knob; about 0.5 % past target; 1 = none), `spring3(frame, from, to, {response, damping})` (SwiftUI maths, frame in design frames, response in seconds, damping above 1 is clamped to 1), `iosEnter`, `iosExit`, `iosSettle`. system3.ts re-exports OVERSHOOT and spring3.
+- Every curve still ends exactly on 1 at t = 1, so no start or end frame moves. Side effect: settle now overshoots by up to 0.5 %, where rise never did; anything using EASE3.settle on opacity or a hard-clamped value gets a value up to 1.005 for a few frames.
+- Frame check: `npx tsx scripts/check_v3_chapters.ts` output identical before and after (35732 frames).
+- Not verified: anything visual.
