@@ -164,6 +164,13 @@ const Scene: React.FC = () => {
   const textIn = ramp(f, b.the, MOTION.enterFrames);
   const textOut = 1 - ramp(f, b.every - MOTION.enterFrames, MOTION.enterFrames);
   const worseK = ramp(f, b.worse, MOTION.enterFrames);
+  // P5-FIX: everything from the first half (chrome + first-five rows) is at opacity 0 over MOTION.exitFrames BEFORE the overlay line enters
+  // (fade ends on b.the, where textIn starts), so nothing readable sits behind it. The chrome (heads, footer) returns with the second five
+  // on b.every, after the line has gone; the first-five rows do not return (they have already slid out).
+  const underOut = ramp(f, b.the - MOTION.exitFrames, MOTION.exitFrames);
+  const underBack = ramp(f, b.every, MOTION.enterFrames);
+  const chromeOpacity = 1 - underOut * (1 - underBack);
+  const firstOpacity = 1 - underOut;
   // A: Chicago ON "chicago", New York ON "york", the three between spaced between those two spoken words.
   const aAt = (i: number) => b.chicago + ((b.york - b.chicago) * i) / (firstFive.length - 1);
   // B: the first four spaced from "every" to "eighteen", Miami ON "last".
@@ -174,6 +181,7 @@ const Scene: React.FC = () => {
     <div style={{position: 'absolute', inset: 0}}>
       {/* the dark turn: brightness drops (the whole table sits under this) and the frame shifts to red */}
       <div style={{position: 'absolute', inset: 0, filter: `brightness(${1 - 0.35 * dark})`}}>
+        <div style={{position: 'absolute', inset: 0, opacity: chromeOpacity}}>
         {/* 1 */}
         <Presence at={b.halfway} dy={10} style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 20, fontFamily: FONT.text, fontSize: TYPE.caption, fontWeight: 700, letterSpacing: 3, color: chip, textTransform: 'uppercase'}}>
           Halfway
@@ -192,15 +200,19 @@ const Scene: React.FC = () => {
           <Presence at={b.monthly} dy={0} style={{position: 'absolute', left: COL.month, width: COL.monthW, textAlign: 'right', paddingRight: 24}}>per month</Presence>
         </div>
 
+        </div>
+
         {/* the table: five rows */}
         <div style={{position: 'absolute', left: tableLeft, top: TABLE_TOP, width: TOTAL_W, height: lastFive.length * ROW_H}}>
           {/* 2, 3: first five (they recede in the dark turn, then slide out as the next five arrive) */}
+          <div style={{position: 'absolute', inset: 0, opacity: firstOpacity, pointerEvents: 'none'}}>
           {firstFive.map((m, i) => {
             const isC = m.name === chicago.name;
             const isN = m.name === newYork.name;
             const lit = (isC && (inWin(f, b.chicago, b.fifteen) || inWin(f, b.chicago2, b.three))) || (isN && (inWin(f, b.york, b.monthly) || inWin(f, b.york2, b.next)));
             return <FirstFiveRow key={m.name} m={m} i={i} at={aAt(i)} lit={lit} dim={aDim} chipColor={chip} />;
           })}
+          </div>
 
           {/* 5, 6: second five replace the first, same five rows */}
           {lastFive.map((m, i) => (
@@ -227,9 +239,11 @@ const Scene: React.FC = () => {
         </div>
       </div>
 
-      <Presence at={b.halfway} dy={6} style={{position: 'absolute', left: FOOTER.left, top: FOOTER.top, fontFamily: FONT.text, fontSize: TYPE.source, color: ROLE3.ghost}}>
-        Sources: Census ACS 2025 (rent), BLS OEWS May 2025 (wages)
-      </Presence>
+      <div style={{position: 'absolute', inset: 0, opacity: chromeOpacity, pointerEvents: 'none'}}>
+        <Presence at={b.halfway} dy={6} style={{position: 'absolute', left: FOOTER.left, top: FOOTER.top, fontFamily: FONT.text, fontSize: TYPE.source, color: ROLE3.ghost}}>
+          Sources: Census ACS 2025 (rent), BLS OEWS May 2025 (wages)
+        </Presence>
+      </div>
     </div>
   );
 };

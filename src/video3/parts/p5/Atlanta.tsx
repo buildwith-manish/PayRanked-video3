@@ -23,7 +23,7 @@ import {Aberration} from '../../../components/Grade';
 import {Cue, SfxName} from '../../../audio/cues';
 import {toReal, useDesignFrame} from '../../../clock';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, FOOTER_SLOT_GAP, OSM_CREDIT_W} from '../../map/CityMapLayer';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {GapBar} from '../../components/GapBar';
@@ -31,7 +31,7 @@ import {RankBadge} from '../../components/RankBadge';
 import {byName, facts} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, MOTION, ROLE3, SAFE, TYPE} from '../../system3';
+import {FONT, FOOTER_STRIP3, MOTION, ROLE3, SAFE, TYPE} from '../../system3';
 import {Presence, ramp} from '../p4/presence';
 import {OldOrderList, oldOrderAt, OLD_ORDER} from './OldOrderList';
 
@@ -167,6 +167,10 @@ const RankCard: React.FC = () => {
   );
 };
 
+// P5-FIX: free width left of the right-aligned OSM credit (Atlanta has no SecondLookPin): strip width - credit - gap = 1190 px. The line measures
+// about 1207 px in Satoshi 500 at 28 px, so it does not fit on one line: it wraps to two (CityFrame sourceLines 2), full text, no ellipsis.
+const ATLANTA_SOURCE_W = FOOTER_STRIP3.right - FOOTER_STRIP3.left - OSM_CREDIT_W - FOOTER_SLOT_GAP;
+
 const Scene: React.FC = () => (
   <Shot3 frames={ATLANTA_CLIP_FRAMES} enter="whip" exit="none" punchAts={[b.short, b.paycheck]}>
     <CityMapLayer metro={city} zoomAt={b.atlanta} dimAt={b.short - MOTION.enterFrames} />
@@ -177,6 +181,8 @@ const Scene: React.FC = () => (
       statAt={{rent: b.atlanta, needed: b.short - MOTION.enterFrames, actual: b.atlanta + MOTION.stagger * 2, gap: b.short}}
       exitAt={b.when}
       source="Sources: Census ACS 2025 (rent), BLS OEWS May 2025 (wages); video 2 rank: BEA price levels"
+      sourceMaxWidth={ATLANTA_SOURCE_W}
+      sourceLines={2}
       hero={
         <div style={{position: 'absolute', inset: 0}}>
           {/* A */}

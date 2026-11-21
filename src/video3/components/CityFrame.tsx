@@ -43,6 +43,12 @@ export interface CityFrameProps {
   sourceAt?: number;
   /** Max width (px) of the footer source line. Default 940 (unchanged). Pin scenes pass footerSourceMaxWidth(...) from map/CityMapLayer. */
   sourceMaxWidth?: number;
+  /**
+   * Lines the footer source may take. Default 1 (one nowrap line, as before). 2 = the line wraps inside `sourceMaxWidth`, never an ellipsis, and the
+   * footer stays anchored to the bottom safe margin so the extra line grows UPWARD. The stat strip is then lifted by the same growth (plus FOOT_CLEAR)
+   * so the second line never sits on it. Scenes pick 2 only when measured text width > sourceMaxWidth.
+   */
+  sourceLines?: 1 | 2;
   /** Frame (design) when the whole frame leaves (fades over MOTION.exitFrames). Omit to stay. */
   exitAt?: number;
   /**
@@ -83,6 +89,9 @@ const NAME = 96;                 // city name
 const BADGE = 96;                // number badge diameter
 const LABEL_COLOR = mix(C.muted, '#ffffff', 0.38); // brighter than C.muted so 36 px captions stay legible
 const CHIP_H = 64;
+const FOOT_LH = TYPE3.footer * 1.15;                       // footer line box (px), unchanged from the old 1.15 line-height
+const FOOT_BOTTOM = FOOTER_STRIP3.top + FOOT_LH;           // where the footer text's last line ends (old single-line position: 998 + 32.2)
+const FOOT_CLEAR = 8;                                      // gap between the stat strip's bottom edge and the footer's first line
 const CHIP_RIGHT = RAIL3.left - 24;
 
 const Stat: React.FC<{label: string; value: number; at: number; dur: number; color: string; prefix?: string; width: number; first?: boolean}> = ({label, value, at, dur, color, prefix = '', width, first}) => {
@@ -128,7 +137,7 @@ const scheduleChips = (chips: readonly CityFrameChip[], hold: number) => {
  * tie each stat or chip to the word that says it. Layout is absolute; render it inside the scene's SceneCamera (see scene3.tsx).
  * The rail strip (top-right) stays empty here for the CountdownRail.
  */
-export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MOTION.countFrames, words, hero, source = '', sourceAt, sourceMaxWidth = 940, exitAt, chips, chipHold = CHIP3.holdFrames, scoreboardAt, style}) => {
+export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MOTION.countFrames, words, hero, source = '', sourceAt, sourceMaxWidth = 940, sourceLines = 1, exitAt, chips, chipHold = CHIP3.holdFrames, scoreboardAt, style}) => {
   const f = useDesignFrame();
   const head = tween(f, at, MOTION.enterFrames, EASE3.enter);
   const foot = tween(f, sourceAt ?? at + MOTION.enterFrames, MOTION.enterFrames, glide);
@@ -140,6 +149,10 @@ export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MO
   const clear = metro.wageYearly >= metro.neededPay;
   const w = {rent: 'rent / yr', needed: 'needed', actual: 'earned', gap: clear ? 'surplus' : 'short', ...words};
   const cw = CITY_FRAME.width / 4;
+  // extra footer lines push the stat strip up so the wrapped source never overlaps it (0 for the default single line)
+  const footTop = FOOT_BOTTOM - sourceLines * FOOT_LH;
+  const statsLift = sourceLines > 1 ? Math.max(0, Math.ceil(CITY_FRAME.statsTop + CITY_FRAME.statsH - (footTop - FOOT_CLEAR))) : 0;
+  const statsTop = CITY_FRAME.statsTop - statsLift;
   const boardP = scoreboardAt === undefined ? 0 : tween(f, scoreboardAt, MOTION.enterFrames, glide);
   const stripP = tween(f, Math.min(when.rent, when.needed, when.actual, when.gap), MOTION.enterFrames, glide);
 
@@ -173,7 +186,7 @@ export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MO
 
       {/* quiet scoreboard (opt-in): three static cells, evenly spanning full width, dim, only after the gap has landed */}
       {scoreboardAt !== undefined && (
-        <div style={{position: 'absolute', left: SAFE.left, top: CITY_FRAME.statsTop, width: CITY_FRAME.width, height: CITY_FRAME.statsH, display: 'flex', opacity: boardP * 0.78, transform: `translateY(${(1 - boardP) * 12}px)`, boxSizing: 'border-box', background: 'rgba(8,16,32,0.35)', border: '1px solid rgba(255,255,255,0.10)', borderRadius: CARD.radius}}>
+        <div style={{position: 'absolute', left: SAFE.left, top: statsTop, width: CITY_FRAME.width, height: CITY_FRAME.statsH, display: 'flex', opacity: boardP * 0.78, transform: `translateY(${(1 - boardP) * 12}px)`, boxSizing: 'border-box', background: 'rgba(8,16,32,0.35)', border: '1px solid rgba(255,255,255,0.10)', borderRadius: CARD.radius}}>
           <QuietStat label={w.rent} value={metro.rentYearly} color={C.text} width={CITY_FRAME.width / 3} first />
           <QuietStat label={w.needed} value={metro.neededPay} color={ROLE3.need} width={CITY_FRAME.width / 3} />
           <QuietStat label={w.actual} value={metro.wageYearly} color={clear ? ROLE3.clear : ROLE3.earn} width={CITY_FRAME.width / 3} />
@@ -182,7 +195,7 @@ export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MO
 
       {/* four stats in one glass strip, in the footer zone */}
       {scoreboardAt === undefined && (
-      <div style={{position: 'absolute', left: SAFE.left, top: CITY_FRAME.statsTop, width: CITY_FRAME.width, height: CITY_FRAME.statsH, display: 'flex', opacity: stripP, ...cardStyle3()}}>
+      <div style={{position: 'absolute', left: SAFE.left, top: statsTop, width: CITY_FRAME.width, height: CITY_FRAME.statsH, display: 'flex', opacity: stripP, ...cardStyle3()}}>
         <Stat label={w.rent} value={metro.rentYearly} at={when.rent} dur={dur} color={C.text} width={cw} first />
         <Stat label={w.needed} value={metro.neededPay} at={when.needed} dur={dur} color={ROLE3.need} width={cw} />
         <Stat label={w.actual} value={metro.wageYearly} at={when.actual} dur={dur} color={clear ? ROLE3.clear : ROLE3.earn} width={cw} />
@@ -190,9 +203,10 @@ export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MO
       </div>
       )}
 
-      {/* source footer: the reserved footer strip, 28 px, bounded so it never touches the right-side map credit or SecondLookPin */}
+      {/* source footer: 28 px, bounded so it never touches the right-side map credit or SecondLookPin. No ellipsis, no clipping: a long
+          line wraps (sourceLines 2). Anchored by its BOTTOM edge to the footer strip, so a second line grows upward, not off the frame. */}
       {source && (
-        <div style={{position: 'absolute', left: FOOTER_STRIP3.left, top: FOOTER_STRIP3.top, maxWidth: sourceMaxWidth, overflow: 'hidden', textOverflow: 'ellipsis', height: FOOTER_STRIP3.height, opacity: foot, fontFamily: FONT3.label, fontWeight: 500, fontSize: TYPE3.footer, lineHeight: 1.15, color: LABEL_COLOR, whiteSpace: 'nowrap'}}>{source}</div>
+        <div style={{position: 'absolute', left: FOOTER_STRIP3.left, bottom: H - FOOT_BOTTOM, ...(sourceLines > 1 ? {width: sourceMaxWidth, whiteSpace: 'normal', textWrap: 'balance'} : {maxWidth: sourceMaxWidth, whiteSpace: 'nowrap'}), opacity: foot, fontFamily: FONT3.label, fontWeight: 500, fontSize: TYPE3.footer, lineHeight: 1.15, color: LABEL_COLOR}}>{source}</div>
       )}
     </div>
   );
