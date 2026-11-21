@@ -75,14 +75,21 @@ const CityName: React.FC<{name: string; tag?: string}> = ({name, tag}) => (
   </div>
 );
 
+/** Card padding, and the estimated advance of one character of the display font (800) in em: the figure size is fitted so the longest
+ *  figure of the pair stays inside the card (it used to be a fixed 150 px and ran out of the box). Estimate, not measured. */
+const CARD_PAD = 28;
+const FIG_EM = 0.68;
+const BORDER = 3;
+const fitFigure = (width: number, texts: string[]): number => Math.min(150, Math.floor((width - 2 * CARD_PAD - 2 * BORDER) / (Math.max(...texts.map((t) => t.length)) * FIG_EM)));
+
 /** A big figure card: label, count-up value, unit. Two of them side by side fill the hero. */
-const BigCard: React.FC<{at: number; countAt: number; label: string; value: number; suffix: string; color: string; width: number}> = ({at, countAt, label, value, suffix, color, width}) => {
+const BigCard: React.FC<{at: number; countAt: number; label: string; value: number; suffix: string; color: string; width: number; size: number}> = ({at, countAt, label, value, suffix, color, width, size}) => {
   const f = useDesignFrame();
   return (
     <Presence at={at} dy={18} style={{width}}>
-      <div style={{padding: '34px 36px', borderRadius: CARD.radius, background: CARD.fill, border: `3px solid ${color}`, boxShadow: CARD.shadow, textAlign: 'center'}}>
+      <div style={{padding: `34px ${CARD_PAD}px`, borderRadius: CARD.radius, background: CARD.fill, border: `3px solid ${color}`, boxShadow: CARD.shadow, textAlign: 'center'}}>
         <div style={{fontFamily: FONT.text, fontSize: TYPE.name, fontWeight: 600, color: ROLE3.ghost}}>{label}</div>
-        <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: Math.min(TYPE.hero, 150), lineHeight: 1.05, color, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+        <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: size, lineHeight: 1.05, color, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
           {usd(round0(value * count(f, countAt)))}
         </div>
         <div style={{fontFamily: FONT.text, fontSize: TYPE.name, color: ROLE3.ghost}}>{suffix}</div>
@@ -96,6 +103,7 @@ const Scene: React.FC = () => {
   const lit = f >= b.miami ? miami.name : undefined;
   const W = HERO_BOX.width;
   const cardW = (W - 40) / 2;
+  const figSize = fitFigure(cardW, [usd(round0(city.oneBedRent)), usd(round0(city.oneBedNeeded))]); // same size on both cards, fitted to the longer figure
   return (
     <div style={{position: 'absolute', inset: 0}}>
       <ViewStrip view={3} at={b.rent} titleAt={b.smaller} title="Rent a smaller place" icon={<HouseIcon size={64} />} />
@@ -105,8 +113,8 @@ const Scene: React.FC = () => {
         <Phase at={b.chicago} outAt={b.worker}>
           <CityName name={city.name} tag="one-bedroom" />
           <div style={{display: 'flex', gap: 40, justifyContent: 'center'}}>
-            <BigCard at={b.chicago} countAt={b.rentFigure} label="typical one-bedroom rent" value={city.oneBedRent} suffix="per month" color={ACCENT} width={cardW} />
-            <BigCard at={b.needs} countAt={b.needs} label="pay needed" value={city.oneBedNeeded} suffix="per year" color={ROLE3.need} width={cardW} />
+            <BigCard at={b.chicago} countAt={b.rentFigure} label="typical one-bedroom rent" value={city.oneBedRent} suffix="per month" color={ACCENT} width={cardW} size={figSize} />
+            <BigCard at={b.needs} countAt={b.needs} label="pay needed" value={city.oneBedNeeded} suffix="per year" color={ROLE3.need} width={cardW} size={figSize} />
           </div>
         </Phase>
 

@@ -470,3 +470,8 @@ Not verified: anything visual.
 - File: src/video3/parts/p4/View1.tsx (ShareHero, clip View 1: Miami and the Washington second look). Cause: the dashed half line ran 40 px above and below the bar and its 36 px label sat above that, inside the big "67%" number; the line's lower end also cut through the "of renters pay over the line" caption.
 - Fix: the line now overshoots the bar by LINE_OVER = 16 px; the bar gets a top margin LABEL_ROW = 72 px (the label has its own row, about 24 px clear of the number) and a bottom margin LINE_CLEAR = 28 px (the line ends about 34 px above the caption). No data, cue word, count or beat changed. Height budget: about 694 px of the 764 px hero box in the Miami phase (estimate).
 - tsc --noEmit: no errors (one run). Not verified: anything visual. Check the Miami hero once the label has drawn in, and the Washington hero (same component).
+
+## Task P-BIGCARD: one-bedroom figure running out of its card (done, tsc only, not rendered)
+- File: src/video3/parts/p4/View3.tsx (Chicago one-bedroom cards, BigCard). Cause: the figure was a fixed 150 px; "$57,520" is about 670 px wide at that size and the card's inner width is 562 px, so it ran out of the right edge.
+- Fix: the figure size is fitted to the card: `fitFigure(width, texts)` = floor((card width - 2 x 28 padding - 2 x 3 border) / (longest text length x 0.68 em)), capped at 150, and both cards use the same size (the longer figure decides; about 121 px for "$57,520"). Padding 36 to 28. The width factor 0.68 em per character is an estimate for the display font, not measured. No data, count or cue change.
+- tsc --noEmit: no errors (one run). Not verified: anything visual. Check the "pay needed" card once the count has finished.
