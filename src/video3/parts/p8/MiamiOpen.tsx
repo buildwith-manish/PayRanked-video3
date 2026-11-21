@@ -113,6 +113,24 @@ const Overlay: React.FC<{at: number; outAt: number; children: React.ReactNode}> 
   </Presence>
 );
 
+/**
+ * CityFrame that is fully gone (opacity 0) before each full-frame overlay starts to enter, so no bar, city name or stat shows through the
+ * 0.9 to 0.96 scrim: it fades out over MOTION.exitFrames ending exactly on the overlay's `at`, stays at 0 while the overlay is up, and
+ * fades back in over MOTION.exitFrames from the overlay's `outAt` (the overlay's own fade-out). The overlay windows are the ones below.
+ */
+const OVERLAY_WINDOWS = [
+  {at: b.covers, outAt: b.rent},
+  {at: b.monday, outAt: b.freedom},
+] as const;
+const FadingCityFrame: React.FC<React.ComponentProps<typeof CityFrame>> = (props) => {
+  const f = useDesignFrame();
+  const o = OVERLAY_WINDOWS.reduce(
+    (acc, win) => acc * interpolate(f, [win.at - MOTION.exitFrames, win.at, win.outAt, win.outAt + MOTION.exitFrames], [1, 0, 0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+    1,
+  );
+  return <CityFrame {...props} style={{...props.style, opacity: o}} />;
+};
+
 /** Beat 4: a track of the whole paycheck; rent fills to rentShareOfPay, the 30% line marks the rule. */
 const RentShare: React.FC = () => {
   const f = useDesignFrame();
@@ -143,7 +161,7 @@ const Scene: React.FC = () => (
   <Shot3 frames={MIAMI_OPEN_FRAMES} enter="whip" exit="none" drift={0.8} punchAts={[b.number, b.short, b.half]}>
     <CityMapLayer metro={city} zoomAt={b.miami} dimAt={b.short - MOTION.enterFrames} />
     <FinaleLight />
-    <CityFrame
+    <FadingCityFrame
       metro={city}
       at={b.number}
       statAt={{rent: b.miami, needed: b.short - MOTION.enterFrames, actual: b.miami + MOTION.stagger * 2, gap: b.short}}
