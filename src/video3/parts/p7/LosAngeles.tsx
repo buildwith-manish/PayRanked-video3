@@ -122,7 +122,7 @@ const DotOverlay: React.FC = () => (
 
 const Scene: React.FC = () => (
   <>
-  <Shot3 frames={LA_FRAMES} enter="whip" exit="none" drift={1.1} punchAts={[b.number, b.short, b.highest, b.percent]}>
+  <Shot3 frames={LA_FRAMES} enter="whip" exit="none" drift={0.88} punchAts={[b.number, b.short, b.highest, b.percent]}>
     <CityMapLayer metro={city} zoomAt={cityZoomAt(b.name)} dimAt={b.short - MOTION.enterFrames} />
     <CityFrame
       metro={city}

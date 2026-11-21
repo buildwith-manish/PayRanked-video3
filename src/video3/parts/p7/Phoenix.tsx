@@ -92,7 +92,7 @@ const WeekOverlay: React.FC = () => {
 };
 
 const Scene: React.FC = () => (
-  <Shot3 frames={PHOENIX_FRAMES} enter="whip" exit="none" drift={1.1} punchAts={[b.number, b.short, b.two]}>
+  <Shot3 frames={PHOENIX_FRAMES} enter="whip" exit="none" drift={0.88} punchAts={[b.number, b.short, b.two]}>
     <CityMapLayer metro={city} zoomAt={cityZoomAt(b.phoenix)} dimAt={b.short - MOTION.enterFrames} />
     <CityFrame
       metro={city}

@@ -789,3 +789,10 @@ No cue frame, cue word, clip, export, frame count or hero flag changed. Values c
 - **Visible effect (estimated, from one frame diff of the test render):** the blur is subtle on the zero slam (a frame 3 design frames after the hit differs from the unblurred frame by at most 13 of 255 in grey level), because the slam moves under 1 % of its size per render frame at 60 fps. Raise `shutterAngle` toward 360 for more, at no extra cost.
 - Known gaps: toggling the wrapper at a window edge remounts the subtree (stateless components, so no visible change expected; the EndCard thumbnail Img reloads at the v3_35 cut when blur is on); CameraMotionBlur renders samples slightly AHEAD of the current frame (library behaviour), up to about one render frame early.
 - Not verified: anything visual.
+
+## iOS step 16: per-scene drift overrides lowered 20 % (completes step 14; tsc passes once; frame check matches docs/ios-baseline-frames.txt before and after)
+Only the `drift` prop of the Shot3 in each scene changed; no cue, frame, clip or export touched. Old -> new:
+- p7/Phoenix.tsx 1.1 -> 0.88; p7/LosAngeles.tsx 1.1 -> 0.88
+- p8/MiamiOpen.tsx 0.8 -> 0.64; p8/MiamiRent.tsx 0.8 -> 0.64; p8/MiamiHourly.tsx 0.8 -> 0.64; p8/MiamiWhatItTakes.tsx 0.8 -> 0.64
+Same ratio to the default as before (Shot3 default is now 0.56): Phoenix / Los Angeles 1.57x, Miami 1.14x. If Miami feels too calm on the "Number one. Miami." slam and zoom, raise only its four values to about 0.72 (judge by eye). Nothing else in the repo passes an explicit `drift`.
+- Not verified: anything visual.

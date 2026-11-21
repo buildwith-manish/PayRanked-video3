@@ -104,7 +104,7 @@ const Scene: React.FC = () => {
 
 const Framed: React.FC = () => (
   <SlowPush frames={WHAT_IT_TAKES_FRAMES}>
-  <Shot3 frames={WHAT_IT_TAKES_FRAMES} enter="none" exit="none" drift={0.8} punchAts={[b.miPayDone, b.bigger]}>
+  <Shot3 frames={WHAT_IT_TAKES_FRAMES} enter="none" exit="none" drift={0.64} punchAts={[b.miPayDone, b.bigger]}>
     <FinaleLight />
     <Scene />
     <CountdownRail current={miami.countdownNumber} at={0} style={{position: 'absolute', right: 1920 - SAFE.right, top: SAFE.top + 20}} />

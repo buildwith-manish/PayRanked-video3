@@ -228,7 +228,7 @@ const RedFlash: React.FC = () => {
 const Scene: React.FC = () => (
   <>
   <SlowPush frames={MIAMI_OPEN_FRAMES}>
-  <Shot3 frames={MIAMI_OPEN_FRAMES} enter="whip" exit="none" drift={0.8} punchAts={[b.number, b.short, b.half]}>
+  <Shot3 frames={MIAMI_OPEN_FRAMES} enter="whip" exit="none" drift={0.64} punchAts={[b.number, b.short, b.half]}>
     <CityMapLayer metro={city} zoomAt={cityZoomAt(b.miami)} dimAt={b.short - MOTION.enterFrames} />
     <FinaleLight />
     <FadingCityFrame
