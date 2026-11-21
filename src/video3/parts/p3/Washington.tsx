@@ -10,7 +10,7 @@ import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {GapBar} from '../../components/GapBar';
 import {RankBadge} from '../../components/RankBadge';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer, secondLookInset} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, footerSourceMaxWidth, secondLookInset} from '../../map/CityMapLayer';
 import {SecondLookPin} from '../../components/SecondLookPin';
 
 const ID = 'v3_10';
@@ -119,7 +119,8 @@ export const Washington: React.FC = () => {
           metro={city}
           at={c.number}
           statAt={{rent: c.rent, needed: c.still, actual: c.wage, gap: c.short}}
-          source="Sources: Census ACS 2025 (rent), BLS OEWS May 2025 (wages)"
+          source="Sources: Census ACS 2025, BLS OEWS May 2025"
+          sourceMaxWidth={footerSourceMaxWidth(secondLookInset(city.name))}
           hero={
             <div style={{position: 'absolute', inset: 0}}>
               <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>

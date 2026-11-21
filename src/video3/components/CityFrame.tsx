@@ -41,6 +41,8 @@ export interface CityFrameProps {
   source?: string;
   /** Design frame when the footer appears. Default at + MOTION.enterFrames. */
   sourceAt?: number;
+  /** Max width (px) of the footer source line. Default 940 (unchanged). Pin scenes pass footerSourceMaxWidth(...) from map/CityMapLayer. */
+  sourceMaxWidth?: number;
   /** Frame (design) when the whole frame leaves (fades over MOTION.exitFrames). Omit to stay. */
   exitAt?: number;
   /**
@@ -126,7 +128,7 @@ const scheduleChips = (chips: readonly CityFrameChip[], hold: number) => {
  * tie each stat or chip to the word that says it. Layout is absolute; render it inside the scene's SceneCamera (see scene3.tsx).
  * The rail strip (top-right) stays empty here for the CountdownRail.
  */
-export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MOTION.countFrames, words, hero, source = '', sourceAt, exitAt, chips, chipHold = CHIP3.holdFrames, scoreboardAt, style}) => {
+export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MOTION.countFrames, words, hero, source = '', sourceAt, sourceMaxWidth = 940, exitAt, chips, chipHold = CHIP3.holdFrames, scoreboardAt, style}) => {
   const f = useDesignFrame();
   const head = tween(f, at, MOTION.enterFrames, EASE3.enter);
   const foot = tween(f, sourceAt ?? at + MOTION.enterFrames, MOTION.enterFrames, glide);
@@ -190,7 +192,7 @@ export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MO
 
       {/* source footer: the reserved footer strip, 28 px, bounded so it never touches the right-side map credit or SecondLookPin */}
       {source && (
-        <div style={{position: 'absolute', left: FOOTER_STRIP3.left, top: FOOTER_STRIP3.top, maxWidth: 940, overflow: 'hidden', textOverflow: 'ellipsis', height: FOOTER_STRIP3.height, opacity: foot, fontFamily: FONT3.label, fontWeight: 500, fontSize: TYPE3.footer, lineHeight: 1.15, color: LABEL_COLOR, whiteSpace: 'nowrap'}}>{source}</div>
+        <div style={{position: 'absolute', left: FOOTER_STRIP3.left, top: FOOTER_STRIP3.top, maxWidth: sourceMaxWidth, overflow: 'hidden', textOverflow: 'ellipsis', height: FOOTER_STRIP3.height, opacity: foot, fontFamily: FONT3.label, fontWeight: 500, fontSize: TYPE3.footer, lineHeight: 1.15, color: LABEL_COLOR, whiteSpace: 'nowrap'}}>{source}</div>
       )}
     </div>
   );

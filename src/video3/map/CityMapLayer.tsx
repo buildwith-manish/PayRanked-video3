@@ -12,7 +12,7 @@ import React from 'react';
 import {CITY_FRAME} from '../components/CityFrame';
 import type {Metro} from '../data';
 import {secondLookText} from '../components/SecondLookPin';
-import {HERO_ZONE3, TYPE3} from '../system3';
+import {FOOTER_STRIP3, HERO_ZONE3, TYPE3} from '../system3';
 import {DOCK_FROM, StreetMap, StreetMapCredit, type StreetCityId} from './StreetMap';
 
 /** Zoom length in design frames (the test composition's ZOOM_DUR = the component default). */
@@ -55,3 +55,16 @@ export const CityMapCredit: React.FC<{zoomAt: number; rightInset?: number}> = ({
  * plus a 40 px gap: pass it as `rightInset` in scenes that show the pin in the footer row (Washington, New York).
  */
 export const secondLookInset = (name: string): number => Math.round(secondLookText(name).length * TYPE3.footer * 0.54 + 14 + 10 + 40 + 4 + 36);
+
+/** Width of "Map data © OpenStreetMap contributors" at 28 px, weight 400, Satoshi, measured from the font file (505 px) + 1 px. */
+export const OSM_CREDIT_W = 506;
+/** Smallest clear gap between the end of the sources line and the start of the OSM credit. */
+export const FOOTER_SLOT_GAP = 32;
+/**
+ * Footer row, left to right: sources text | OSM credit | SecondLookPin. The credit is right-aligned and shifted left by
+ * `rightInset` (secondLookInset), so it spans [FOOTER_STRIP3.right - rightInset - OSM_CREDIT_W, FOOTER_STRIP3.right - rightInset].
+ * This is the widest the sources line may be (CityFrame `sourceMaxWidth`) so it ends FOOTER_SLOT_GAP before the credit starts.
+ * Without a pin (rightInset 0) the row is unchanged: returns the CityFrame default, 940.
+ */
+export const footerSourceMaxWidth = (rightInset: number): number =>
+  rightInset > 0 ? FOOTER_STRIP3.right - rightInset - OSM_CREDIT_W - FOOTER_SLOT_GAP - FOOTER_STRIP3.left : 940;

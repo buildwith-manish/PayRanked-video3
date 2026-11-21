@@ -18,7 +18,7 @@ import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {GapBar} from '../../components/GapBar';
 import {RankBadge} from '../../components/RankBadge';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer, secondLookInset} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, footerSourceMaxWidth, secondLookInset} from '../../map/CityMapLayer';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {DotGrid100} from '../../components/DotGrid100';
 import {SecondLookPin} from '../../components/SecondLookPin';
@@ -97,7 +97,8 @@ const Scene: React.FC = () => {
         metro={city}
         at={b.number}
         statAt={{rent: b.york, needed: b.short - MOTION.enterFrames, actual: b.york + MOTION.stagger * 2, gap: b.short}}
-        source="Sources: Census ACS 2025 (rent, share of renters), BLS OEWS May 2025 (wages)"
+        source="Sources: Census ACS 2025, BLS OEWS May 2025"
+        sourceMaxWidth={footerSourceMaxWidth(secondLookInset(byName['Washington'].name))}
         hero={
           <div style={{position: 'absolute', inset: 0}}>
             {/* rank slam alone until the city name is spoken */}
@@ -108,8 +109,8 @@ const Scene: React.FC = () => {
             <Presence at={b.york} outAt={gapBarOutAt} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
               <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={b.york} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
             </Presence>
-            {/* two calendars, stacked, full width; they leave when the dot grid arrives */}
-            <Presence at={b.freedom} outAt={b.percent - MOTION.exitFrames} dy={0} style={{position: 'absolute', left: 0, top: 0, width: CAL_W, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6}}>
+            {/* two calendars, stacked, full width; they are fully gone (exit ends) when the dot grid starts to enter, b.percent - enterFrames, so the two never show together */}
+            <Presence at={b.freedom} outAt={b.percent - MOTION.enterFrames - MOTION.exitFrames} dy={0} style={{position: 'absolute', left: 0, top: 0, width: CAL_W, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6}}>
               <Tag name={city.name} rent={`${usd(city.rentMonthly)} a month`} at={b.freedom} color={ROLE3.gap} />
               <FreedomCalendar variant="compact" width={CAL_W} freedomDay={city.freedomDay} at={b.freedom} dur={D} endAt={b.rent} flagAt={nyFlagAt} />
               <div style={{height: 18}} />
