@@ -31,7 +31,8 @@ import {WeekStrip} from '../../components/WeekStrip';
 import {byName, DAYS_IN_YEAR, RENT_SHARE_RULE, round0, round1} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, MOTION, ROLE3, gapGlow3, RULE_LABEL, SAFE, TYPE, usd, xFor} from '../../system3';
+import {BAR3, FONT, MOTION, NUM3, ROLE3, gapGlow3, RULE_LABEL, SAFE, TYPE, TYPE3, usd, xFor} from '../../system3';
+import {CountMoney} from '../../../video2/parts';
 import {Presence, ramp} from '../p4/presence';
 import {DEEP_RED} from '../p7/Phoenix';
 import {FinaleLight, SlowPush} from './finale';
@@ -105,6 +106,65 @@ const CoverageDial: React.FC = () => {
       </div>
     </div>
   );
+};
+
+/**
+ * Beat 5b (`monthly` to `freedom`, about 7 s): the monthly gap made visible instead of one static sentence.
+ * Two bars on ONE scale (rent per month): "30% of pay" (what the wage can pay) and "rent"; the rent bar is the same length as the 30% bar
+ * in white, then the extra is filled red while the figure above counts up to monthlyGap. The week strip behind steps back (dims) so the
+ * eye moves to the new block; after the count the red extension breathes slowly (a quiet glow) until the next beat. All figures from data.ts.
+ * Timings are offsets from the spoken `monthly`, not new cue words.
+ */
+const MG_W = 1300;
+const MG_ROW_GAP = 22;
+const MonthlyGap: React.FC = () => {
+  const f = useDesignFrame();
+  const m = b.monthly;
+  const inP = ramp(f, m);
+  const grow = countTo(f, m, MOTION.countFrames);
+  const gapAt = m + MOTION.countFrames - 6;
+  const gapK = countTo(f, gapAt, MOTION.countFrames);
+  const settled = gapAt + MOTION.countFrames;
+  const breathe = f > settled ? 0.5 + 0.5 * Math.sin(((f - settled) / 90) * 2 * Math.PI) : 0;
+  const rent = city.rentMonthly;
+  const fair = (city.wageYearly * RENT_SHARE_RULE) / 12; // what 30% of the monthly wage pays for
+  const fairPx = (fair / rent) * MG_W;
+  const barH = BAR3.minThickness;
+  const head = (label: string, value: number, color: string): React.ReactNode => (
+    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', height: TYPE3.label + 6, marginBottom: 8, fontWeight: 700, fontSize: TYPE3.label, lineHeight: 1.1, color, ...NUM3}}>
+      <span style={{fontFamily: FONT.text}}>{label}</span>
+      <span style={{fontFamily: FONT.num, opacity: grow}}>{usd(round0(value * grow))}</span>
+    </div>
+  );
+  return (
+    <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, opacity: inP, transform: `translateY(${(1 - inP) * 12}px)`}}>
+      <CountMoney from={0} to={city.monthlyGap} at={gapAt} dur={MOTION.countFrames} color={DEEP_RED} size={TYPE.figure} prefix="+" />
+      <div style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.name, lineHeight: 1.1, color: '#E8EEF7', textAlign: 'center'}}>
+        a month more than {round0(RENT_SHARE_RULE * 100)}% of that wage pays for
+      </div>
+      <div style={{width: MG_W, marginTop: 14}}>
+        <div style={{marginBottom: MG_ROW_GAP}}>
+          {head(`${round0(RENT_SHARE_RULE * 100)}% of pay`, fair, ROLE3.need)}
+          <div style={{width: MG_W, height: barH, borderRadius: barH / 2, background: 'rgba(255,255,255,0.05)', position: 'relative', overflow: 'hidden'}}>
+            <div style={{position: 'absolute', left: 0, top: 0, height: barH, width: fairPx * grow, background: ROLE3.need}} />
+          </div>
+        </div>
+        <div>
+          {head('rent', rent, '#E8EEF7')}
+          <div style={{width: MG_W, height: barH, borderRadius: barH / 2, background: 'rgba(255,255,255,0.05)', position: 'relative', overflow: 'hidden', boxShadow: breathe > 0 ? `0 0 ${14 + 26 * breathe}px ${DEEP_RED}${Math.round(60 + 90 * breathe).toString(16).padStart(2, '0')}` : 'none'}}>
+            <div style={{position: 'absolute', left: 0, top: 0, height: barH, width: fairPx * grow, background: '#E8EEF7'}} />
+            <div style={{position: 'absolute', left: fairPx, top: 0, height: barH, width: (MG_W - fairPx) * gapK, background: DEEP_RED}} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** The week strip steps back when the monthly block takes over (`monthly`). */
+const WeekDim: React.FC<{children: React.ReactNode}> = ({children}) => {
+  const f = useDesignFrame();
+  return <div style={{opacity: 1 - 0.6 * ramp(f, b.monthly, MOTION.enterFrames)}}>{children}</div>;
 };
 
 /** Full-frame overlay used by beats 3 and 5 (above CityFrame, below the rail): scrim + the piece. */
@@ -200,13 +260,11 @@ const Scene: React.FC = () => (
       <CoverageDial />
     </Overlay>
     <Overlay at={b.monday} outAt={b.freedom}>
-      <div style={{...centered, gap: 40}}>
-        <WeekStrip hours={city.hoursOfFortyHourWeek} at={b.monday} dur={b.week - b.monday} highlight={[0, 1, 2]} color={DEEP_RED} width={SAFE.right - SAFE.left} />
-        <Presence at={b.monthly} dy={10}>
-          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: '#E8EEF7', textAlign: 'center'}}>
-            {usd(round0(city.monthlyGap))} a month more than {round0(RENT_SHARE_RULE * 100)}% of that wage pays for
-          </div>
-        </Presence>
+      <div style={{...centered, gap: 28}}>
+        <WeekDim>
+          <WeekStrip hours={city.hoursOfFortyHourWeek} at={b.monday} dur={b.week - b.monday} highlight={[0, 1, 2]} color={DEEP_RED} width={SAFE.right - SAFE.left} />
+        </WeekDim>
+        <MonthlyGap />
       </div>
     </Overlay>
     <CityMapCredit zoomAt={b.miami} />

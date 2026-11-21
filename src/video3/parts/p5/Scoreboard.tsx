@@ -27,7 +27,7 @@ import {NeedLine} from '../../components/NeedLine';
 import {countdown, round0} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, FOOTER, MOTION, ROLE3, gapGlow3, RULE_LABEL, SAFE, TYPE, usd, xFor} from '../../system3';
+import {FONT, FOOTER, MOTION, ROLE3, gapGlow3, RULE_LABEL, SAFE, TYPE, TYPE3, usd, xFor} from '../../system3';
 import {Presence, ramp} from '../p4/presence';
 
 const ID = 'v3_18';
@@ -204,7 +204,7 @@ const Scene: React.FC = () => {
         </Presence>
 
         {/* column heads */}
-        <div style={{position: 'absolute', left: tableLeft, top: TABLE_HEAD_TOP, width: TOTAL_W, height: 40, fontFamily: FONT.text, fontSize: 28, fontWeight: 600, color: ROLE3.ghost}}>
+        <div style={{position: 'absolute', left: tableLeft, top: TABLE_HEAD_TOP, width: TOTAL_W, height: 44, fontFamily: FONT.text, fontSize: TYPE3.labelMin, lineHeight: 1.1, fontWeight: 600, color: ROLE3.ghost}}>
           <Presence at={b.chicago} dy={0} style={{position: 'absolute', left: COL.city + 22}}>city</Presence>
           <Presence at={b.chicago} dy={0} style={{position: 'absolute', left: COL.value, width: COL.valueW, textAlign: 'right'}}>short per year</Presence>
           <Presence at={b.monthly} dy={0} style={{position: 'absolute', left: COL.month, width: COL.monthW, textAlign: 'right', paddingRight: 24}}>per month</Presence>
