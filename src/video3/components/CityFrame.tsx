@@ -99,12 +99,17 @@ const FOOT_LH = TYPE3.footer * 1.15;                       // footer line box (p
 const FOOT_BOTTOM = FOOTER_STRIP3.top + FOOT_LH;           // where the footer text's last line ends (old single-line position: 998 + 32.2)
 const FOOT_CLEAR = 8;                                      // gap between the stat strip's bottom edge and the footer's first line
 const CHIP_RIGHT = RAIL3.left - 24;
+const CARD_GAP = 16;                                       // between the four stat cards
 
-const Stat: React.FC<{label: string; value: number; at: number; dur: number; color: string; prefix?: string; width: number; first?: boolean}> = ({label, value, at, dur, color, prefix = '', width, first}) => {
+/** One stat = one glass card of its own (no shared strip behind it, so nothing empty shows before its word). The card is invisible until
+ *  `at`, then slides up 20 px and fades in while its figure counts. `hit` (the gap card) lands with a small overshoot instead of a glide. */
+const Stat: React.FC<{label: string; value: number; at: number; dur: number; color: string; prefix?: string; width: number; left: number; hit?: boolean}> = ({label, value, at, dur, color, prefix = '', width, left, hit = false}) => {
   const f = useDesignFrame();
-  const p = tween(f, at, MOTION.enterFrames, glide);
+  const p = tween(f, at, MOTION.enterFrames, hit ? EASE3.hit : glide);
+  const op = tween(f, at, 8, glide);
+  if (f < at - 1) return null;
   return (
-    <div style={{width, height: CITY_FRAME.statsH, boxSizing: 'border-box', padding: '4px 28px 2px', borderLeft: first ? undefined : '1px solid rgba(255,255,255,0.14)', opacity: p, transform: `translateY(${(1 - p) * 14}px)`, fontFamily: FONT3.label}}>
+    <div style={{position: 'absolute', left, top: 0, width, height: CITY_FRAME.statsH, boxSizing: 'border-box', padding: '4px 24px 2px', opacity: op, transform: `translateY(${(1 - p) * 20}px) scale(${hit ? 0.94 + 0.06 * p : 1})`, fontFamily: FONT3.label, ...cardStyle3(hit ? color : undefined)}}>
       <div style={{height: 34, fontWeight: 700, fontSize: TYPE3.labelMin, lineHeight: 0.95, color: LABEL_COLOR, whiteSpace: 'nowrap'}}>{label}</div>
       <div style={{height: TYPE3.support, marginTop: 0, lineHeight: 0.98, whiteSpace: 'nowrap', ...NUM3}}>
         <CountMoney from={0} to={value} at={at} dur={dur} color={color} size={TYPE3.support} prefix={prefix} />
@@ -157,13 +162,12 @@ export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MO
   };
   const clear = metro.wageYearly >= metro.neededPay;
   const w = {rent: 'rent / yr', needed: 'needed', actual: 'earned', gap: clear ? 'surplus' : 'short', ...words};
-  const cw = CITY_FRAME.width / 4;
+  const cw = (CITY_FRAME.width - 3 * CARD_GAP) / 4;
   // extra footer lines push the stat strip up so the wrapped source never overlaps it (0 for the default single line)
   const footTop = FOOT_BOTTOM - sourceLines * FOOT_LH;
   const statsLift = sourceLines > 1 ? Math.max(0, Math.ceil(CITY_FRAME.statsTop + CITY_FRAME.statsH - (footTop - FOOT_CLEAR))) : 0;
   const statsTop = CITY_FRAME.statsTop - statsLift;
   const boardP = scoreboardAt === undefined ? 0 : tween(f, scoreboardAt, MOTION.enterFrames, glide);
-  const stripP = tween(f, Math.min(when.rent, when.needed, when.actual, when.gap), MOTION.enterFrames, glide);
 
   // chip slot: right-aligned to the rail strip's left edge, starting after the (estimated) end of the city name
   const nameEnd = SAFE.left + BADGE + 28 + metro.name.length * NAME * 0.58;
@@ -202,14 +206,14 @@ export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MO
         </div>
       )}
 
-      {/* four stats in one glass strip, in the footer zone */}
+      {/* four stats, each its own card in a fixed slot (slots are reserved from frame 0; a card is drawn only from its word) */}
       {scoreboardAt === undefined && (
-      <div style={{position: 'absolute', left: SAFE.left, top: statsTop, width: CITY_FRAME.width, height: CITY_FRAME.statsH, display: 'flex', opacity: stripP, ...cardStyle3()}}>
-        <Stat label={w.rent} value={metro.rentYearly} at={when.rent} dur={dur} color={C.text} width={cw} first />
-        <Stat label={w.needed} value={metro.neededPay} at={when.needed} dur={dur} color={ROLE3.need} width={cw} />
-        <Stat label={w.actual} value={metro.wageYearly} at={when.actual} dur={dur} color={clear ? ROLE3.clear : ROLE3.earn} width={cw} />
-        <Stat label={w.gap} value={Math.abs(metro.neededPay - metro.wageYearly)} at={when.gap} dur={dur} color={clear ? ROLE3.clear : ROLE3.gap} prefix={clear ? '+' : '−'} width={cw} />
-      </div>
+        <div style={{position: 'absolute', left: SAFE.left, top: statsTop, width: CITY_FRAME.width, height: CITY_FRAME.statsH}}>
+          <Stat label={w.rent} value={metro.rentYearly} at={when.rent} dur={dur} color={C.text} width={cw} left={0} />
+          <Stat label={w.needed} value={metro.neededPay} at={when.needed} dur={dur} color={ROLE3.need} width={cw} left={cw + CARD_GAP} />
+          <Stat label={w.actual} value={metro.wageYearly} at={when.actual} dur={dur} color={clear ? ROLE3.clear : ROLE3.earn} width={cw} left={2 * (cw + CARD_GAP)} />
+          <Stat label={w.gap} value={Math.abs(metro.neededPay - metro.wageYearly)} at={when.gap} dur={dur} color={clear ? ROLE3.clear : ROLE3.gap} prefix={clear ? '+' : '\u2212'} width={cw} left={3 * (cw + CARD_GAP)} hit />
+        </div>
       )}
 
       {/* source footer: 28 px, bounded so it never touches the right-side map credit or SecondLookPin. No ellipsis, no clipping: a long
