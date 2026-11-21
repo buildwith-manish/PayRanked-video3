@@ -18,7 +18,10 @@ export type ViewNumber = 1 | 2 | 3 | 4;
 export const accentOf = (view: ViewNumber): string => VIEW_ACCENT[view - 1];
 
 export const STRIP_H = 132;
-export const GHOST_W = 300;
+/** Ghost column width. 360 (the max) = 28 px padding + 5 px rail + 327 px of text: lit "Washington" (800 weight, 160 px) + 24 px gap + "+$27,700" (800 weight, widest tabular digits, 143 px) = 327 px, the tightest pair. */
+export const GHOST_W = 360;
+/** Minimum clear space between a ghost row's name and its value. */
+export const GHOST_NAME_VALUE_GAP = 24;
 export const GHOST_ROW_H = 54;
 export const GHOST_FONT = 28;
 
@@ -53,7 +56,9 @@ export const HeroBox: React.FC<{children: React.ReactNode}> = ({children}) => {
 
 /** One beat of the hero: fills the hero box, centres its children, fades in at `at` and out at `outAt`. */
 export const Phase: React.FC<{at: number; outAt?: number; dy?: number; gap?: number; children: React.ReactNode}> = ({at, outAt, dy = 20, gap = 28, children}) => (
-  <Presence at={at} outAt={outAt} dy={dy} style={{position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap}}>
+  // `outAt` is the NEXT phase's entry frame (the spoken word); the fade-out is pulled forward by exitFrames so it has finished
+  // (opacity 0) on that frame. The next phase's own `at` does not move. A last phase passes no outAt and stays.
+  <Presence at={at} outAt={outAt === undefined ? undefined : Math.max(outAt - MOTION.exitFrames, at)} dy={dy} style={{position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap}}>
     {children}
   </Presence>
 );
@@ -140,8 +145,8 @@ export const GhostList: React.FC<{rows: GhostRow[]; header: string; headerAt: nu
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            <span style={{whiteSpace: 'nowrap'}}>{r.name}</span>
-            <span style={{whiteSpace: 'nowrap'}}>{r.value}</span>
+            <span style={{flex: 1, whiteSpace: 'nowrap'}}>{r.name}</span>
+            <span style={{marginLeft: GHOST_NAME_VALUE_GAP, whiteSpace: 'nowrap', textAlign: 'right', fontVariantNumeric: 'tabular-nums'}}>{r.value}</span>
           </div>
         );
       })}
