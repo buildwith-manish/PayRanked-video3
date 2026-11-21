@@ -18,7 +18,8 @@ import {HERO_BEATS_P9} from '../sfx3';
 import {Grade} from '../../components/Grade';
 import {toReal, useDesignFrame} from '../../clock';
 import {C} from '../../theme';
-import {EASE3, PUSH3} from '../system3';
+import {EASE3, MOTION_BLUR, PUSH3} from '../system3';
+import {BlurWhile} from '../components/Blur3';
 import {localStart, partFrames, partDesignFrames} from '../layout3';
 import {Recap} from './p9/Recap';
 import {SplitRent} from './p9/SplitRent';
@@ -37,10 +38,24 @@ const KICK_SETTLE = PUSH3.kickDecayFrames * 3; // the kick is gone after about 1
 export const FADE_FRAMES = 18;
 const TOTAL_DESIGN = partDesignFrames(9) + END_TAIL_FRAMES;
 
+const kickAt = (f: number) => PART9_BOUNDARIES.reduce((s, at) => (f >= at ? s + KICK * (1 - EASE3.camera(Math.min(1, (f - at) / KICK_SETTLE))) : s), 0); // iOS camera ease back to 1
+
+/** The push itself. Computes its own scale from its own frame, so inside BlurWhile the kick is motion-blurred. */
+const KickScale: React.FC<{children: React.ReactNode}> = ({children}) => {
+  const f = useDesignFrame();
+  return <div style={{position: 'absolute', inset: 0, transform: `scale(${1 + kickAt(f)})`, transformOrigin: '50% 50%'}}>{children}</div>;
+};
+
+/** Motion blur only while a kick is in its first KICK_BLUR_FRAMES design frames (the fast part); the rest of the time the part is rendered once, as before. */
+const KICK_BLUR_FRAMES = 6;
 const BoundaryKick: React.FC<{children: React.ReactNode}> = ({children}) => {
   const f = useDesignFrame();
-  const k = PART9_BOUNDARIES.reduce((s, at) => (f >= at ? s + KICK * (1 - EASE3.camera(Math.min(1, (f - at) / KICK_SETTLE))) : s), 0); // iOS camera ease back to 1
-  return <div style={{position: 'absolute', inset: 0, transform: `scale(${1 + k})`, transformOrigin: '50% 50%'}}>{children}</div>;
+  const fast = MOTION_BLUR.enabled && PART9_BOUNDARIES.some((at) => f >= at && f <= at + KICK_BLUR_FRAMES);
+  return (
+    <BlurWhile active={fast}>
+      <KickScale>{children}</KickScale>
+    </BlurWhile>
+  );
 };
 
 const FinalFade: React.FC = () => {

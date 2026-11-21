@@ -171,6 +171,14 @@ export const PUSH3 = {
   holdPush: 0.05,       // slow push-in over a held shot (video 2's map hold)
 } as const;
 
+/**
+ * Optional motion blur (@remotion/motion-blur CameraMotionBlur), used ONLY on fast moves: number slams (RankBadge, MiamiSlam, the Part 9 zero)
+ * and the Part 9 boundary kicks, each only inside its own short window (components/Blur3.tsx). Never wraps a whole part.
+ * One switch: set `enabled: false` and every wrapper renders its children untouched. `samples` is the copies rendered per frame (keep 4 or fewer:
+ * each sample renders the wrapped subtree once more); `shutterAngle` is the fraction of a render frame the blur spans (360 = one full frame).
+ */
+export const MOTION_BLUR = {enabled: true, samples: 4, shutterAngle: 240} as const;
+
 /* ---- depth ---- */
 /** Background layers, back to front: gradient, soft vignette, grain that parallaxes against the camera. */
 export const BACKDROP3 = {

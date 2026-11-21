@@ -25,6 +25,7 @@ import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../.
 import {Shot3} from '../../scene3';
 import {EASE3, FONT3, MOTION, NUM3, ROLE3, RULE_LABEL, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3, usd} from '../../system3';
 import {GlassCard, TEXT_SHADOW, ramp} from './ios9';
+import {Blur3} from '../../components/Blur3';
 
 const ID = 'v3_30';
 const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
@@ -113,13 +114,26 @@ const Extreme: React.FC<{f: number; top: number; label: string; city: Metro; nam
   );
 };
 
+const ZERO_TEXT = String(facts.citiesThatAffordOnOnePaycheck);
+const ZERO_W = Math.round(TYPE3.heroMax * 0.7 * ZERO_TEXT.length);
+
+/** The slamming zero. Computes its own scale from its own frame so the slam can be motion-blurred (Blur3). */
+const ZeroNumeral: React.FC = () => {
+  const f = useDesignFrame();
+  const settle = ramp(f, b.none, MOTION.slamFrames, EASE3.settle);
+  const pulse = (at: number) => 1 + 0.08 * Math.max(0, 1 - Math.abs(f - at - 4) / 8);
+  const scale = (1.25 - 0.25 * settle) * pulse(b.not) * pulse(b.one);
+  return (
+    <div style={{position: 'absolute', left: 0, top: 0, width: ZERO_W, textAlign: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE3.heroMax, letterSpacing: TRACK3.hero, lineHeight: 1, color: ROLE3.gap, ...NUM3, transform: `scale(${scale})`, textShadow: TEXT_SHADOW}}>
+      {ZERO_TEXT}
+    </div>
+  );
+};
+
 const Inner: React.FC = () => {
   const f = useDesignFrame();
   const zeroP = ramp(f, b.none, MOTION.slamFrames);
-  const zeroSettle = ramp(f, b.none, MOTION.slamFrames, EASE3.settle);
   const zeroOut = 1 - ramp(f, b.closest - MOTION.exitFrames, MOTION.exitFrames, EASE3.exit); // the zero leaves just before the extremes are named
-  const pulse = (at: number) => 1 + 0.08 * Math.max(0, 1 - Math.abs(f - at - 4) / 8);
-  const zeroScale = (1.25 - 0.25 * zeroSettle) * pulse(b.not) * pulse(b.one);
   const near = byNameOf(facts.smallestGapCity);
   const far = byNameOf(facts.biggestGapCity);
   const headP = ramp(f, 4, MOTION.enterFrames);
@@ -134,7 +148,11 @@ const Inner: React.FC = () => {
         {countdown.map((m, i) => <FailDot key={m.name} m={m} i={i} f={f} />)}
       </div>
       <div style={{position: 'absolute', left: 0, right: 0, top: 380, height: 520, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: zeroP * zeroOut}}>
-        <div style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE3.heroMax, letterSpacing: TRACK3.hero, lineHeight: 1, color: ROLE3.gap, ...NUM3, transform: `scale(${zeroScale})`, textShadow: TEXT_SHADOW}}>{facts.citiesThatAffordOnOnePaycheck}</div>
+        <div style={{position: 'relative', width: ZERO_W, height: TYPE3.heroMax}}>
+          <Blur3 at={b.none} dur={MOTION.slamFrames}>
+            <ZeroNumeral />
+          </Blur3>
+        </div>
         <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, fontSize: TYPE.name, color: C.muted, textAlign: 'center', marginTop: 10}}>
           of {facts.cityCount} cities clear the {RULE_LABEL}
         </div>

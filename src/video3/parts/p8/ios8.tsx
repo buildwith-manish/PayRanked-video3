@@ -7,6 +7,7 @@ import React from 'react';
 import {useDesignFrame} from '../../../clock';
 import {EASE3, FONT3, MOTION, NUM3, OVERSHOOT, RADIUS3, ROLE3, TYPE3, WEIGHT3, glassStyle3, heroSize3, spring3} from '../../system3';
 import type {Radius3, ShadowLevel3} from '../../system3';
+import {Blur3} from '../../components/Blur3';
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -68,6 +69,27 @@ export const PILL: React.CSSProperties = {borderRadius: RADIUS3.pill, ...({corne
 const SHAKE_FRAMES = 12;
 const SHAKE_PX = 16;
 
+/** The slamming numeral of MiamiSlam. Computes its own motion from its own frame so the slam can be motion-blurred (Blur3). */
+const SlamNumeral: React.FC<{text: string; at: number; px: number; color: string}> = ({text, at, px, color}) => {
+  const f = useDesignFrame();
+  const since = f - at;
+  const scale = since < 0 ? 1.9 : spring3(since, 1.9, 1, {response: (0.6 * MOTION.slamFrames) / 30, damping: OVERSHOOT});
+  const o = ramp(f, at, 3);
+  const k = f - (at + MOTION.slamFrames * 0.5); // frames since the hit
+  const shaking = k > 0 && k < SHAKE_FRAMES;
+  const amp = shaking ? (px / 200) * SHAKE_PX * Math.exp(-k / 3.5) : 0;
+  const dx = shaking ? Math.sin(k * 2.6) * amp : 0;
+  const dyy = shaking ? Math.cos(k * 3.1) * amp * 0.45 : 0;
+  const settled = f > at + MOTION.slamFrames;
+  const breathe = settled ? Math.sin((f - at) / 30) * 0.008 : 0;
+  const blur = (1 - ramp(f, at, MOTION.slamFrames)) * 6;
+  return (
+    <div style={{position: 'absolute', left: 0, top: 0, ...NUM3, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: px, lineHeight: 1, color, opacity: o, WebkitTextStroke: '2px rgba(255,255,255,0.22)', transform: `translate(${dx}px, ${dyy}px) scale(${scale + breathe})`, transformOrigin: '50% 50%', filter: blur > 0.2 ? `blur(${blur}px)` : undefined, textShadow: '0 10px 30px rgba(2,6,14,0.65)'}}>
+      {text}
+    </div>
+  );
+};
+
 /**
  * "NUMBER 1" for the finale: the same frame, size, word, shake and exit as RankBadge, but the numeral's settle is spring3 with OVERSHOOT
  * (starts at 1.9 x, the slam scale RankBadge used) instead of the heavy slam curve, with no glow (design rules). `at` is the slam frame: the hero hit
@@ -81,17 +103,7 @@ export const MiamiSlam: React.FC<{number: number; at: number; dur?: number; word
   const out = dur === undefined ? 0 : ramp(f, at + dur, MOTION.exitFrames, EASE3.exit);
   const wordH = word ? TYPE3.label + 18 : 0;
   const w = Math.max(px * 0.62 * text.length, TYPE3.label * word.length * 0.7);
-  const since = f - at;
-  const scale = since < 0 ? 1.9 : spring3(since, 1.9, 1, {response: (0.6 * MOTION.slamFrames) / 30, damping: OVERSHOOT});
-  const o = ramp(f, at, 3);
   const k = f - (at + MOTION.slamFrames * 0.5); // frames since the hit
-  const shaking = k > 0 && k < SHAKE_FRAMES;
-  const amp = shaking ? (px / 200) * SHAKE_PX * Math.exp(-k / 3.5) : 0;
-  const dx = shaking ? Math.sin(k * 2.6) * amp : 0;
-  const dyy = shaking ? Math.cos(k * 3.1) * amp * 0.45 : 0;
-  const settled = f > at + MOTION.slamFrames;
-  const breathe = settled ? Math.sin((f - at) / 30) * 0.008 : 0;
-  const blur = (1 - ramp(f, at, MOTION.slamFrames)) * 6;
   const ringP = k >= 0 ? Math.min(1, k / 18) : 0;
   return (
     <div style={{position: 'relative', width: w, height: wordH + px, opacity: 1 - out, transform: `translateY(${out * -12}px)`}}>
@@ -102,9 +114,9 @@ export const MiamiSlam: React.FC<{number: number; at: number; dur?: number; word
         <div style={{position: 'absolute', left: 0, top: 0, opacity: wordP, transform: `translateY(${(1 - wordP) * -8}px)`, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE3.label, lineHeight: 1.1, letterSpacing: `${0.24 - 0.06 * wordP}em`, color: ROLE3.ghost, whiteSpace: 'nowrap'}}>{word}</div>
       )}
       <div style={{position: 'absolute', left: 0, top: wordH, width: w, height: px}}>
-        <div style={{position: 'absolute', left: 0, top: 0, ...NUM3, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: px, lineHeight: 1, color, opacity: o, WebkitTextStroke: '2px rgba(255,255,255,0.22)', transform: `translate(${dx}px, ${dyy}px) scale(${scale + breathe})`, transformOrigin: '50% 50%', filter: blur > 0.2 ? `blur(${blur}px)` : undefined, textShadow: '0 10px 30px rgba(2,6,14,0.65)'}}>
-          {text}
-        </div>
+        <Blur3 at={at} dur={MOTION.slamFrames}>
+          <SlamNumeral text={text} at={at} px={px} color={color} />
+        </Blur3>
       </div>
     </div>
   );
