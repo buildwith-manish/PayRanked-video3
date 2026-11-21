@@ -94,13 +94,14 @@ const CoverageDial: React.FC = () => {
         <svg width={DIAL} height={DIAL} viewBox={`0 0 ${DIAL} ${DIAL}`} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
           <path d={arc(DIAL_START, DIAL_START + DIAL_SWEEP)} fill="none" stroke={`${ROLE3.ghost}44`} strokeWidth={DIAL_STROKE} strokeLinecap="round" />
           {shown > 0.2 && <path d={arc(DIAL_START, DIAL_START + (DIAL_SWEEP * shown) / 100)} fill="none" stroke={ROLE3.earn} strokeWidth={DIAL_STROKE} strokeLinecap="round" style={{filter: `drop-shadow(0 0 22px ${ROLE3.earn}88)`}} />}
-          <circle cx={end.x} cy={end.y} r={DIAL_STROKE / 2 + 8} fill="none" stroke={ROLE3.need} strokeWidth={6} />
+          <circle cx={end.x} cy={end.y} r={DIAL_STROKE / 2 + 8} fill={`${ROLE3.need}26`} stroke={ROLE3.need} strokeWidth={6} />
         </svg>
         <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6}}>
           <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero, lineHeight: 1, color: ROLE3.earn, fontVariantNumeric: 'tabular-nums'}}>{round0(shown)}%</div>
           <div style={{fontFamily: FONT.text, fontSize: TYPE.label, fontWeight: 700, letterSpacing: 2, color: ROLE3.ghost, textTransform: 'uppercase'}}>of the salary needed</div>
         </div>
-        <div style={{position: 'absolute', left: 0, right: 0, bottom: 4, textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.label, color: ROLE3.need}}>needed: {usd(round0(city.neededPay))}</div>
+        {/* the label sits directly under the amber end marker (it used to be centred far below, away from it) */}
+        <div style={{position: 'absolute', left: end.x, top: end.y + DIAL_STROKE / 2 + 8 + 6 + 14, transform: 'translateX(-50%)', textAlign: 'center', whiteSpace: 'nowrap', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.label, lineHeight: 1.1, color: ROLE3.need}}>needed: {usd(round0(city.neededPay))}</div>
       </div>
     </div>
   );

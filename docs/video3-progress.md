@@ -493,3 +493,10 @@ Not verified: anything visual.
 - Fix: the track now starts after the longest city name (+32 px) and ends 32 px before the widest figure, so it sits between the two. `COL.track` and `COL.trackW` are computed from the name lengths and `usd(round0(MAX))` (about 0.52 em per name character and 0.66 em per figure character, estimates from the earlier render). The bars keep one shared scale (MAX), so the second five still dwarf the first; they are shorter than before (the track is about 305 px instead of about 550 px). The dashed "more than $18,000", "double the first five" and "first five's biggest" lines use the same `COL`, so they move with the bars. No cue word, beat, figure or export changed.
 - Check by eye: clip v3_18 once the first five are in (Philadelphia and Washington rows: bar clear of the name), then the second five (Los Angeles row, and the dashed line and its "MORE THAN $18,000" label against the "short per year" head). If the bars look too short, the knob is NAME_EM / FIGURE_EM in the file.
 - Not verified: anything visual.
+
+## Task DIAL-MARKER: the amber marker on the Miami coverage dial had no label next to it (done, tsc only, not rendered)
+- File: src/video3/parts/p8/MiamiOpen.tsx (CoverageDial, "57% of the salary needed"). The amber ring at the 100 % end of the track floated on its own while "needed: $86,040" was centred about 100 px below the dial's opening, so the two did not read as one thing.
+- Fix: the label now sits directly under the amber marker (centred on it, 14 px below its outer edge), and the ring has a faint amber fill so it reads as the target, not a hole. Dial size, arc, fill timing, cue words and figures are unchanged (figures still `coveragePct` and `neededPay` from data.ts).
+- This is my reading of the screenshot (no problem was named). If the problem was something else (arc end, text touching the arc), say which.
+- Check by eye: clip with `covers`/`coverPct` in MiamiOpen (Part 8), the dial once the count has finished: label under the marker, clear of the ring, "OF THE SALARY NEEDED" clear of the arc.
+- Not verified: anything visual.
