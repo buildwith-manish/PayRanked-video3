@@ -412,3 +412,10 @@ GapBar.tsx: new opt-in `flat` prop (default false, so every other GapBar is unch
 - Double logo: the top-right corner watermark Img (watermark/payranked-watermark.png) is removed from EndCard; the profile.png avatar + handle (top-left) stays as the single logo. The watermark file itself is untouched (the asset lives in public/watermark/, not public/).
 - The task text listed only fix 1; fixes 2 and 3 above are my choices (pill onto the thumbnail, drop the corner watermark): say if you want the other logo kept instead.
 - File: src/video3/parts/p9/EndCard.tsx. tsc --noEmit: no errors (one run). Not verified: anything visual.
+
+## Task P9B-FIX: SplitRent pill name/figure clearance (done, tsc only, not rendered)
+- 440 px pills do not fit: the two panels are 840 px each (1728 - 48 gap = the whole safe width), so two 440 px columns + gap + padding need 940 px per panel. Instead (parts/p9/SplitRent.tsx only): panel padding 28 -> 20 (title, count and pill grid stay aligned), pill gap 16 -> 12, so pills are 394 px (was 384); pill padding 18 -> 14; name and figure 30 -> TYPE3.floor (28 px, one step); figure spreads NUM3 (tabular + lining); a hard 24 px flex gap between name (left) and figure (right).
+- Measured from the font files (Satoshi 700 for names, Clash Display 800 with the widest digit for the figures): longest pair "Philadelphia" (160 px) + "+$21,550" (146 px) = 306 px in a 362 px inner width = 56 px clear; "Los Angeles" + "-$30,950" is 156 + 143 (tabular 146) = 302 to 304 px. At the old size (30 px, 384 px pill) the same metrics gave 17 px, while the earlier render showed 4 to 8 px, so the real text runs about 20 px wider than the metrics: expect about 36 px clear on screen.
+- No data, colour, cue or timing change. Pill height (64) and row pitch (78) unchanged.
+- Noticed, not changed: five rows end at 190 + 4 x 78 + 64 = 566 px inside a 560 px panel, so the last row's bottom edge is 6 px past the panel border: check it by eye.
+- tsc --noEmit: no errors (one run). Not verified: anything visual.

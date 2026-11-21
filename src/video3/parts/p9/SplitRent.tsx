@@ -21,7 +21,7 @@ import {C} from '../../../theme';
 import {countdown, facts, Metro} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {CARD, FONT, MOTION, ROLE3, RULE_LABEL, SAFE, TYPE, usd} from '../../system3';
+import {CARD, FONT, MOTION, NUM3, ROLE3, RULE_LABEL, SAFE, TYPE, TYPE3, usd} from '../../system3';
 
 const ID = 'v3_31';
 const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
@@ -64,8 +64,16 @@ const ramp = (f: number, at: number, dur: number) =>
 const PANEL_W = (SAFE.right - SAFE.left - 48) / 2;
 const PANEL_TOP = 190;
 const PANEL_H = 560;
-const PAD = 28;
-const PILL_GAP = 16;
+// P9B-FIX: two panels of (1728 - 48) / 2 = 840 px fill the safe width, so a 440 px pill (2 x 440 + gap + padding = 940 px per panel) cannot fit.
+// Instead: panel padding 28 -> 20 and pill gap 16 -> 12 give 394 px pills (was 384), pill padding 18 -> 14, name + figure drop one step to
+// TYPE3.floor (28 px, from TYPE.caption 30), and the row keeps a hard 24 px gap. Measured from the font files (Satoshi 700 name, Clash Display
+// 800 figure with the widest digit for tabular numerals): longest pair "Philadelphia" 160 + "+$21,550" 146 = 306 px in 394 - 4 - 28 = 362 px
+// inner width = 56 px clear (was 17 px at 30 px / 384 px; the render showed 4 to 8 px, so the real text runs about 20 px wider than the metrics:
+// still about 36 px clear).
+const PAD = 20;
+const PILL_GAP = 12;
+const PILL_FONT = TYPE3.floor;
+const PILL_NAME_FIG_GAP = 24;
 const PILL_W = (PANEL_W - 2 * PAD - PILL_GAP) / 2;
 const PILL_H = 64;
 const GRID_TOP = 190;
@@ -79,9 +87,9 @@ const Pill: React.FC<{m: Metro; i: number; f: number; at: number; value: number}
   return (
     <div style={{position: 'absolute', left: PAD + col2 * (PILL_W + PILL_GAP), top: GRID_TOP + row * (PILL_H + 14), width: PILL_W, height: PILL_H}}>
       <div style={{position: 'absolute', inset: 0, borderRadius: 16, border: `2px dashed rgba(141,162,187,0.35)`, opacity: 1 - p}} />
-      <div style={{position: 'absolute', inset: 0, borderRadius: 16, background: `${col}22`, border: `2px solid ${col}`, opacity: p, transform: `scale(${0.92 + 0.08 * p})`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 18px', boxSizing: 'border-box'}}>
-        <span style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.caption, color: C.text, whiteSpace: 'nowrap'}}>{m.name}</span>
-        <span style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.caption, color: col, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+      <div style={{position: 'absolute', inset: 0, borderRadius: 16, background: `${col}22`, border: `2px solid ${col}`, opacity: p, transform: `scale(${0.92 + 0.08 * p})`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: PILL_NAME_FIG_GAP, padding: '0 14px', boxSizing: 'border-box'}}>
+        <span style={{fontFamily: FONT.text, fontWeight: 700, fontSize: PILL_FONT, color: C.text, whiteSpace: 'nowrap'}}>{m.name}</span>
+        <span style={{fontFamily: FONT.num, fontWeight: 800, fontSize: PILL_FONT, color: col, ...NUM3, whiteSpace: 'nowrap'}}>
           {ok ? '+' : '\u2212'}{usd(Math.abs(value))}
         </span>
       </div>
