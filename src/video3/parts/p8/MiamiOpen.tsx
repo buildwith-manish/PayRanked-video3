@@ -192,6 +192,12 @@ const FadingCityFrame: React.FC<React.ComponentProps<typeof CityFrame>> = (props
   return <CityFrame {...props} style={{...props.style, opacity: o}} />;
 };
 
+/** The "30% line" label (NeedLine, above the line) spans NEED_LINE_TOP + TYPE3.labelMin + 18 px above the track. The big % figure sits at least
+ *  RULE_LABEL_GAP px above that box: extra margin under the figure on top of the column gap (26). Vertical clearance, so it holds for any width of "53.1%". */
+const NEED_LINE_TOP = 30; // NeedLine top={-30}
+const RULE_LABEL_GAP = 24;
+const RULE_LABEL_CLEAR = NEED_LINE_TOP + TYPE3.labelMin + 18 + RULE_LABEL_GAP - 26;
+
 /** Beat 4: a track of the whole paycheck; rent fills to rentShareOfPay, the 30% line marks the rule. */
 const RentShare: React.FC = () => {
   const f = useDesignFrame();
@@ -199,11 +205,11 @@ const RentShare: React.FC = () => {
   const shown = city.rentShareOfPay * p;
   return (
     <div style={{...centered, gap: 26}}>
-      <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero * 0.9, lineHeight: 1, color: DEEP_RED, fontVariantNumeric: 'tabular-nums'}}>{round1(shown)}%</div>
+      <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero * 0.9, lineHeight: 1, color: DEEP_RED, fontVariantNumeric: 'tabular-nums', marginBottom: RULE_LABEL_CLEAR}}>{round1(shown)}%</div>
       <div style={{position: 'relative', width: TRACK_W, height: TRACK_H}}>
         <div style={{position: 'absolute', inset: 0, borderRadius: 14, background: `${ROLE3.ghost}33`, border: `2px solid ${ROLE3.ghost}`}} />
         <div style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: `${shown}%`, borderRadius: 12, ...gapGlow3(DEEP_RED, 0.8)}} />
-        <NeedLine x={xFor(RENT_SHARE_RULE * 100, 100, TRACK_W)} top={-30} height={TRACK_H + 60} at={b.rent + MOTION.enterFrames} label={RULE_LABEL} />
+        <NeedLine x={xFor(RENT_SHARE_RULE * 100, 100, TRACK_W)} top={-NEED_LINE_TOP} height={TRACK_H + 2 * NEED_LINE_TOP} at={b.rent + MOTION.enterFrames} label={RULE_LABEL} />
       </div>
       <div style={{fontFamily: FONT.text, fontSize: TYPE.caption + 2, fontWeight: 700, letterSpacing: 2, color: ROLE3.ghost, textTransform: 'uppercase'}}>of a typical Miami paycheck goes to rent</div>
     </div>

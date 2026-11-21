@@ -565,3 +565,8 @@ Not verified: anything visual.
 ## Task 2: stat cards animate in (CityFrame.tsx; tsc only, not rendered)
 - Each stat card (rent, needed, earned, short) fades in (8 frames) and slides up 24 px (was 20) on a spring (EASE3.snap, 4 % overshoot; the short card keeps EASE3.hit and its small scale-up) over MOTION.enterFrames, and its figure counts up inside it (CountMoney, unchanged). Default stagger when a scene does not cue the cards: 7 frames, in the order rent, needed, earned, short (was 12 frames apart). Scenes that pass `statAt` (every city except Chicago, which uses the quiet scoreboard) keep their word cues unchanged. SecondLookPin and the footer layout are untouched.
 - Not verified: anything visual.
+
+## Task 3: "30% LINE" label vs the big percentage, Miami beat 4 (MiamiOpen.tsx; tsc only, not rendered)
+- Cause: the NeedLine label (36 px, above the dashed line: 30 + 36 + 18 = 84 px above the track) sat inside the box of the 198 px "53.1%" figure, which was only 26 px above the track.
+- Fix: the figure gets extra margin-bottom so its box ends 24 px above the label box (RULE_LABEL_CLEAR = 30 + 36 + 18 + 24 - 26 = 82 px). Vertical clearance, so it holds for any width of the figure. The centred column grows by 82 px (hero slot is 722 px high), so the figure moves up about 41 px and the track down about 41 px. Colours, timing, the label position and the NeedLine geometry are unchanged.
+- Not verified: anything visual.
