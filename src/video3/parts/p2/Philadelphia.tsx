@@ -6,12 +6,12 @@
  * Every figure is computed from data.ts (philadelphiaVsChicago, byName); every timing is cue(). Not rendered or checked by eye.
  */
 import React from 'react';
-import {Sequence, interpolate} from 'remotion';
+import {Sequence} from 'remotion';
 import {useDesignFrame} from '../../../clock';
 import {Cue, SfxName} from '../../../audio/cues';
 import {byName, philadelphiaVsChicago as vs} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
-import {CARD, FONT, MOTION, ROLE3, SAFE, TYPE, usd} from '../../system3';
+import {EASE3, FONT3, MOTION, NUM3, ROLE3, SAFE, TRACK3, TYPE, WEIGHT3, glassStyle3, usd} from '../../system3';
 import {Shot3} from '../../scene3';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {GapBar} from '../../components/GapBar';
@@ -19,6 +19,7 @@ import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {RankBadge} from '../../components/RankBadge';
 import {CountdownRail} from '../../components/CountdownRail';
 import {CityMapCredit, CityMapLayer, cityZoomAt} from '../../map/CityMapLayer';
+import {GlassPlate, ramp} from './ios2';
 
 const ID = 'v3_08';
 const city = byName['Philadelphia'];
@@ -51,15 +52,15 @@ const CHIPS = [
 /** One delta chip, large, centred in the lower half of the hero zone; every delta makes Philadelphia worse, so it is the gap colour. */
 const DeltaChip: React.FC<{at: number; exitAt: number; text: string; sub: string}> = ({at, exitAt, text, sub}) => {
   const f = useDesignFrame();
-  const p = interpolate(f, [at, at + MOTION.enterFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const out = interpolate(f, [exitAt, exitAt + MOTION.exitFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const p = ramp(f, at); // opacity in
+  const settle = ramp(f, at, MOTION.enterFrames, EASE3.settle); // spring: rise
+  const out = ramp(f, exitAt, MOTION.exitFrames, EASE3.exit);
   if (p <= 0.001 || out >= 0.999) return null;
-  const e = 1 - Math.pow(1 - p, 3);
   return (
-    <div style={{position: 'absolute', inset: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', opacity: p * (1 - out), transform: `translateY(${(1 - e) * 30 - out * 20}px)`}}>
-      <div style={{padding: '20px 56px', borderRadius: CARD.radius, background: CARD.fill, border: `3px solid ${ROLE3.gap}`, boxShadow: CARD.shadow, textAlign: 'center'}}>
-        <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.figure, color: ROLE3.gap, lineHeight: 1.1}}>{text}</div>
-        <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.name, color: ROLE3.ghost}}>{sub}</div>
+    <div style={{position: 'absolute', inset: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', opacity: p * (1 - out), transform: `translateY(${(1 - settle) * 30 - out * 20}px)`}}>
+      <div style={{padding: '20px 56px', ...glassStyle3({level: 2, radius: 'card', accent: ROLE3.gap}), textAlign: 'center'}}>
+        <div style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.hero, ...NUM3, fontSize: TYPE.figure, color: ROLE3.gap, lineHeight: 1.1}}>{text}</div>
+        <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, fontSize: TYPE.name, color: ROLE3.ghost}}>{sub}</div>
       </div>
     </div>
   );
@@ -90,6 +91,7 @@ export const Philadelphia: React.FC = () => {
               </div>
               {/* the hero bar: grows on city, reveals gap on short, reveals Chicago ghost on twin */}
               <div style={{position: 'absolute', left: (CITY_FRAME.width - BAR_W) / 2, top: BAR_TOP}}>
+                <GlassPlate at={BEAT.city} padY={40}>
                 <GapBar
                   width={BAR_W}
                   earned={city.wageYearly}
@@ -101,6 +103,7 @@ export const Philadelphia: React.FC = () => {
                   ghost={{earned: twin.wageYearly, needed: twin.neededPay, label: twin.name}}
                   ghostAt={BEAT.twin}
                 />
+                </GlassPlate>
               </div>
               {/* lower slot: the three chips one at a time, then the calendar */}
               <div style={{position: 'absolute', left: 0, top: LOWER_TOP, width: CITY_FRAME.width, height: LOWER_H}}>

@@ -7,12 +7,12 @@
  * Nothing here is rendered or checked by eye. Every figure comes from data.ts, every spoken-word time from cue().
  */
 import React from 'react';
-import {Sequence, interpolate} from 'remotion';
+import {Sequence} from 'remotion';
 import {useDesignFrame, toReal} from '../../../clock';
 import {Cue, SfxName} from '../../../audio/cues';
 import {byName, dayOfYearLabel} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
-import {CARD, FONT, MOTION, ROLE3, SAFE, TYPE, usd} from '../../system3';
+import {EASE3, FONT3, MOTION, ROLE3, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3, usd} from '../../system3';
 import {Shot3} from '../../scene3';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {EarnGapBar} from '../../components/EarnGapBar';
@@ -22,7 +22,7 @@ import {RentEquation} from '../../components/RentEquation';
 import {CountdownRail} from '../../components/CountdownRail';
 import {CityMapCredit, CityMapLayer, mapDimAt} from '../../map/CityMapLayer';
 import {C} from '../../../theme';
-import {glide, tween} from '../../../motion';
+import {GlassPlate, PILL, ramp} from './ios2';
 
 const A = 'v3_06';
 const B = 'v3_07';
@@ -68,18 +68,15 @@ export type RememberDateFlagProps = {
 
 export const RememberDateFlag: React.FC<RememberDateFlagProps> = ({at, label = city.freedomLabel, exitAt, style}) => {
   const f = useDesignFrame();
-  const p = interpolate(f, [at, at + MOTION.enterFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const out =
-    exitAt === undefined
-      ? 1
-      : interpolate(f, [exitAt, exitAt + MOTION.exitFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const e = 1 - Math.pow(1 - p, 3);
+  const p = ramp(f, at); // opacity
+  const settle = ramp(f, at, MOTION.enterFrames, EASE3.settle); // spring: drop + scale
+  const out = exitAt === undefined ? 0 : ramp(f, exitAt, MOTION.exitFrames, EASE3.exit);
   // centred in the hero zone (the top-right corner belongs to the rail)
   return (
-    <div style={{position: 'absolute', left: SAFE.left, width: CITY_FRAME.width, top: CITY_FRAME.heroTop + 200, display: 'flex', justifyContent: 'center', opacity: p * out, transform: `translateY(${(1 - e) * -24}px) scale(${1.2 - 0.2 * e})`, ...style}}>
-      <div style={{padding: '24px 64px', borderRadius: CARD.radius, background: CARD.fill, border: `3px solid ${ROLE3.gap}`, boxShadow: CARD.shadow, textAlign: 'center'}}>
-        <div style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.name, color: ROLE3.ghost, letterSpacing: 2, textTransform: 'uppercase'}}>Remember this date</div>
-        <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero, color: ROLE3.gap, lineHeight: 1.05}}>{label}</div>
+    <div style={{position: 'absolute', left: SAFE.left, width: CITY_FRAME.width, top: CITY_FRAME.heroTop + 200, display: 'flex', justifyContent: 'center', opacity: p * (1 - out), transform: `translateY(${(1 - settle) * -24}px) scale(${1.2 - 0.2 * settle})`, ...style}}>
+      <div style={{padding: '24px 64px', ...glassStyle3({level: 2, radius: 'card', accent: ROLE3.gap}), textAlign: 'center'}}>
+        <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE.name, color: ROLE3.ghost, letterSpacing: TRACK3.caps, textTransform: 'uppercase'}}>Remember this date</div>
+        <div style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.hero, fontSize: TYPE.hero, color: ROLE3.gap, lineHeight: 1.05}}>{label}</div>
       </div>
     </div>
   );
@@ -88,7 +85,7 @@ export const RememberDateFlag: React.FC<RememberDateFlagProps> = ({at, label = c
 /** Fades its children out from `at` (design frames in the enclosing Sequence's timeline). */
 const FadeOut: React.FC<{at: number; children: React.ReactNode}> = ({at, children}) => {
   const f = useDesignFrame();
-  const o = 1 - interpolate(f, [at, at + MOTION.exitFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const o = 1 - ramp(f, at, MOTION.exitFrames, EASE3.exit);
   return <div style={{position: 'absolute', inset: 0, opacity: o}}>{children}</div>;
 };
 
@@ -98,18 +95,21 @@ const FadeOut: React.FC<{at: number; children: React.ReactNode}> = ({at, childre
 
 const SmallestPill: React.FC<{at: number}> = ({at}) => {
   const f = useDesignFrame();
-  const p = interpolate(f, [at, at + MOTION.enterFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const p = ramp(f, at);
+  const settle = ramp(f, at, MOTION.enterFrames, EASE3.settle);
   return (
     <div
       style={{
         opacity: p,
-        transform: `translateY(${(1 - p) * 18}px)`,
+        transform: `translateY(${(1 - settle) * 18}px)`,
         padding: '10px 28px',
-        borderRadius: 999,
-        border: `2px solid ${ROLE3.clear}`,
+        ...glassStyle3({level: 1, radius: 'pill', accent: ROLE3.clear}),
+        ...PILL,
         color: ROLE3.clear,
-        fontFamily: FONT.text,
-        fontSize: TYPE.caption,
+        fontFamily: FONT3.label,
+        fontWeight: WEIGHT3.support,
+        letterSpacing: TRACK3.label,
+        fontSize: TYPE3.labelMin,
       }}
     >
       smallest gap of the ten
@@ -126,11 +126,12 @@ const MapTexture: React.FC<{zoomAt: number; children: React.ReactNode}> = ({zoom
 /** The action title: the point of the scene in one line, before the chart is read. Recedes when the gap lands. */
 const ActionTitle: React.FC<{at: number; dimAt: number}> = ({at, dimAt}) => {
   const f = useDesignFrame();
-  const p = tween(f, at, MOTION.enterFrames, glide);
-  const dim = tween(f, dimAt, MOTION.enterFrames, glide);
+  const p = ramp(f, at);
+  const rise = ramp(f, at, MOTION.enterFrames, EASE3.settle);
+  const dim = ramp(f, dimAt);
   return (
-    <div style={{width: '100%', textAlign: 'center', opacity: p * (1 - 0.55 * dim), transform: `translateY(${(1 - p) * 14}px)`, fontFamily: FONT.text, fontWeight: 600, fontSize: 44, lineHeight: 1.15, color: C.text, whiteSpace: 'nowrap'}}>
-      {city.name} needs <span style={{color: ROLE3.need, fontWeight: 700}}>{usd(city.neededPay)}</span> to afford rent. Workers earn <span style={{color: ROLE3.earn, fontWeight: 700}}>{usd(city.wageYearly)}</span>.
+    <div style={{width: '100%', textAlign: 'center', opacity: p * (1 - 0.55 * dim), transform: `translateY(${(1 - rise) * 14}px)`, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, fontSize: 44, lineHeight: 1.15, color: C.text, whiteSpace: 'nowrap'}}>
+      {city.name} needs <span style={{color: ROLE3.need, fontWeight: WEIGHT3.hero}}>{usd(city.neededPay)}</span> to afford rent. Workers earn <span style={{color: ROLE3.earn, fontWeight: WEIGHT3.hero}}>{usd(city.wageYearly)}</span>.
     </div>
   );
 };
@@ -184,7 +185,9 @@ export const Chicago: React.FC = () => {
                     <ActionTitle at={BEAT.earn} dimAt={BEAT.gap} />
                   </div>
                   <div style={{position: 'absolute', inset: 0, paddingTop: 110, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 36}}>
-                    <EarnGapBar earned={city.wageYearly} needed={city.neededPay} railAt={BEAT.worker} at={BEAT.earn} gapAt={BEAT.gap} />
+                    <GlassPlate at={BEAT.worker}>
+                      <EarnGapBar earned={city.wageYearly} needed={city.neededPay} railAt={BEAT.worker} at={BEAT.earn} gapAt={BEAT.gap} />
+                    </GlassPlate>
                     <SmallestPill at={BEAT.smallest} />
                   </div>
                 </div>

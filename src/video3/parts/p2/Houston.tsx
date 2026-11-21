@@ -6,12 +6,12 @@
  * for Houston's Video 2 buying-power rank. Every figure from data.ts, every timing from cue(). Not rendered or checked by eye.
  */
 import React from 'react';
-import {Sequence, interpolate} from 'remotion';
+import {Sequence} from 'remotion';
 import {useDesignFrame} from '../../../clock';
 import {Cue, SfxName} from '../../../audio/cues';
 import {byName} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
-import {CARD, FONT, MOTION, ROLE3, SAFE, TYPE, TYPE3, usd} from '../../system3';
+import {EASE3, FONT3, MOTION, NUM3, RADIUS3, ROLE3, SAFE, SHADOW3, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3, squircle3, usd} from '../../system3';
 import {Shot3} from '../../scene3';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
@@ -19,7 +19,7 @@ import {GapBar} from '../../components/GapBar';
 import {RankBadge} from '../../components/RankBadge';
 import {CountdownRail} from '../../components/CountdownRail';
 import {CityMapCredit, CityMapLayer, cityZoomAt} from '../../map/CityMapLayer';
-import {Presence} from '../p4/presence';
+import {GlassPlate, PILL, Presence, ramp} from './ios2';
 
 const ID = 'v3_09';
 const city = byName['Houston'];
@@ -40,47 +40,46 @@ const BEAT = {
 };
 const D = MOTION.countFrames;
 const E = MOTION.enterFrames;
-const clamp01 = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
 const CARD_W2 = 740;
 const ROPE_W = 1480;
 
-/** One side of the tug-of-war: a large card, kicker on top, the figure at TYPE.number. */
+/** One side of the tug-of-war: a large glass card (role colour as the inner ring), kicker on top, the figure at TYPE.number. Arrives on a spring settle. */
 const Side: React.FC<{at: number; kicker: string; figure: string; unit: string; color: string; from: 'left' | 'right'}> = ({at, kicker, figure, unit, color, from}) => {
   const f = useDesignFrame();
-  const p = interpolate(f, [at, at + E], [0, 1], clamp01);
-  const e = 1 - Math.pow(1 - p, 3);
+  const p = ramp(f, at, E);
+  const settle = ramp(f, at, E, EASE3.settle);
   return (
-    <div style={{width: CARD_W2, boxSizing: 'border-box', opacity: p, transform: `translateX(${(from === 'left' ? -1 : 1) * (1 - e) * 80}px)`, padding: '28px 36px 30px', borderRadius: CARD.radius, background: CARD.fill, border: `3px solid ${color}`, boxShadow: `${CARD.shadow}, 0 0 40px ${color}33`, textAlign: 'center'}}>
-      <div style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.name, color: ROLE3.ghost}}>{kicker}</div>
-      <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.number, color, lineHeight: 1.1}}>{figure}</div>
-      <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.label, color: ROLE3.ghost}}>{unit}</div>
+    <div style={{width: CARD_W2, boxSizing: 'border-box', opacity: p, transform: `translateX(${(from === 'left' ? -1 : 1) * (1 - settle) * 80}px)`, padding: '28px 36px 30px', ...glassStyle3({level: 2, radius: 'card', accent: color}), textAlign: 'center'}}>
+      <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, fontSize: TYPE.name, color: ROLE3.ghost}}>{kicker}</div>
+      <div style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.hero, ...NUM3, fontSize: TYPE.number, color, lineHeight: 1.1}}>{figure}</div>
+      <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.label, letterSpacing: TRACK3.label, fontSize: TYPE.label, color: ROLE3.ghost}}>{unit}</div>
     </div>
   );
 };
 
-/** The rope between the two sides. The knot starts centred and is dragged toward the wage side at `pullAt`. */
+/** The rope between the two sides. The knot starts centred and is dragged toward the wage side at `pullAt` on a spring settle. */
 const Rope: React.FC<{at: number; pullAt: number; width: number}> = ({at, pullAt, width}) => {
   const f = useDesignFrame();
-  const inP = interpolate(f, [at, at + E], [0, 1], clamp01);
-  const t = interpolate(f, [pullAt, pullAt + D], [0, 1], clamp01);
-  const e = 1 - Math.pow(1 - t, 3);
+  const inP = ramp(f, at, E);
+  const e = ramp(f, pullAt, D, EASE3.settle);
   const knot = width * (0.5 + 0.3 * e); // layout only: how far the knot is dragged (0.5 = centre, 1 = wage side)
   return (
     <div style={{position: 'relative', width, height: 56, opacity: inP}}>
-      <div style={{position: 'absolute', left: 0, top: 22, width: width * inP, height: 12, borderRadius: 6, background: 'rgba(255,255,255,0.28)'}} />
+      <div style={{position: 'absolute', left: 0, top: 22, width: width * inP, height: 12, ...squircle3(6), background: 'rgba(255,255,255,0.28)'}} />
       <div style={{position: 'absolute', left: width * 0.5 - 2, top: 0, width: 4, height: 56, background: ROLE3.ghost, opacity: 0.7}} />
-      <div style={{position: 'absolute', left: knot - 28, top: 0, width: 56, height: 56, borderRadius: 28, background: ROLE3.gap, boxShadow: `0 0 34px ${ROLE3.gap}99`}} />
+      <div style={{position: 'absolute', left: knot - 28, top: 0, width: 56, height: 56, ...PILL, background: ROLE3.gap, boxShadow: `inset 0 1px 0 rgba(255,255,255,0.40), ${SHADOW3[1]}`}} />
     </div>
   );
 };
 
-/** Small chip for the Video 2 rank, in the top-right corner of the hero box. */
+/** Small glass pill for the Video 2 rank, in the top-right corner of the hero box. */
 const RankChip: React.FC<{at: number; text: string}> = ({at, text}) => {
   const f = useDesignFrame();
-  const p = interpolate(f, [at, at + E], [0, 1], clamp01);
+  const p = ramp(f, at, E);
+  const settle = ramp(f, at, E, EASE3.settle);
   return (
-    <div style={{position: 'absolute', right: 0, top: 0, opacity: p, transform: `translateY(${(1 - p) * 16}px)`, padding: '6px 24px', borderRadius: 999, border: `2px solid ${ROLE3.clear}`, color: ROLE3.clear, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE3.labelMin, whiteSpace: 'nowrap'}}>
+    <div style={{position: 'absolute', right: 0, top: 0, opacity: p, transform: `translateY(${(1 - settle) * 16}px)`, padding: '6px 24px', ...glassStyle3({level: 1, radius: 'pill', accent: ROLE3.clear}), ...PILL, color: ROLE3.clear, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, fontSize: TYPE3.labelMin, whiteSpace: 'nowrap'}}>
       {text}
     </div>
   );
@@ -89,7 +88,7 @@ const RankChip: React.FC<{at: number; text: string}> = ({at, text}) => {
 /** Recedes the tug-of-war once the calendar takes over. */
 const Recede: React.FC<{at: number; children: React.ReactNode}> = ({at, children}) => {
   const f = useDesignFrame();
-  const r = interpolate(f, [at, at + MOTION.recedeFrames], [0, 1], clamp01);
+  const r = ramp(f, at, MOTION.recedeFrames);
   return <div style={{position: 'absolute', inset: 0, opacity: 1 - (1 - MOTION.recedeTo) * r}}>{children}</div>;
 };
 
@@ -111,7 +110,9 @@ export const Houston: React.FC = () => (
             </div>
             {/* shortfall bar during "Houston. Short by ..." before the tug-of-war arrives */}
             <Presence at={BEAT.city} outAt={BEAT.rent - MOTION.exitFrames} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-              <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={BEAT.city} needAt={BEAT.gap - MOTION.enterFrames} gapAt={BEAT.gap} />
+              <GlassPlate at={BEAT.city}>
+                <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={BEAT.city} needAt={BEAT.gap - MOTION.enterFrames} gapAt={BEAT.gap} />
+              </GlassPlate>
             </Presence>
             <RankChip at={BEAT.best} text={`#${city.videoTwoBuyingPowerRank} buying power, last video`} />
             {/* the tug-of-war: rent pulls left, wage pulls right; the knot goes to the wage side on "second" */}
