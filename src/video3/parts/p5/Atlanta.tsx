@@ -23,7 +23,7 @@ import {Aberration} from '../../../components/Grade';
 import {Cue, SfxName} from '../../../audio/cues';
 import {toReal, useDesignFrame} from '../../../clock';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer, FOOTER_SLOT_GAP, OSM_CREDIT_W} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, cityZoomAt, FOOTER_SLOT_GAP, OSM_CREDIT_W} from '../../map/CityMapLayer';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {GapBar} from '../../components/GapBar';
@@ -173,7 +173,7 @@ const ATLANTA_SOURCE_W = FOOTER_STRIP3.right - FOOTER_STRIP3.left - OSM_CREDIT_W
 
 const Scene: React.FC = () => (
   <Shot3 frames={ATLANTA_CLIP_FRAMES} enter="whip" exit="none" punchAts={[b.short, b.paycheck]}>
-    <CityMapLayer metro={city} zoomAt={b.atlanta} dimAt={b.short - MOTION.enterFrames} />
+    <CityMapLayer metro={city} zoomAt={cityZoomAt(b.atlanta)} dimAt={b.short - MOTION.enterFrames} />
     <Aberration at={[b.paycheck]} peak={30}>
     <CityFrame
       metro={city}

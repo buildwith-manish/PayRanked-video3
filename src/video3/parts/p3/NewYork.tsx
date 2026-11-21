@@ -18,7 +18,7 @@ import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {GapBar} from '../../components/GapBar';
 import {RankBadge} from '../../components/RankBadge';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer, footerSourceMaxWidth, secondLookInset} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, cityZoomAt, footerSourceMaxWidth, secondLookInset} from '../../map/CityMapLayer';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {DotGrid100} from '../../components/DotGrid100';
 import {SecondLookPin} from '../../components/SecondLookPin';
@@ -92,7 +92,7 @@ const GRID = 480; // the dot grid: large, 10 x 10, centred; its count label (104
 const Scene: React.FC = () => {
   return (
     <Shot3 frames={NEWYORK_CLIP_FRAMES} exit="none" punchAts={[b.short]}>
-      <CityMapLayer metro={city} zoomAt={b.york} dimAt={b.short - MOTION.enterFrames} />
+      <CityMapLayer metro={city} zoomAt={cityZoomAt(b.york)} dimAt={b.short - MOTION.enterFrames} />
       <CityFrame
         metro={city}
         at={b.number}

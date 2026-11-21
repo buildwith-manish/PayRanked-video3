@@ -18,7 +18,7 @@ import {interpolate, Sequence} from 'remotion';
 import {useDesignFrame} from '../../../clock';
 import {Cue, SfxName} from '../../../audio/cues';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, cityZoomAt} from '../../map/CityMapLayer';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {GapBar} from '../../components/GapBar';
@@ -91,7 +91,7 @@ const WeekOverlay: React.FC = () => {
 
 const Scene: React.FC = () => (
   <Shot3 frames={PHOENIX_FRAMES} enter="whip" exit="none" drift={1.1} punchAts={[b.number, b.short, b.two]}>
-    <CityMapLayer metro={city} zoomAt={b.phoenix} dimAt={b.short - MOTION.enterFrames} />
+    <CityMapLayer metro={city} zoomAt={cityZoomAt(b.phoenix)} dimAt={b.short - MOTION.enterFrames} />
     <CityFrame
       metro={city}
       at={b.number}

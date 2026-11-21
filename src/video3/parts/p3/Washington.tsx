@@ -10,7 +10,7 @@ import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {GapBar} from '../../components/GapBar';
 import {RankBadge} from '../../components/RankBadge';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer, footerSourceMaxWidth, secondLookInset} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, cityZoomAt, footerSourceMaxWidth, secondLookInset} from '../../map/CityMapLayer';
 import {SecondLookPin} from '../../components/SecondLookPin';
 
 const ID = 'v3_10';
@@ -114,7 +114,7 @@ export const Washington: React.FC = () => {
   return (
     <Sequence from={localStartReal(ID)} durationInFrames={localEndReal(ID) - localStartReal(ID)}>
       <Shot3 frames={frames} punchAts={[c.short]}>
-        <CityMapLayer metro={city} zoomAt={c.washington} dimAt={c.short - MOTION.enterFrames} />
+        <CityMapLayer metro={city} zoomAt={cityZoomAt(c.washington)} dimAt={c.short - MOTION.enterFrames} />
         <CityFrame
           metro={city}
           at={c.number}

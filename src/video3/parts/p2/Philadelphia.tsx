@@ -18,7 +18,7 @@ import {GapBar} from '../../components/GapBar';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {RankBadge} from '../../components/RankBadge';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, cityZoomAt} from '../../map/CityMapLayer';
 
 const ID = 'v3_08';
 const city = byName['Philadelphia'];
@@ -75,7 +75,7 @@ export const Philadelphia: React.FC = () => {
   return (
     <Sequence from={localStartReal(ID)} durationInFrames={localEndReal(ID) - localStartReal(ID)}>
       <Shot3 frames={FRAMES} punchAts={[BEAT.rank, BEAT.gap, BEAT.gapUp]}>
-        <CityMapLayer metro={city} zoomAt={BEAT.city} dimAt={BEAT.gap - MOTION.enterFrames} />
+        <CityMapLayer metro={city} zoomAt={cityZoomAt(BEAT.city)} dimAt={BEAT.gap - MOTION.enterFrames} />
         <CityFrame
           metro={city}
           at={BEAT.rank}

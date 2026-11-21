@@ -17,7 +17,7 @@ import {Easing, interpolate, Sequence} from 'remotion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, cityZoomAt} from '../../map/CityMapLayer';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {GapBar} from '../../components/GapBar';
@@ -95,7 +95,7 @@ const RaiseVsBill: React.FC = () => {
 
 const Scene: React.FC = () => (
   <Shot3 frames={DALLAS_FRAMES} enter="whip" exit="none" punchAts={[b.short]}>
-    <CityMapLayer metro={city} zoomAt={b.dallas} dimAt={b.short - MOTION.enterFrames} />
+    <CityMapLayer metro={city} zoomAt={cityZoomAt(b.dallas)} dimAt={b.short - MOTION.enterFrames} />
     <CityFrame
       metro={city}
       at={b.number}

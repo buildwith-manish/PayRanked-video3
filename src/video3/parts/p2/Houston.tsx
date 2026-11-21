@@ -18,7 +18,7 @@ import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {GapBar} from '../../components/GapBar';
 import {RankBadge} from '../../components/RankBadge';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, cityZoomAt} from '../../map/CityMapLayer';
 import {Presence} from '../p4/presence';
 
 const ID = 'v3_09';
@@ -96,7 +96,7 @@ const Recede: React.FC<{at: number; children: React.ReactNode}> = ({at, children
 export const Houston: React.FC = () => (
   <Sequence from={localStartReal(ID)} durationInFrames={localEndReal(ID) - localStartReal(ID)}>
     <Shot3 frames={FRAMES} punchAts={[BEAT.rank, BEAT.gap]}>
-      <CityMapLayer metro={city} zoomAt={BEAT.city} dimAt={BEAT.gap - MOTION.enterFrames} />
+      <CityMapLayer metro={city} zoomAt={cityZoomAt(BEAT.city)} dimAt={BEAT.gap - MOTION.enterFrames} />
       <CityFrame
         metro={city}
         at={BEAT.rank}

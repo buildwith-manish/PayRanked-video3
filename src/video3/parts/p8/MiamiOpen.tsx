@@ -21,7 +21,7 @@ import {Easing, interpolate, Sequence} from 'remotion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, cityZoomAt} from '../../map/CityMapLayer';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {GapBar} from '../../components/GapBar';
@@ -226,7 +226,7 @@ const Scene: React.FC = () => (
   <>
   <SlowPush frames={MIAMI_OPEN_FRAMES}>
   <Shot3 frames={MIAMI_OPEN_FRAMES} enter="whip" exit="none" drift={0.8} punchAts={[b.number, b.short, b.half]}>
-    <CityMapLayer metro={city} zoomAt={b.miami} dimAt={b.short - MOTION.enterFrames} />
+    <CityMapLayer metro={city} zoomAt={cityZoomAt(b.miami)} dimAt={b.short - MOTION.enterFrames} />
     <FinaleLight />
     <FadingCityFrame
       metro={city}

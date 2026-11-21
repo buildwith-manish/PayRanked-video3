@@ -17,6 +17,18 @@ import {DOCK_FROM, StreetMap, StreetMapCredit, type StreetCityId} from './Street
 
 /** Zoom length in design frames (the test composition's ZOOM_DUR = the component default). */
 export const MAP_ZOOM_DUR = 66;
+/**
+ * Design frames the zoom needs to be 95 % settled (EASE3.camera reaches 0.95 at t = 0.66 of the 66-frame move: frame 44). The gap bar of
+ * every city from #9 on starts on the spoken city name, so the camera has to be done by then: the zoom leads the name by this much.
+ */
+export const MAP_SETTLE_FRAMES = 44;
+/**
+ * Where the map zoom starts for a city whose spoken name (the bar start, every voice-synced beat) is at `cityCue`: MAP_SETTLE_FRAMES
+ * earlier, so the camera has settled when the bar starts at 0 width. Never before the scene's first frame. Chicago (#10) keeps its own
+ * long lead-in (its bar waits for "earns") and still starts on the name. Only the map moves: no cue, SFX or beat is changed.
+ */
+export const cityZoomAt = (cityCue: number): number => Math.max(0, cityCue - MAP_SETTLE_FRAMES);
+
 /** Design frames from the zoom start to the dim cut (test composition: zoom at 9, dim from 96, i.e. 3.2 s - 0.3 s = 2.9 s). */
 export const MAP_DIM_AFTER = 87;
 /** Design frame (scene timeline) where the map goes dim, for a zoom that starts at `zoomAt`. */

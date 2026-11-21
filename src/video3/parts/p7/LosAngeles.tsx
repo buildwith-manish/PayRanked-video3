@@ -23,7 +23,7 @@ import {HoldFrame} from '../../components/HoldFrame';
 import {Cue, SfxName} from '../../../audio/cues';
 import {toReal, useDesignFrame} from '../../../clock';
 import {CountdownRail} from '../../components/CountdownRail';
-import {CityMapCredit, CityMapLayer} from '../../map/CityMapLayer';
+import {CityMapCredit, CityMapLayer, cityZoomAt} from '../../map/CityMapLayer';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {DotGrid100} from '../../components/DotGrid100';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
@@ -121,7 +121,7 @@ const DotOverlay: React.FC = () => (
 const Scene: React.FC = () => (
   <>
   <Shot3 frames={LA_FRAMES} enter="whip" exit="none" drift={1.1} punchAts={[b.number, b.short, b.highest, b.percent]}>
-    <CityMapLayer metro={city} zoomAt={b.name} dimAt={b.short - MOTION.enterFrames} />
+    <CityMapLayer metro={city} zoomAt={cityZoomAt(b.name)} dimAt={b.short - MOTION.enterFrames} />
     <CityFrame
       metro={city}
       at={b.number}
