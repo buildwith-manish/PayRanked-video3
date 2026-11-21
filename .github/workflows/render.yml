@@ -1,4 +1,5 @@
 name: Render & Upload
+# (comment touched so GitHub registers this workflow for workflow_dispatch on the default branch)
 
 on:
   workflow_dispatch:
