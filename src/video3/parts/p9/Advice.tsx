@@ -7,7 +7,7 @@
  *   2 "not"        line A "Don't compare rents or prices alone", struck through on "own"
  *   3 "compare" 2  line B "Compare rent against what people there earn" ("against" lights "rent", "what" lights the earnings)
  *   4 "ask"        line C "Ask whether you'd be paying it alone" ("paying" lights "alone")
- *   5 "same"       the three lines and the kicker fade out; the closing line "The same rent is a different life on a different paycheck"
+ *   5 "same"       the three lines cross-fade out over 6 frames, starting ON \"same\" while drifting up (no empty gap); the closing line "The same rent is a different life on a different paycheck"
  *                  comes in on two lines ("different" nth 2 lights "paycheck" in emerald)
  * Alignment notes: "rent" (second compare) is aligned as "rant" and "alone" as "a lot on", so those beats ride on neighbouring
  * words ("against", "paying"). Not rendered: line widths (64 px type, about 45 characters) and the closing line's size are unchecked.
@@ -54,10 +54,14 @@ export const adviceCues: Cue[] = cues.sort((x, y) => x.at - y.at);
 const ramp = (f: number, at: number, dur: number) =>
   interpolate(f, [at, at + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
 
+/** Design frames the three lines take to leave; the closing line is already entering from the first of them (overlap <= 6). */
+const OUT_FRAMES = 6;
+const OUT_LIFT = 60; // px the lines drift up while leaving
+
 const Line: React.FC<{f: number; at: number; size: number; color?: string; out: number; children: React.ReactNode}> = ({f, at, size, color = C.text, out, children}) => {
   const p = ramp(f, at, MOTION.enterFrames);
   return (
-    <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: size, lineHeight: 1.2, color, textAlign: 'center', opacity: p * (1 - out), transform: `translateY(${(1 - p) * 22}px)`, whiteSpace: 'nowrap'}}>
+    <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: size, lineHeight: 1.2, color, textAlign: 'center', opacity: p * (1 - out), transform: `translateY(${(1 - p) * 22 - out * OUT_LIFT}px)`, whiteSpace: 'nowrap'}}>
       {children}
     </div>
   );
@@ -65,7 +69,9 @@ const Line: React.FC<{f: number; at: number; size: number; color?: string; out: 
 
 const Inner: React.FC = () => {
   const f = useDesignFrame();
-  const out = ramp(f, b.same - MOTION.exitFrames, MOTION.exitFrames);
+  // P9C-FIX: cross-fade, not fade-then-wait. The three lines start to leave ON b.same (the frame the closing line starts to enter), over
+  // OUT_FRAMES (6) on an ease-in, drifting up and out; the closing line (drawn after them, so on top) rises on its own out-cubic ramp from b.same.
+  const out = interpolate(f, [b.same, b.same + OUT_FRAMES], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.in(Easing.quad)});
   const strike = ramp(f, b.strike - 6, 14);
   const rentOn = ramp(f, b.rent, 10) > 0.5;
   const earnOn = ramp(f, b.earn, 10) > 0.5;

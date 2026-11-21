@@ -419,3 +419,9 @@ GapBar.tsx: new opt-in `flat` prop (default false, so every other GapBar is unch
 - No data, colour, cue or timing change. Pill height (64) and row pitch (78) unchanged.
 - Noticed, not changed: five rows end at 190 + 4 x 78 + 64 = 566 px inside a 560 px panel, so the last row's bottom edge is 6 px past the panel border: check it by eye.
 - tsc --noEmit: no errors (one run). Not verified: anything visual.
+
+## Task P9C-FIX: Advice near-empty dip (done, tsc only, not rendered)
+- Cause: the three lines faded over [same - 10, same] and the closing line only started to rise on `same`, so the screen was empty at `same` and thin for the next frames.
+- Fix (parts/p9/Advice.tsx only): cross-fade. The three lines now leave over OUT_FRAMES = 6 starting ON `same` (ease-in, drifting up OUT_LIFT = 60 px); the closing line still starts to enter exactly on `same` (its own ramp, unchanged) and is drawn after the lines, so it is on top. I did not hold the lines at 0.35 because the closing line is centred over the same area and the two would print on top of each other for the rest of the clip.
+- Check by numbers: at every frame the larger of (lines opacity, closing opacity) is at least 0.7 (slamFrames 14, out-cubic closing ramp vs ease-in lines), so no frame has less than one readable line. The two overlap for at most 6 frames. All lines stay fully visible until `same` (they used to start dimming 10 frames earlier).
+- No data, text, colour or cue change; `same` / `paycheck` timing unchanged. tsc --noEmit: no errors (one run). Not verified: anything visual.
