@@ -439,3 +439,8 @@ GapBar.tsx: new opt-in `flat` prop (default false, so every other GapBar is unch
 - Rule: work in cents, rescaled so the settled value is a whole number of cents. The hundredths wheel rolls freely; each higher wheel rests exactly on its digit and moves to the next only during the last cent of the lower places (smoothstep), so the settled frame has exact integer offsets and carries still roll smoothly.
 - Checked with a node (tsx) script on the real data: Miami hourlyNeeded 41.365... settles at offsets 4 1 3 7 ($41.37) and hourlyActual 23.39 settles at 2 3 3 9 ($23.39), all integers; mid-count values (p = 0.25 to 0.999) give offsets with the higher wheels on integers except during a carry. (The task text says $23.49; data.ts gives 23.39.)
 - Not verified: anything visual.
+
+## Fix: Studio "NotSupportedError: media resource ... not suitable" (tsc only, not run in Studio)
+- Cause: V3-Full mounts `<Audio src=voiceover/voiceover.wav>`; when the browser cannot load that file (not in the repo, wrong name or folder, or an undecodable WAV) Remotion's muted retry of `play()` throws an unhandled NotSupportedError and Studio shows the overlay. The 17 SFX wavs, all 564 cue references and music.mp3 were checked and are fine. `public/voiceover/voiceover.wav` is not tracked on video-3.
+- Change: src/video3/Video3Audio.tsx. `useTrackPlayable` probes voiceover and music with a plain audio element in Studio/Player only and skips an unplayable track with one console warning. Rendering (CLI) always includes both, so a missing voiceover still fails the render instead of giving a silent video.
+- Not verified: anything visual or audible; Studio not run.

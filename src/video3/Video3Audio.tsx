@@ -10,7 +10,7 @@
  * The existing intro is not in V3-Full, so there is no intro audio.
  */
 import React from 'react';
-import {AbsoluteFill, Audio, Sequence, staticFile} from 'remotion';
+import {AbsoluteFill, Audio, getRemotionEnvironment, Sequence, staticFile} from 'remotion';
 import {AUDIO} from '../audio/config';
 import manifest from '../audio/manifest.json';
 import {DESIGN_FPS, FPS, K} from '../clock';
@@ -42,6 +42,32 @@ const Sfx3Track: React.FC = () => {
   );
 };
 
+/**
+ * Studio / Player only: probe a track with a plain <audio> element and report whether the browser can load it (404 and undecodable
+ * files both fire `error`). Remotion's <Audio> turns such a file into an unhandled NotSupportedError overlay that blocks the preview,
+ * so an unplayable track is skipped there with one console warning. While rendering this always returns true: a missing or broken
+ * voiceover must still fail the render loudly instead of producing a silent video.
+ */
+const useTrackPlayable = (src: string): boolean => {
+  const rendering = getRemotionEnvironment().isRendering;
+  const [ok, setOk] = React.useState<boolean | null>(rendering ? true : null);
+  React.useEffect(() => {
+    if (rendering) return;
+    const a = new window.Audio();
+    const done = (v: boolean) => {
+      if (!v) console.warn(`[V3-Full] ${src} could not be loaded by the browser (missing or unsupported file): preview plays without it.`);
+      setOk(v);
+      a.removeAttribute('src');
+    };
+    a.preload = 'metadata';
+    a.addEventListener('loadedmetadata', () => done(true), {once: true});
+    a.addEventListener('error', () => done(false), {once: true});
+    a.src = src;
+    return () => a.removeAttribute('src');
+  }, [src, rendering]);
+  return ok === true;
+};
+
 /** `end` = master length in render frames. */
 export const Video3Audio: React.FC<{end: number}> = ({end}) => {
   const endD = end / K;
@@ -49,14 +75,18 @@ export const Video3Audio: React.FC<{end: number}> = ({end}) => {
   const seamD = MUSIC_SECONDS * DESIGN_FPS - xfD; // design frame where the second copy starts
   const seamReal = Math.round(seamD * K);
   const fade = (fD: number) => Math.min(1, Math.max(0, (fD - seamD) / xfD)); // 0 before the seam, 1 after the crossfade
+  const voSrc = staticFile('voiceover/voiceover.wav');
+  const musicSrc = staticFile('music.mp3');
+  const voOk = useTrackPlayable(voSrc);
+  const musicOk = useTrackPlayable(musicSrc);
   return (
     <AbsoluteFill>
-      {AUDIO.vo && <Audio src={staticFile('voiceover/voiceover.wav')} volume={AUDIO.voLevel} />}
-      {AUDIO.music && (
+      {AUDIO.vo && voOk && <Audio src={voSrc} volume={AUDIO.voLevel} />}
+      {AUDIO.music && musicOk && (
         <>
-          <Audio src={staticFile('music.mp3')} volume={(f) => musicGain3(f / K, endD) * (1 - fade(f / K))} />
+          <Audio src={musicSrc} volume={(f) => musicGain3(f / K, endD) * (1 - fade(f / K))} />
           <Sequence from={seamReal} layout="none" name="music loop">
-            <Audio src={staticFile('music.mp3')} volume={(f) => musicGain3((seamReal + f) / K, endD) * fade((seamReal + f) / K)} />
+            <Audio src={musicSrc} volume={(f) => musicGain3((seamReal + f) / K, endD) * fade((seamReal + f) / K)} />
           </Sequence>
         </>
       )}
