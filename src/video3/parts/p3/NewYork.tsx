@@ -6,13 +6,13 @@
  * nothing moving for the last NEWYORK_HOLD_FRAMES design frames, camera drift frozen too.
  */
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
 import {HoldFrame} from '../../components/HoldFrame';
 import {Cue, SfxName} from '../../../audio/cues';
-import {toReal, useDesignFrame} from '../../../clock';
+import {toReal} from '../../../clock';
 import {byName} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
-import {MOTION, ROLE3, SAFE, TYPE, TYPE3, usd} from '../../system3';
+import {FONT3, MOTION, NUM3, ROLE3, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3, usd} from '../../system3';
 import {Shot3} from '../../scene3';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {GapBar} from '../../components/GapBar';
@@ -23,6 +23,7 @@ import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {DotGrid100} from '../../components/DotGrid100';
 import {SecondLookPin} from '../../components/SecondLookPin';
 import {SECOND_LOOK_POS} from './Washington';
+import {GlassPlate, PILL, Presence} from './ios3';
 
 const ID = 'v3_11';
 const city = byName['New York'];
@@ -64,26 +65,17 @@ export const NEWYORK_CLIP_FRAMES = localEnd(ID) - localStart(ID);
 export const NEWYORK_HOLD_FROM = Math.min(NEWYORK_CLIP_FRAMES, Math.ceil(lastMotion));
 export const NEWYORK_HOLD_FRAMES = NEWYORK_CLIP_FRAMES - NEWYORK_HOLD_FROM;
 
-/** Fade/slide in at `at`; optional fade out at `outAt`. */
-const Presence: React.FC<{at: number; outAt?: number; dy?: number; style?: React.CSSProperties; children: React.ReactNode}> = ({at, outAt, dy = 14, style, children}) => {
-  const f = useDesignFrame();
-  const inP = interpolate(f, [at, at + MOTION.enterFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
-  const outP = outAt === undefined ? 1 : interpolate(f, [outAt, outAt + MOTION.exitFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const o = inP * outP;
-  if (o <= 0) return null;
-  return <div style={{opacity: o, transform: `translateY(${(1 - inP) * dy}px)`, ...style}}>{children}</div>;
-};
-
 const Tag: React.FC<{name: string; rent: string; at: number; color: string}> = ({name, rent, at, color}) => (
   <Presence at={at} style={{display: 'flex', gap: 24, alignItems: 'baseline', width: CAL_W}}>
-    <span style={{fontSize: TYPE.name, fontWeight: 800, color}}>{name}</span>
-    <span style={{fontSize: TYPE3.label, color: ROLE3.ghost}}>{rent}</span>
+    <span style={{fontFamily: FONT3.num, fontSize: TYPE.name, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.support, color}}>{name}</span>
+    <span style={{fontFamily: FONT3.label, fontSize: TYPE3.label, fontWeight: WEIGHT3.label, letterSpacing: TRACK3.label, ...NUM3, color: ROLE3.ghost}}>{rent}</span>
   </Presence>
 );
 
+/** A glass pill (level 1, role colour as the inner ring). Siblings are staggered by their own cue-spaced `at`. */
 const Chip: React.FC<{at: number; text: string; color: string}> = ({at, text, color}) => (
   <Presence at={at} dy={10}>
-    <div style={{padding: '6px 24px', borderRadius: 999, border: `2px solid ${color}`, color, fontSize: TYPE3.labelMin, fontWeight: 600, whiteSpace: 'nowrap', background: 'rgba(10,14,22,0.7)'}}>{text}</div>
+    <div style={{padding: '6px 24px', ...glassStyle3({level: 1, radius: 'pill', accent: color}), ...PILL, color, fontFamily: FONT3.label, fontSize: TYPE3.labelMin, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, whiteSpace: 'nowrap'}}>{text}</div>
   </Presence>
 );
 
@@ -107,7 +99,9 @@ const Scene: React.FC = () => {
             </div>
             {/* gap bar until the calendars take the hero */}
             <Presence at={b.york} outAt={gapBarOutAt} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-              <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={b.york} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
+              <GlassPlate at={b.york}>
+                <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={b.york} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
+              </GlassPlate>
             </Presence>
             {/* two calendars, stacked, full width; they are fully gone (exit ends) when the dot grid starts to enter, b.percent - enterFrames, so the two never show together */}
             <Presence at={b.freedom} outAt={b.percent - MOTION.enterFrames - MOTION.exitFrames} dy={0} style={{position: 'absolute', left: 0, top: 0, width: CAL_W, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6}}>
@@ -128,7 +122,7 @@ const Scene: React.FC = () => {
             <div style={{position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}>
               <DotGrid100 n={city.shareRentersOver50} at={b.percent} dur={gridDur} size={GRID} />
               <Presence at={captionAt}>
-                <div style={{fontSize: TYPE3.label, color: ROLE3.gap, fontWeight: 700, textAlign: 'center', whiteSpace: 'nowrap'}}>of New York renters pay over half their income on rent</div>
+                <div style={{padding: '10px 32px', ...glassStyle3({level: 1, radius: 'md', accent: ROLE3.gap}), fontFamily: FONT3.label, fontSize: TYPE3.label, color: ROLE3.gap, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, textAlign: 'center', whiteSpace: 'nowrap'}}>of New York renters pay over half their income on rent</div>
               </Presence>
             </div>
           </div>

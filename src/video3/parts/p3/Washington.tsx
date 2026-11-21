@@ -1,10 +1,10 @@
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {byName, countdown, facts, metros} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
-import {FONT, FOOTER_STRIP3, MOTION, ROLE3, SAFE, TYPE3} from '../../system3';
+import {EASE3, FONT3, FOOTER_STRIP3, MOTION, ROLE3, SAFE, TRACK3, TYPE3, WEIGHT3} from '../../system3';
 import {Shot3} from '../../scene3';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {GapBar} from '../../components/GapBar';
@@ -12,6 +12,7 @@ import {RankBadge} from '../../components/RankBadge';
 import {CountdownRail} from '../../components/CountdownRail';
 import {CityMapCredit, CityMapLayer, cityZoomAt, footerSourceMaxWidth, secondLookInset} from '../../map/CityMapLayer';
 import {SecondLookPin} from '../../components/SecondLookPin';
+import {GlassPlate, ramp} from './ios3';
 
 const ID = 'v3_10';
 const city = byName['Washington'];
@@ -82,18 +83,20 @@ const ticks = (start: number, n = 5, gain = 0.3, dur = MOTION.countFrames) => {
 }
 export const washingtonCues: Cue[] = out.sort((a, b) => a.at - b.at);
 
-/** The crown: drops on to the bar with one overshoot, then one glint. It does not loop. */
+/** The crown: drops on to the bar on a spring settle (EASE3.settle over CROWN_FRAMES), then one glint. It does not loop. */
 const Crown: React.FC<{at: number; label: string}> = ({at, label}) => {
   const frame = useDesignFrame();
   if (frame < at) return null;
-  const p = interpolate(frame, [at, at + CROWN_FRAMES], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.back(1.9))});
-  const g = interpolate(frame, [at + CROWN_FRAMES, at + CROWN_FRAMES + GLINT_FRAMES], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const p = ramp(frame, at, CROWN_FRAMES, EASE3.settle); // drop, tilt and scale
+  const op = ramp(frame, at, CROWN_FRAMES / 2); // opacity
+  const g = ramp(frame, at + CROWN_FRAMES, GLINT_FRAMES, (t) => t);
   const glint = 0.75 * Math.sin(g * Math.PI);
   const d = 'M6 62 L14 18 L38 40 L50 8 L62 40 L86 18 L94 62 Z';
   return (
     <>
-      <div style={{position: 'absolute', left: CROWN_X, top: BAR_TOP_IN_GAPBAR - CROWN_H + 10, width: CROWN_W, height: CROWN_H, transform: `translate(-50%, ${(1 - p) * -90}px) rotate(${(1 - p) * -14}deg) scale(${0.4 + 0.6 * p})`, transformOrigin: '50% 100%', opacity: Math.min(1, p * 2)}}>
-        <svg width={CROWN_W} height={CROWN_H} viewBox="0 0 100 72" style={{overflow: 'visible', filter: `drop-shadow(0 0 ${14 + 24 * glint}px ${ROLE3.earn}aa)`}}>
+      <div style={{position: 'absolute', left: CROWN_X, top: BAR_TOP_IN_GAPBAR - CROWN_H + 10, width: CROWN_W, height: CROWN_H, transform: `translate(-50%, ${(1 - p) * -90}px) rotate(${(1 - p) * -14}deg) scale(${0.4 + 0.6 * p})`, transformOrigin: '50% 100%', opacity: op}}>
+        {/* no glow: a soft contact shadow only; the glint is the white overlay */}
+        <svg width={CROWN_W} height={CROWN_H} viewBox="0 0 100 72" style={{overflow: 'visible', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.38))'}}>
           <path d={d} fill={ROLE3.earn} stroke="#fff" strokeOpacity={0.6} strokeWidth={3} strokeLinejoin="round" />
           <circle cx="14" cy="14" r="6" fill={ROLE3.earn} />
           <circle cx="50" cy="5" r="6" fill={ROLE3.earn} />
@@ -101,7 +104,7 @@ const Crown: React.FC<{at: number; label: string}> = ({at, label}) => {
           <path d={d} fill="#fff" opacity={glint} />
         </svg>
       </div>
-      <div style={{position: 'absolute', left: CROWN_X + CROWN_W / 2 + 24, top: 0, opacity: Math.min(1, p * 2), fontFamily: FONT.text, fontSize: TYPE3.label, fontWeight: 700, color: ROLE3.earn, whiteSpace: 'nowrap', lineHeight: '54px'}}>{label}</div>
+      <div style={{position: 'absolute', left: CROWN_X + CROWN_W / 2 + 24, top: 0, opacity: op, fontFamily: FONT3.label, fontSize: TYPE3.label, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.label, color: ROLE3.earn, whiteSpace: 'nowrap', lineHeight: '54px'}}>{label}</div>
     </>
   );
 };
@@ -128,6 +131,7 @@ export const Washington: React.FC = () => {
               </div>
               <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
               <div style={{position: 'relative', width: BAR_WIDTH}}>
+                <GlassPlate at={c.washington} padX={0} padY={28}>
                 <GapBar
                   earned={city.wageYearly}
                   needed={city.neededPay}
@@ -138,6 +142,7 @@ export const Washington: React.FC = () => {
                   anchor
                   headroom={0.12}
                 />
+                </GlassPlate>
                 {isBestWage && (
                   <Crown at={c.best} label={`Best wage of ${facts.cityCount}`} />
                 )}
