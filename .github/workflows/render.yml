@@ -122,9 +122,9 @@ jobs:
             SCALE_FLAG="--scale=1"
           fi
 
-          echo "Rendering frames $START-$END at $QUALITY (preset fast, crf 14, concurrency 2)..."
-          # --concurrency=2: the repo is private (GitHub Pro), so ubuntu-latest has 2 vCPUs and Remotion refuses a concurrency
-          #   above the core count. If the repo goes public again (4 vCPUs), this can go back to 4.
+          echo "Rendering frames $START-$END at $QUALITY (preset fast, crf 14, concurrency 4)..."
+          # --concurrency=4: the repo is public, so ubuntu-latest has 4 vCPUs (private repos get 2, and Remotion refuses a
+          #   concurrency above the core count). If the repo goes private again, set this back to 2.
           # preset=fast, crf=14: a high-quality master for YouTube, which re-encodes the upload anyway, so the cleaner the
           #   source the cleaner the result. --color-space=bt709 tags the video as HD/4K (Remotion's h264 default is bt601,
           #   which makes YouTube shift the colours slightly).
@@ -135,7 +135,7 @@ jobs:
             --x264-preset=fast \
             --color-space=bt709 \
             --audio-codec=aac --audio-bitrate=320k \
-            --concurrency=2 \
+            --concurrency=4 \
             --log=error \
             $SCALE_FLAG
 
