@@ -18,7 +18,7 @@
 import React from 'react';
 import {Easing, interpolate} from 'remotion';
 import {useDesignFrame} from '../../clock';
-import {C} from '../../theme';
+import {C, mix} from '../../theme';
 import {FONT, MOTION, ROLE3, TYPE} from '../system3';
 import {Cue, SfxName} from '../../audio/cues';
 
@@ -27,6 +27,10 @@ export const CHIP = {top: 140, rowH: 88, width: 900, height: 78} as const;
 export const CHIP_LEFT = (1920 - CHIP.width) / 2;
 export const RANK_UP = C.emerald;
 export const RANK_DOWN = C.red;
+/** Sideways drift of a moving chip at mid-swap (climbers right, fallers left), px. The two crossing chips are 2 x this apart. */
+export const SWAP_DX = 70;
+/** Opaque card colour for a chip that is mid-swap (navy2 + the same 6 % white as the resting glass fill). */
+const CHIP_SOLID = mix(C.navy2, '#ffffff', 0.06);
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const settle = Easing.bezier(0.5, 0, 0.15, 1 + MOTION.overshoot + 0.01);
@@ -48,10 +52,14 @@ export interface FlipChipProps {
   z?: number;
   /** draw only the box (motion trail) */
   bare?: boolean;
+  /** 0..1: how opaque the card is (0 = the resting translucent glass, exactly as before; 1 = solid, hides what is behind it) */
+  solid?: number;
+  /** CSS box-shadow of the card (mid-swap lift) */
+  shadow?: string;
 }
 
 /** One chip. With glow 0, scale 1, dx 0, ty 0 this is the plain resting chip of Part 5's last frame. */
-export const FlipChip: React.FC<FlipChipProps> = ({rank, name, y, dx = 0, ty = 0, scale = 1, opacity = 1, glow = 0, tint = ROLE3.need, z = 0, bare = false}) => (
+export const FlipChip: React.FC<FlipChipProps> = ({rank, name, y, dx = 0, ty = 0, scale = 1, opacity = 1, glow = 0, tint = ROLE3.need, z = 0, bare = false, solid = 0, shadow}) => (
   <div
     style={{
       position: 'absolute',
@@ -70,8 +78,10 @@ export const FlipChip: React.FC<FlipChipProps> = ({rank, name, y, dx = 0, ty = 0
       opacity,
       transform: `translate(${dx}px, ${ty}px) scale(${scale})`,
       zIndex: z,
+      boxShadow: shadow,
     }}
   >
+    {solid > 0.002 && <div style={{position: 'absolute', inset: -2, borderRadius: 18, background: mix(C.navy2, '#ffffff', 0.06 + 0.05 * glow), opacity: solid, zIndex: -1, pointerEvents: 'none'}} />}
     {glow > 0.002 && <div style={{position: 'absolute', inset: -2, borderRadius: 18, border: `2px solid ${tint}`, opacity: glow, boxShadow: `0 0 ${30 * glow}px ${tint}`, pointerEvents: 'none'}} />}
     {!bare && <span style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.name + 8, color: ROLE3.need, minWidth: 84, fontVariantNumeric: 'tabular-nums'}}>{rank}</span>}
     {!bare && <span style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.name, color: '#E8EEF7'}}>{name}</span>}
@@ -149,26 +159,29 @@ export const RankFlip: React.FC<RankFlipProps> = ({from, to, fromRanks, toRanks,
           let lift = 0;
           let dir = 0;
           let moveColor: string = ROLE3.need;
+          let shown = fi; // index whose rank number is on the badge: switches once, when the chip passes the midpoint of its move
           for (const m of path) {
             const p = clamp01((ff - m.mv) / moveDur);
             if (ff < m.mv) break;
             idx = m.prev + (m.ti - m.prev) * settle(p);
+            shown = settle(p) >= 0.5 ? m.ti : m.prev;
             if (p > 0 && p < 1) {
               lift = Math.sin(Math.PI * p);
               dir = m.ti < m.prev ? 1 : -1; // climbing chips drift right, falling chips left
               moveColor = m.ti < m.prev ? RANK_UP : RANK_DOWN;
             }
           }
-          return {idx, lift, dir, moveColor};
+          return {idx, lift, dir, moveColor, shown};
         };
-        const {idx, lift, dir, moveColor} = stateAt(f);
+        const {idx, lift, dir, moveColor, shown} = stateAt(f);
         const last = path.length ? path[path.length - 1] : null;
         const landAt = last ? last.mv + moveDur : undefined;
         const landed = landAt === undefined ? 0 : out(f, landAt, MOTION.enterFrames);
         const overall = tiFinal < fi ? RANK_UP : RANK_DOWN;
         let glow = Math.max(0.95 * lift, 0.32 * landed);
         let tint: string = lift > 0 ? moveColor : last ? overall : ROLE3.need;
-        let scale = 1 + 0.045 * lift;
+        // mid-swap: the chip moving up is lifted (bigger, on top, strong shadow); the chip moving down is pushed back (0.96, 85 % opacity)
+        let scale = dir < 0 ? 1 - 0.04 * lift : 1 + 0.045 * lift;
         let label: {text: string; k: number; color: string} | null = null;
         const raw = emphasis[name];
         const list: Emphasis[] = raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
@@ -185,13 +198,17 @@ export const RankFlip: React.FC<RankFlipProps> = ({from, to, fromRanks, toRanks,
         const r0 = fromRanks?.[name] ?? fi + 1;
         const r1 = toRanks?.[name] ?? tiFinal + 1;
         const firstMv = path.length ? path[0].mv : Infinity;
-        const rank = f < firstMv ? r0 : Math.abs(idx - tiFinal) < 0.02 ? r1 : Math.round(idx) + 1 + (r0 - (fi + 1));
+        // one number at a time: the old rank until the chip passes the midpoint of its move, the new one after (no rolling through the rows)
+        const rank = f < firstMv ? r0 : shown === tiFinal ? r1 : r0 + (shown - fi);
         const d = deltas[name];
         const aT = arrowAt[name] ?? landAt;
         const arrowK = d === undefined || aT === undefined ? 0 : out(f, aT, MOTION.enterFrames);
         const pop = d === undefined || aT === undefined ? 0 : settle(clamp01((f - aT) / (MOTION.enterFrames + 6)));
         const y = CHIP.top + idx * CHIP.rowH;
-        const z = 10 + Math.abs(tiFinal - fi) * 2 + Math.round(lift * 20);
+        const z = 10 + Math.abs(tiFinal - fi) * 2 + Math.round(lift * 20) + (lift > 0 && dir > 0 ? 50 : 0); // the chip moving up is above the one moving down
+        const solid = clamp01(lift * 3);
+        const shadow = lift <= 0 ? undefined : dir > 0 ? `0 ${24 * lift}px ${48 * lift}px rgba(2,6,14,${0.75 * lift})` : `0 ${8 * lift}px ${20 * lift}px rgba(2,6,14,${0.3 * lift})`;
+        const fade = dir < 0 ? 1 - 0.15 * lift : 1;
         const sideX = CHIP_LEFT + CHIP.width + 34;
         const pillColor = d === undefined ? ROLE3.ghost : d > 0 ? RANK_UP : d < 0 ? RANK_DOWN : ROLE3.ghost;
         return (
@@ -200,16 +217,16 @@ export const RankFlip: React.FC<RankFlipProps> = ({from, to, fromRanks, toRanks,
               TRAIL.map((t) => {
                 const s = stateAt(f - t.lag);
                 if (Math.abs(s.idx - idx) < 0.05) return null;
-                return <FlipChip key={t.lag} rank={rank} name={name} bare y={CHIP.top + s.idx * CHIP.rowH} dx={s.dir * 26 * s.lift} glow={0.6} tint={moveColor} opacity={t.op * lift} z={z - 1} />;
+                return <FlipChip key={t.lag} rank={rank} name={name} bare y={CHIP.top + s.idx * CHIP.rowH} dx={s.dir * SWAP_DX * s.lift} glow={0.6} tint={moveColor} opacity={t.op * lift} z={z - 1} />;
               })}
-            <FlipChip rank={rank} name={name} y={y} dx={dir * 26 * lift} scale={scale} glow={glow} tint={tint} z={z} />
+            <FlipChip rank={rank} name={name} y={y} dx={dir * SWAP_DX * lift} scale={scale} opacity={fade} glow={glow} tint={tint} z={z} solid={solid} shadow={shadow} />
             {label && (
               <div style={{position: 'absolute', left: sideX, top: y, height: CHIP.height, display: 'flex', alignItems: 'center', opacity: label.k * (1 - arrowK), transform: `translateX(${(1 - label.k) * -12}px)`, fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.label, color: label.color, whiteSpace: 'nowrap'}}>
                 {label.text}
               </div>
             )}
             {d !== undefined && arrowK > 0.01 && (
-              <div style={{position: 'absolute', left: sideX, top: y + (CHIP.height - 66) / 2, height: 66, minWidth: 150, boxSizing: 'border-box', padding: '0 26px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: d === 0 ? 'rgba(255,255,255,0.06)' : `${pillColor}33`, border: `3px solid ${pillColor}`, opacity: arrowK, transform: `scale(${0.6 + 0.4 * pop})`, transformOrigin: 'left center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.name, color: pillColor, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', zIndex: 40}}>
+              <div style={{position: 'absolute', left: sideX, top: y + (CHIP.height - 66) / 2, height: 66, minWidth: 150, boxSizing: 'border-box', padding: '0 26px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: d === 0 ? 'rgba(255,255,255,0.06)' : `${pillColor}33`, border: `3px solid ${pillColor}`, opacity: arrowK, transform: `scale(${0.6 + 0.4 * pop})`, transformOrigin: 'left center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.name, color: pillColor, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', zIndex: 95}}>
                 {d > 0 ? `▲ +${d}` : d < 0 ? `▼ −${Math.abs(d)}` : '–'}
               </div>
             )}
