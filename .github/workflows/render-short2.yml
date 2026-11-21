@@ -15,7 +15,7 @@ jobs:
         chunk: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: ${{ inputs.ref }}}
+        with: {ref: "${{ inputs.ref }}"}
       - uses: actions/setup-node@v4
         with: {node-version: '20', cache: npm}
       - run: npm ci
