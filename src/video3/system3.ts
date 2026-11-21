@@ -221,3 +221,57 @@ export const gapHaloStyle3 = (color: string = ROLE3.gap, strength = 1): CSSPrope
   background: `radial-gradient(ellipse at center, ${color}${Math.round(120 * strength).toString(16).padStart(2, '0')} 0%, transparent 70%)`,
   pointerEvents: 'none',
 });
+
+/* =====================================================================================================================
+ * MATERIALS (iOS migration, step 4). ADDED only: CARD3, cardStyle3 and every token above are unchanged and no scene uses these yet.
+ * Tokens only plus glassStyle3; the component is components/Glass.tsx.
+ * ===================================================================================================================== */
+
+/** Corner radius scale, px in the 1920 x 1080 design space. `card` equals CARD.radius (24), so a card can move to the scale without changing size. */
+export const RADIUS3 = {xs: 8, sm: 12, md: 16, card: 24, lg: 32, pill: 999} as const;
+export type Radius3 = keyof typeof RADIUS3;
+
+/**
+ * Continuous (squircle) corners, the iOS shape: the curve eases into the straight edge instead of meeting it at a hard tangent.
+ * Uses CSS `corner-shape: squircle` (Chrome 139+). Where the browser does not know it, the same border-radius still draws a plain rounded
+ * corner, so nothing breaks; whether Remotion's bundled Chrome draws the squircle is NOT verified (check one render).
+ * Pass a RADIUS3 key or a px number. Pill (999) stays a plain pill: a squircle on a full-round end changes nothing.
+ */
+export const squircle3 = (radius: Radius3 | number = 'card'): CSSProperties =>
+  ({borderRadius: typeof radius === 'number' ? radius : RADIUS3[radius], cornerShape: 'squircle'}) as CSSProperties;
+
+/**
+ * Three soft, layered shadows (box-shadow lists, tight contact shadow + mid + wide ambient; negative spread keeps them under the card).
+ *   1  resting: chips, small labels, pills
+ *   2  raised: cards, stat cards, panels
+ *   3  floating: the hero panel, anything over the camera push
+ * Darker and lower than a light-mode iOS shadow because the scene is dark navy. The big blurs cost render time: use level 3 once per scene.
+ */
+export const SHADOW3 = {
+  1: '0 1px 2px rgba(0,0,0,0.30), 0 4px 10px -2px rgba(0,0,0,0.28)',
+  2: '0 2px 4px rgba(0,0,0,0.26), 0 10px 24px -6px rgba(0,0,0,0.40), 0 24px 48px -16px rgba(0,0,0,0.32)',
+  3: '0 4px 8px rgba(0,0,0,0.24), 0 20px 40px -8px rgba(0,0,0,0.42), 0 48px 96px -24px rgba(0,0,0,0.38)',
+} as const;
+export type ShadowLevel3 = keyof typeof SHADOW3;
+
+/**
+ * Glass surface: a translucent fill (a little brighter at the top) and a 1 px inner highlight along the top edge. NO backdrop blur,
+ * ever: it is slow in software GL and it would blur whatever text sits behind the surface. Text on glass stays sharp because the fill is
+ * a plain translucent layer; the background shows through, but is not blurred.
+ */
+export const GLASS3 = {
+  fill: 'linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.06) 100%)',
+  highlight: 'inset 0 1px 0 rgba(255,255,255,0.32)',   // the 1 px inner top highlight
+  blur: 0,                                              // documented as 0 on purpose: no backdrop-filter
+} as const;
+
+/** Style for a glass surface: squircle corners, GLASS3 fill and highlight, SHADOW3 level; `accent` adds a 1 px inner ring in that colour at 40 %. */
+export const glassStyle3 = (opts: {level?: ShadowLevel3; radius?: Radius3 | number; accent?: string} = {}): CSSProperties => {
+  const {level = 2, radius = 'card', accent} = opts;
+  const ring = accent ? `, inset 0 0 0 1px ${accent}66` : '';
+  return {
+    ...squircle3(radius),
+    background: GLASS3.fill,
+    boxShadow: `${GLASS3.highlight}${ring}, ${SHADOW3[level]}`,
+  };
+};
