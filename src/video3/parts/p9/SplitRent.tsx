@@ -12,16 +12,19 @@
  * "real" is a position estimate in the alignment (cueSource 'chars'), so beat 6 rides on "problem". "none" resolves as a prefix match.
  * Not rendered: panel and pill sizes, caption widths and the end hold are unchecked by eye. No hold is added here: the part
  * composition decides how the last frame is held.
+ * iOS look (step 13): the two panels are glass cards, each city row is a glass pill with the role colour as its ring. Rows are one column per panel
+ * (was two): at the 36 px label minimum a name + figure pair no longer fits a half-width two-column pill. Fill order and every cue are unchanged.
  */
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {C} from '../../../theme';
 import {countdown, facts, Metro} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {CARD, FONT, MOTION, NUM3, ROLE3, RULE_LABEL, SAFE, TYPE, TYPE3, usd} from '../../system3';
+import {EASE3, FONT3, MOTION, NUM3, ROLE3, RULE_LABEL, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3, usd} from '../../system3';
+import {GlassCard, Presence9, ramp} from './ios9';
 
 const ID = 'v3_31';
 const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
@@ -58,38 +61,31 @@ add('hit_big', b.none, 0.6, true);
 add('hit_small', b.problem, 0.35);
 export const splitRentCues: Cue[] = cues.sort((x, y) => x.at - y.at);
 
-const ramp = (f: number, at: number, dur: number) =>
-  interpolate(f, [at, at + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
-
 const PANEL_W = (SAFE.right - SAFE.left - 48) / 2;
-const PANEL_TOP = 190;
-const PANEL_H = 560;
-// P9B-FIX: two panels of (1728 - 48) / 2 = 840 px fill the safe width, so a 440 px pill (2 x 440 + gap + padding = 940 px per panel) cannot fit.
-// Instead: panel padding 28 -> 20 and pill gap 16 -> 12 give 394 px pills (was 384), pill padding 18 -> 14, name + figure drop one step to
-// TYPE3.floor (28 px, from TYPE.caption 30), and the row keeps a hard 24 px gap. Measured from the font files (Satoshi 700 name, Clash Display
-// 800 figure with the widest digit for tabular numerals): longest pair "Philadelphia" 160 + "+$21,550" 146 = 306 px in 394 - 4 - 28 = 362 px
-// inner width = 56 px clear (was 17 px at 30 px / 384 px; the render showed 4 to 8 px, so the real text runs about 20 px wider than the metrics:
-// still about 36 px clear).
+const PANEL_TOP = 170;
+// One column of ten rows per panel. Row text is 36 px (TYPE3.labelMin): "Philadelphia" + "+$21,550" in Inter is about 400 px, far inside the 788 px row.
+// Heights: header 118 (title 48 px + sub-line 36 px on the left, the count at 64 px on the right), ten rows of 46 px with a 4 px gap = 496, 16 px at the bottom.
 const PAD = 20;
-const PILL_GAP = 12;
-const PILL_FONT = TYPE3.floor;
-const PILL_NAME_FIG_GAP = 24;
-const PILL_W = (PANEL_W - 2 * PAD - PILL_GAP) / 2;
-const PILL_H = 64;
-const GRID_TOP = 190;
+const ROW_H = 46;
+const ROW_GAP = 4;
+const ROW_FONT = TYPE3.labelMin;
+const GRID_TOP = 118;
+const PANEL_H = GRID_TOP + countdown.length * ROW_H + (countdown.length - 1) * ROW_GAP + 16;
 
+/** One city row: an empty dashed slot that a glass pill replaces (fade + small spring) at its own cue-spaced frame. */
 const Pill: React.FC<{m: Metro; i: number; f: number; at: number; value: number}> = ({m, i, f, at, value}) => {
-  const p = ramp(f, at, MOTION.enterFrames * 0.7);
+  const dur = MOTION.enterFrames * 0.7;
+  const p = ramp(f, at, dur);
+  const settle = ramp(f, at, dur, EASE3.settle);
   const ok = value > 0;
   const col = ok ? ROLE3.clear : ROLE3.gap;
-  const col2 = i % 2;
-  const row = Math.floor(i / 2);
   return (
-    <div style={{position: 'absolute', left: PAD + col2 * (PILL_W + PILL_GAP), top: GRID_TOP + row * (PILL_H + 14), width: PILL_W, height: PILL_H}}>
-      <div style={{position: 'absolute', inset: 0, borderRadius: 16, border: `2px dashed rgba(141,162,187,0.35)`, opacity: 1 - p}} />
-      <div style={{position: 'absolute', inset: 0, borderRadius: 16, background: `${col}22`, border: `2px solid ${col}`, opacity: p, transform: `scale(${0.92 + 0.08 * p})`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: PILL_NAME_FIG_GAP, padding: '0 14px', boxSizing: 'border-box'}}>
-        <span style={{fontFamily: FONT.text, fontWeight: 700, fontSize: PILL_FONT, color: C.text, whiteSpace: 'nowrap'}}>{m.name}</span>
-        <span style={{fontFamily: FONT.num, fontWeight: 800, fontSize: PILL_FONT, color: col, ...NUM3, whiteSpace: 'nowrap'}}>
+    <div style={{position: 'absolute', left: PAD, top: GRID_TOP + i * (ROW_H + ROW_GAP), width: PANEL_W - 2 * PAD, height: ROW_H}}>
+      <div style={{position: 'absolute', inset: 0, borderRadius: 12, border: `2px dashed rgba(141,162,187,0.35)`, boxSizing: 'border-box', opacity: 1 - p}} />
+      <div style={{position: 'absolute', inset: 0, ...glassStyle3({level: 1, radius: 'sm', accent: col}), opacity: p, transform: `scale(${0.94 + 0.06 * settle})`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: '0 20px', boxSizing: 'border-box', overflow: 'hidden'}}>
+        <div style={{position: 'absolute', inset: 0, background: col, opacity: 0.14}} />
+        <span style={{position: 'relative', fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: ROW_FONT, letterSpacing: TRACK3.label, lineHeight: 1, color: C.text, whiteSpace: 'nowrap'}}>{m.name}</span>
+        <span style={{position: 'relative', fontFamily: FONT3.num, fontWeight: WEIGHT3.support, fontSize: ROW_FONT, letterSpacing: TRACK3.label, lineHeight: 1, color: col, ...NUM3, whiteSpace: 'nowrap'}}>
           {ok ? '+' : '\u2212'}{usd(Math.abs(value))}
         </span>
       </div>
@@ -99,46 +95,45 @@ const Pill: React.FC<{m: Metro; i: number; f: number; at: number; value: number}
 
 const Panel: React.FC<{f: number; left: number; at: number; title: string; sub: string; accent: string; count: number; countAt: number; values: number[]; pillAt: (i: number) => number}> =
   ({f, left, at, title, sub, accent, count, countAt, values, pillAt}) => {
-    const p = ramp(f, at, MOTION.enterFrames);
     const cp = ramp(f, countAt, MOTION.slamFrames);
-    const cs = 1.25 - 0.25 * cp;
+    const cs = 1.25 - 0.25 * ramp(f, countAt, MOTION.slamFrames, EASE3.settle);
     return (
-      <div style={{position: 'absolute', left, top: PANEL_TOP, width: PANEL_W, height: PANEL_H, borderRadius: CARD.radius, background: CARD.fill, boxShadow: CARD.shadow, border: `2px solid ${accent}`, opacity: p, transform: `translateY(${(1 - p) * 30}px)`}}>
-        <div style={{position: 'absolute', left: PAD, top: 22, fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE.name, color: C.text, whiteSpace: 'nowrap'}}>{title}</div>
-        <div style={{position: 'absolute', left: PAD, top: 84, fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.caption, color: C.muted, whiteSpace: 'nowrap'}}>{sub}</div>
-        <div style={{position: 'absolute', right: PAD, top: 14, display: 'flex', alignItems: 'baseline', gap: 12, opacity: cp, transform: `scale(${cs})`, transformOrigin: 'right center'}}>
-          <span style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.figure, lineHeight: 1, color: accent}}>{count}</span>
-          <span style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.caption, color: C.muted}}>of {facts.cityCount}</span>
+      <GlassCard at={at} dy={30} scaleFrom={0.97} level={2} radius="lg" accent={accent}
+        style={{position: 'absolute', left, top: PANEL_TOP, width: PANEL_W, height: PANEL_H}}>
+        <div style={{position: 'absolute', left: PAD + 8, top: 12, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE.name, letterSpacing: TRACK3.label, lineHeight: 1.1, color: C.text, whiteSpace: 'nowrap'}}>{title}</div>
+        <div style={{position: 'absolute', left: PAD + 8, top: 68, fontFamily: FONT3.label, fontWeight: WEIGHT3.label, fontSize: TYPE3.labelMin, letterSpacing: TRACK3.label, lineHeight: 1.1, color: C.muted, whiteSpace: 'nowrap'}}>{sub}</div>
+        <div style={{position: 'absolute', right: PAD + 8, top: 20, display: 'flex', alignItems: 'baseline', gap: 12, opacity: cp, transform: `scale(${cs})`, transformOrigin: 'right center'}}>
+          <span style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.stat, lineHeight: 1, letterSpacing: TRACK3.support, color: accent, ...NUM3}}>{count}</span>
+          <span style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.label, fontSize: TYPE3.labelMin, letterSpacing: TRACK3.label, color: C.muted}}>of {facts.cityCount}</span>
         </div>
         {countdown.map((m, i) => <Pill key={m.name} m={m} i={i} f={f} at={pillAt(i)} value={values[i]} />)}
-      </div>
+      </GlassCard>
     );
   };
 
 const Inner: React.FC = () => {
   const f = useDesignFrame();
   const kickP = ramp(f, b.only - 6, MOTION.enterFrames);
-  const probP = ramp(f, b.problem, MOTION.enterFrames);
-  const depP = ramp(f, b.depends, MOTION.enterFrames);
+  const kickS = ramp(f, b.only - 6, MOTION.enterFrames, EASE3.settle);
   const payP = ramp(f, b.pay, MOTION.enterFrames * 0.7);
   const splitCol = facts.citiesWhereSplitRentClears === facts.cityCount ? ROLE3.clear : ROLE3.gap;
   const aloneCol = facts.citiesThatAffordOnOnePaycheck === 0 ? ROLE3.gap : ROLE3.clear;
   return (
     <div style={{position: 'absolute', inset: 0}}>
-      <div style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 40, fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE.name, color: C.muted, opacity: kickP, transform: `translateY(${(1 - kickP) * -10}px)`}}>
+      <div style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 40, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE.name, letterSpacing: TRACK3.label, color: C.muted, opacity: kickP, transform: `translateY(${(1 - kickS) * -10}px)`}}>
         Only one way to rent, measured on the {RULE_LABEL}
       </div>
       <Panel f={f} left={SAFE.left} at={b.split} title="Split it with someone" sub="half the rent each" accent={splitCol}
-        count={Math.round(facts.citiesWhereSplitRentClears * ramp(f, b.clears, MOTION.countFrames))} countAt={b.clears}
+        count={Math.round(facts.citiesWhereSplitRentClears * ramp(f, b.clears, MOTION.countFrames, EASE3.count))} countAt={b.clears}
         values={countdown.map((m) => m.splitRentSurplus)} pillAt={leftPillAt} />
       <Panel f={f} left={SAFE.left + PANEL_W + 48} at={b.alone} title="Rent alone" sub="one paycheck, the whole rent" accent={aloneCol}
         count={facts.citiesThatAffordOnOnePaycheck} countAt={b.none}
         values={countdown.map((m) => m.gap)} pillAt={rightPillAt} />
-      <div style={{position: 'absolute', left: SAFE.left, top: 800, width: SAFE.right - SAFE.left, textAlign: 'center'}}>
-        <div style={{fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE.title, color: C.text, opacity: probP, transform: `translateY(${(1 - probP) * 16}px)`}}>The problem is real</div>
-        <div style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.name, color: C.muted, marginTop: 10, opacity: depP, transform: `translateY(${(1 - depP) * 12}px)`}}>
-          and it depends on whether you pay <span style={{color: payP > 0.5 ? ROLE3.need : C.muted, fontWeight: 800}}>alone</span>
-        </div>
+      <div style={{position: 'absolute', left: SAFE.left, top: 836, width: SAFE.right - SAFE.left, textAlign: 'center'}}>
+        <Presence9 at={b.problem} dy={16} style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.title, letterSpacing: TRACK3.hero, lineHeight: 1.1, color: C.text}}>The problem is real</Presence9>
+        <Presence9 at={b.depends} dy={12} style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE.name, letterSpacing: TRACK3.label, color: C.muted, marginTop: 8}}>
+          and it depends on whether you pay <span style={{color: payP > 0.5 ? ROLE3.need : C.muted, fontWeight: WEIGHT3.hero}}>alone</span>
+        </Presence9>
       </div>
     </div>
   );

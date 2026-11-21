@@ -7,6 +7,8 @@
  * End: the composition is END_TAIL_FRAMES design frames LONGER than partFrames(9): the voiceover ends about 0.4 s after the last word
  * ("video"), too soon for a fade. EndCard keeps running through the tail; then the whole part fades to the background colour over the
  * last FADE_FRAMES design frames. Anything that assembles the parts by partFrames(n) must add this tail after Part 9's audio.
+ * iOS look (step 13): the boundary kick settles on EASE3.camera (same 5 %, same boundaries, gone after about 18 design frames; it was exp(-f / 6)) and the
+ * final fade runs on EASE3.enter over the same FADE_FRAMES. PART9_FRAMES, the boundaries and the tail are unchanged. The scenes' own pieces are in p9.
  * Composition "V3-P9" (Root.tsx), duration PART9_FRAMES.
  */
 import React from 'react';
@@ -16,6 +18,7 @@ import {HERO_BEATS_P9} from '../sfx3';
 import {Grade} from '../../components/Grade';
 import {toReal, useDesignFrame} from '../../clock';
 import {C} from '../../theme';
+import {EASE3, PUSH3} from '../system3';
 import {localStart, partFrames, partDesignFrames} from '../layout3';
 import {Recap} from './p9/Recap';
 import {SplitRent} from './p9/SplitRent';
@@ -28,21 +31,21 @@ import {EndCard, END_TAIL_FRAMES} from './p9/EndCard';
 export const PART9_FRAMES = partFrames(9) + toReal(END_TAIL_FRAMES);
 /** Clip boundaries inside the part, design frames (the five cuts). */
 export const PART9_BOUNDARIES = ['v3_31', 'v3_32', 'v3_33', 'v3_34', 'v3_35'].map((id) => localStart(id));
-const KICK = 0.05;
-const KICK_DECAY = 6;
+const KICK = PUSH3.boundaryKick; // 0.05
+const KICK_SETTLE = PUSH3.kickDecayFrames * 3; // the kick is gone after about 18 design frames
 /** The final fade (design frames), ending on the last frame of the part. */
 export const FADE_FRAMES = 18;
 const TOTAL_DESIGN = partDesignFrames(9) + END_TAIL_FRAMES;
 
 const BoundaryKick: React.FC<{children: React.ReactNode}> = ({children}) => {
   const f = useDesignFrame();
-  const k = PART9_BOUNDARIES.reduce((s, at) => (f >= at ? s + KICK * Math.exp(-(f - at) / KICK_DECAY) : s), 0);
+  const k = PART9_BOUNDARIES.reduce((s, at) => (f >= at ? s + KICK * (1 - EASE3.camera(Math.min(1, (f - at) / KICK_SETTLE))) : s), 0); // iOS camera ease back to 1
   return <div style={{position: 'absolute', inset: 0, transform: `scale(${1 + k})`, transformOrigin: '50% 50%'}}>{children}</div>;
 };
 
 const FinalFade: React.FC = () => {
   const f = useDesignFrame();
-  const o = Math.min(1, Math.max(0, (f - (TOTAL_DESIGN - FADE_FRAMES)) / FADE_FRAMES));
+  const o = EASE3.enter(Math.min(1, Math.max(0, (f - (TOTAL_DESIGN - FADE_FRAMES)) / FADE_FRAMES)));
   return <div style={{position: 'absolute', inset: 0, background: C.navy3, opacity: o, pointerEvents: 'none'}} />;
 };
 
