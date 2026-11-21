@@ -68,6 +68,15 @@ export interface GapBarProps {
    * bar grows); the gap between the green end and the marker is a flat red at SHORT_FILL_ALPHA with the shortfall figure and word.
    */
   flat?: boolean;
+  /**
+   * NEW, opt-in (default false: every other GapBar is unchanged; only acts when earned >= needed). Calm surplus: the earned bar is
+   * drawn ONCE as a pill, and the surplus is a striped mint band INSIDE it from the need marker to the bar end (clipped by the
+   * pill, no second box, no second glow). The need marker is exactly the bar's height, the white end highlight fades out before the
+   * bar stops growing and the gap-edge highlight is not drawn, and the earned label and the surplus figure never share a row.
+   */
+  surplusBand?: boolean;
+  /** NEW, with `surplusBand`: do not draw the bar's own surplus figure (the caller shows one "+$X" line itself, so only one figure is on screen). */
+  hideSurplusFigure?: boolean;
   style?: React.CSSProperties;
 }
 
@@ -91,7 +100,7 @@ const CHAR_W = 0.6;   // rough digit-text width as a fraction of the font size, 
  */
 export const GapBar: React.FC<GapBarProps> = ({
   earned, needed, at, dur = MOTION.countFrames, needAt, gapAt, gapDur = MOTION.countFrames,
-  variant = 'full', width, fullWidth = false, scaleMax, ghost, ghostAt, needWord = 'needed', gapWord = 'short', earnWord = 'earned', pulse = true, gapHero = false, anchor = false, headroom = 0, flat = false, style,
+  variant = 'full', width, fullWidth = false, scaleMax, ghost, ghostAt, needWord = 'needed', gapWord = 'short', earnWord = 'earned', pulse = true, gapHero = false, anchor = false, headroom = 0, flat = false, surplusBand = false, hideSurplusFigure = false, style,
 }) => {
   const f = useDesignFrame();
   const full = variant === 'full';
@@ -102,7 +111,8 @@ export const GapBar: React.FC<GapBarProps> = ({
   const max = scaleMax ?? Math.max(earned, needed, ghost?.earned ?? 0, ghost?.needed ?? 0) * (1 + Math.max(0, headroom));
 
   const growDur = flat ? EARN_GROW_FRAMES : dur;
-  const over = flat ? 0 : OVERHANG;                    // flat: the need marker never sticks out of the bar
+  const band = surplusBand && earned >= needed;
+  const over = flat || band ? 0 : OVERHANG;                    // flat: the need marker never sticks out of the bar
   const tNeed = needAt ?? (flat ? at - MOTION.enterFrames : at + dur);
   const tGap = gapAt ?? tNeed + MOTION.enterFrames;
 
@@ -145,7 +155,8 @@ export const GapBar: React.FC<GapBarProps> = ({
   const earnLabelW = full ? earnText.length * TYPE3.label * CHAR_W : 0;
   const gapTextW = (`−${usd(Math.abs(needed - earned))}`.length * figSize * CHAR_W) + (full ? 16 + gapWord.length * TYPE3.label * CHAR_W : 0);
   const heroSize = TYPE3.heroMax;
-  const stack = full && (hero || earnLabelW + gapTextW + 32 > needPx); // earned figure and gap figure would meet (always in hero mode): gap goes on its own line
+  const bandFigW = (`+${usd(Math.abs(needed - earned))}`.length * figSize * CHAR_W) + (full ? 16 + 'clear'.length * TYPE3.label * CHAR_W : 0);
+  const stack = full && (hero || (band ? !hideSurplusFigure && earnLabelW + bandFigW + 96 > needPx : earnLabelW + gapTextW + 32 > needPx)); // band: wider clearance, and no second row when the figure is hidden // earned figure and gap figure would meet (always in hero mode): gap goes on its own line
   const gapTop = belowTop + (stack ? TYPE3.label + 14 : 0) - (full ? 8 : 4);
   const belowH = (hero ? Math.round(heroSize * 1.05) + 10 : full ? TYPE.figure + 20 : figSize + 14) + (stack ? TYPE3.label + 14 : 0);
   const height = belowTop + belowH;
@@ -175,19 +186,23 @@ export const GapBar: React.FC<GapBarProps> = ({
       )}
 
       {/* gap segment (between earned and needed): a lit gradient with a glow (red; mint surplus when earned covers the need) */}
-      <div style={{position: 'absolute', left: clear ? needPx : earnPx, top, width: gapPx * gapP, height: barH, borderRadius: flat ? `0 ${segRadius}px ${segRadius}px 0` : segRadius, boxSizing: 'border-box', opacity: tGap <= f ? 1 : 0, ...(flat ? {background: `${segColor}${Math.round(SHORT_FILL_ALPHA * 255).toString(16).padStart(2, '0')}`} : gapGlow3(segColor, hero ? glowStrength * 0.35 : glowStrength)), ...(hero && !flat ? {background: `repeating-linear-gradient(-45deg, ${segColor}F2 0px, ${segColor}F2 12px, ${segColor}55 12px, ${segColor}55 24px)`, backgroundPosition: `${stripeShift}px 0px`, border: `3px solid ${segColor}`} : {})}} />
-      {gapFilling && gapPx * gapP > 12 && (
+      {!band && <div style={{position: 'absolute', left: clear ? needPx : earnPx, top, width: gapPx * gapP, height: barH, borderRadius: flat ? `0 ${segRadius}px ${segRadius}px 0` : segRadius, boxSizing: 'border-box', opacity: tGap <= f ? 1 : 0, ...(flat ? {background: `${segColor}${Math.round(SHORT_FILL_ALPHA * 255).toString(16).padStart(2, '0')}`} : gapGlow3(segColor, hero ? glowStrength * 0.35 : glowStrength)), ...(hero && !flat ? {background: `repeating-linear-gradient(-45deg, ${segColor}F2 0px, ${segColor}F2 12px, ${segColor}55 12px, ${segColor}55 24px)`, backgroundPosition: `${stripeShift}px 0px`, border: `3px solid ${segColor}`} : {})}} />}
+      {!band && gapFilling && gapPx * gapP > 12 && (
         <div style={{position: 'absolute', left: (clear ? needPx : earnPx) + gapPx * gapP - 4, top: top + 4, width: 6, height: barH - 8, borderRadius: 3, background: '#fff', opacity: 0.85, boxShadow: `0 0 18px ${segColor}`}} />
       )}
 
       {/* earned bar: gradient, soft inner highlight and a gentle outer glow */}
-      <div style={{position: 'absolute', left: 0, top, width: earnPx * grow, height: barH, borderRadius: flat ? `${segRadius}px 0 0 ${segRadius}px` : barH / 2, opacity: recede, background: flat ? barColor : earnedGrad, boxShadow: flat ? 'none' : hero ? 'inset 0 2px 0 rgba(255,255,255,0.30), inset 0 -8px 16px rgba(0,0,0,0.16)' : `inset 0 2px 0 rgba(255,255,255,0.38), inset 0 -8px 16px rgba(0,0,0,0.16), 0 0 36px ${barColor}55`}} />
-      {earnGrowing && earnPx * grow > 16 && (
-        <div style={{position: 'absolute', left: earnPx * grow - 4, top: top + 6, width: 6, height: barH - 12, borderRadius: 3, background: '#fff', opacity: 0.75 * recede, boxShadow: `0 0 16px ${barColor}`}} />
+      <div style={{position: 'absolute', left: 0, top, width: earnPx * grow, height: barH, borderRadius: flat ? `${segRadius}px 0 0 ${segRadius}px` : barH / 2, overflow: band ? 'hidden' : undefined, opacity: recede, background: flat ? barColor : earnedGrad, boxShadow: flat ? 'none' : hero ? 'inset 0 2px 0 rgba(255,255,255,0.30), inset 0 -8px 16px rgba(0,0,0,0.16)' : `inset 0 2px 0 rgba(255,255,255,0.38), inset 0 -8px 16px rgba(0,0,0,0.16), 0 0 36px ${barColor}55`}}>
+        {band && (
+          <div style={{position: 'absolute', left: needPx, top: 0, bottom: 0, width: Math.max(0, Math.min(gapPx * gapP, earnPx * grow - needPx)), backgroundImage: `repeating-linear-gradient(-45deg, ${mix(ROLE3.clear, '#ffffff', 0.4)} 0px, ${mix(ROLE3.clear, '#ffffff', 0.4)} 12px, ${ROLE3.clear} 12px, ${ROLE3.clear} 24px)`, backgroundPosition: '0px 0px'}} />
+        )}
+      </div>
+      {earnGrowing && earnPx * grow > 16 && (!band || grow < 0.95) && (
+        <div style={{position: 'absolute', left: earnPx * grow - 4, top: top + 6, width: 6, height: barH - 12, borderRadius: 3, background: '#fff', opacity: 0.75 * recede * (band ? Math.max(0, Math.min(1, (0.95 - grow) / 0.15)) : 1), boxShadow: `0 0 16px ${barColor}`}} />
       )}
 
       {/* need marker + label */}
-      <div style={{position: 'absolute', left: needPx - (flat ? NEED_MARKER_W : 6) / 2, top: top - over, width: flat ? NEED_MARKER_W : 6, height: (barH + over * 2) * markerP, background: ROLE3.need, opacity: 1 - 0.35 * dim, borderRadius: flat ? 0 : 3, transformOrigin: 'top', boxShadow: flat || hero ? 'none' : `0 0 ${20 + 18 * Math.sin(markerP * Math.PI)}px ${ROLE3.need}99`}} />
+      <div style={{position: 'absolute', left: needPx - (flat || band ? NEED_MARKER_W : 6) / 2, top: top - over, width: flat || band ? NEED_MARKER_W : 6, height: (barH + over * 2) * markerP, background: ROLE3.need, opacity: 1 - 0.35 * dim, borderRadius: flat || band ? 0 : 3, transformOrigin: 'top', boxShadow: flat || band || hero ? 'none' : `0 0 ${20 + 18 * Math.sin(markerP * Math.PI)}px ${ROLE3.need}99`}} />
       <div style={{position: 'absolute', left: needPx, top: needTop, transform: `translateX(${needAlignRight ? '-100%' : '0'}) translateY(${(1 - markerP) * -10}px)`, opacity: markerP * recede, paddingRight: needAlignRight ? 14 : 0, paddingLeft: needAlignRight ? 0 : 14, whiteSpace: 'nowrap', fontFamily: FONT.text, fontWeight: 700, fontSize: labelSize, lineHeight: 1.1, color: ROLE3.need, ...NUM3}}>
         {needText}
       </div>
@@ -213,12 +228,12 @@ export const GapBar: React.FC<GapBarProps> = ({
       )}
 
       {/* the counting gap / surplus value, right-aligned to the need marker (hero mode: the biggest type on screen) */}
-      <div style={{position: 'absolute', right: W - needPx, top: gapTop, whiteSpace: 'nowrap', textAlign: 'right'}}>
+      {!(band && hideSurplusFigure) && <div style={{position: 'absolute', right: W - needPx, top: gapTop, whiteSpace: 'nowrap', textAlign: 'right'}}>
         <CountMoney from={0} to={Math.abs(needed - earned)} at={tGap} dur={gapDur} color={segColor} size={hero ? heroSize : figSize} prefix={clear ? '+' : '−'} />
         {full && (
           <span style={{marginLeft: 16, opacity: tGap <= f ? 1 : 0, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE3.label, color: C.muted, verticalAlign: 'baseline'}}>{clear ? 'clear' : gapWord}</span>
         )}
-      </div>
+      </div>}
     </div>
   );
 };

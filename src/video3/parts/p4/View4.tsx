@@ -10,7 +10,7 @@
  *   3 clears    ClearingCounter (corner) counts from the one-bedroom result up to the split-rent result (10)
  *   4 every..city ghost list: each city's surplus (mint), staggered from "every" to "city"
  *   5 chicago   hero = Chicago GapBar (needed = neededPay / SPLIT): earned bar, need marker, mint surplus counts; punch at its figure
- *   6 miami     hero = Miami GapBar on the same scale; "only" cues the "only +$" line
+ *   6 miami     hero = Miami GapBar on the same scale (surplus band inside the bar, its own counter hidden); "only" cues the "only +$" line, the single surplus figure
  * Not rendered.
  */
 import React from 'react';
@@ -87,13 +87,13 @@ const Scene: React.FC = () => {
         {/* 5 */}
         <Phase at={b.chicago} outAt={b.miami}>
           <CityName name={chicago.name} />
-          <GapBar earned={chicago.wageYearly} needed={chicago.neededPay / SPLIT} scaleMax={barMax} width={W} at={b.chicago} dur={b.chicagoFigure - b.chicago} needAt={b.chicagoFigure - MOTION.enterFrames} gapAt={b.chicagoFigure} />
+          <GapBar earned={chicago.wageYearly} needed={chicago.neededPay / SPLIT} scaleMax={barMax} width={W} surplusBand at={b.chicago} dur={b.chicagoFigure - b.chicago} needAt={b.chicagoFigure - MOTION.enterFrames} gapAt={b.chicagoFigure} />
         </Phase>
 
         {/* 6 */}
         <Phase at={b.miami}>
           <CityName name={miami.name} />
-          <GapBar earned={miami.wageYearly} needed={miami.neededPay / SPLIT} scaleMax={barMax} width={W} at={b.miami} dur={b.miamiFigure - b.miami} needAt={b.miamiFigure - MOTION.enterFrames} gapAt={b.miamiFigure} />
+          <GapBar earned={miami.wageYearly} needed={miami.neededPay / SPLIT} scaleMax={barMax} width={W} surplusBand hideSurplusFigure at={b.miami} dur={b.miamiFigure - b.miami} needAt={b.miamiFigure - MOTION.enterFrames} gapAt={b.miamiFigure} />
           <Presence at={b.only} dy={8} style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.number, color: ROLE3.clear, textAlign: 'center'}}>
             only +{usd(round0(miami.splitRentSurplus))}
           </Presence>

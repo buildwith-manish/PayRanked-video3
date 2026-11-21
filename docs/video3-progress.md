@@ -475,3 +475,15 @@ Not verified: anything visual.
 - File: src/video3/parts/p4/View3.tsx (Chicago one-bedroom cards, BigCard). Cause: the figure was a fixed 150 px; "$57,520" is about 670 px wide at that size and the card's inner width is 562 px, so it ran out of the right edge.
 - Fix: the figure size is fitted to the card: `fitFigure(width, texts)` = floor((card width - 2 x 28 padding - 2 x 3 border) / (longest text length x 0.68 em)), capped at 150, and both cards use the same size (the longer figure decides; about 121 px for "$57,520"). Padding 36 to 28. The width factor 0.68 em per character is an estimate for the display font, not measured. No data, count or cue change.
 - tsc --noEmit: no errors (one run). Not verified: anything visual. Check the "pay needed" card once the count has finished.
+
+## Task SURPLUS-BAR: one surplus figure and a calm surplus band in View 4 (done, tsc only, not rendered)
+- Clip: View 4 is `v3_16` in this repo (`v3_20` is Atlanta); file src/video3/parts/p4/View4.tsx. Design frames to check are relative to that clip's start.
+- A (two figures): the Miami GapBar's own counter is hidden (`hideSurplusFigure`), so "only +$X" (cue `only`) is the single surplus figure. `only` and `five` cues, needAt/gapAt and the band fill timing are unchanged. Chicago has no "only" line, so its counter (from `twenty`) never overlapped anything and stays.
+- B (components/GapBar.tsx): new opt-in props `surplusBand` and `hideSurplusFigure` (default false; only act when earned >= needed). Short bars and every other GapBar call are unchanged (no other caller passes them).
+  - The earned bar is drawn once as a pill (overflow hidden). The surplus is a striped band inside it from the need marker to the bar end (ROLE3.clear against a lighter mix of it), clipped by the pill: no second box, no second glow, no second set of corners. The old gap-segment box and its edge highlight are not drawn in this mode.
+  - Need marker: exactly the bar's height (no overhang, NEED_MARKER_W wide, no glow). That makes the bar block 12 px less tall at the top and bottom than before in this mode.
+  - The white end highlight on the growing bar fades out between 85 % and 95 % of the grow and is gone before the bar stops.
+  - Earned label vs surplus figure: the figure stays right-aligned to the need marker; it drops to its own line when the two would be closer than 96 px (was 32 px, using the width of "clear").
+  - All numbers still from data.ts (needed = neededPay / SPLIT, surplus = earned - needed).
+- Check by eye: v3_16 frames about the Chicago bar fill and the Miami bar fill (`miami` to `five`), the frames after `only` (one figure only, "only +$X" clear of the earned label), and a short bar in another scene (Houston or New York).
+- Not verified: anything visual.
