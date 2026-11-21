@@ -595,3 +595,24 @@ Not verified: anything visual.
 - Audio: new composition `V3-Audio` in src/Root.tsx (320x180, `Video3Audio end={V3_FULL_FRAMES}`, the same component Full3 mounts) rendered ONCE to wav in the `audio` job (length-checked against the plan), mixed in at the end at -14 LUFS / AAC 320k (same loudnorm step as render.yml). No per-piece audio, so no joins.
 - Concat job: needs plan + render + audio; checks every piece exists with the right length, joins by stream copy, checks video vs soundtrack length (< 0.25 s), uploads artifact `final-video3`. No YouTube upload step. Failed pieces: "Re-run failed jobs" renders only those.
 - Checked locally: YAML parses, tsc --noEmit passes, plan logic covers all frames. Not verified: any CI run, `npx tsx` inside CI, V3-Audio rendering, join of 133 pieces. Not tuned: no heavy-first ordering (pieces are queued in time order).
+
+## iOS migration plan (branch video-3-ios, started from origin/video-3 at ea3a394)
+Goal: iOS-style premium motion and look. Only the SHAPE of each move changes, never when it starts or ends: no voiceover-synced beat, cue word, clip id, export or frame count moves. Fonts: Inter. Baseline frame check saved in docs/ios-baseline-frames.txt (V3-Full 35732 render frames); every step must keep `npx tsx scripts/check_v3_chapters.ts` identical to it.
+0. Branch video-3-ios + baseline frames (done, this commit; no source file changed).
+1. Easing tokens: EASE3 enter / settle / exit as iOS curves, spring3 helper, one OVERSHOOT constant (system3.ts, motion.ts only).
+2. Sub-frame smoothness: check that motion is evaluated per render frame (60 fps), not snapped to the 30 fps design frame (clock.ts).
+3. Inter: FONT3 tokens, tabular numbers, tracking tokens; check nothing wraps.
+4. Materials tokens: squircle radii, 3 soft shadow levels, glass surface, Glass.tsx (no scene changed yet).
+5. Part 1 adopts the new tokens and materials.
+6. Part 5 (early, to compare side by side with video-3).
+7. Part 2.
+8. Part 3.
+9. Part 4.
+10. Part 6.
+11. Part 7.
+12. Part 8.
+13. Part 9.
+14. Camera (PUSH3 gentler, EASE3.camera) and sound (about 20 % softer whoosh and hit gains; no cue frame moves).
+15. Final check: frame check identical to the baseline, tsc --noEmit once, 5 frames to compare by eye against video-3.
+Note: the list was first described as steps 1 to 12; counting parts 1 to 9 separately it comes to 15, so this plan numbers all of them.
+- Not verified: anything visual.

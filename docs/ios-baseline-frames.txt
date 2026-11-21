@@ -1,0 +1,12 @@
+V3-Full total render frames: 35732
+voiceover render frames: 35659
+part 9 composition frames (voice + tail): 5486
+part 1: partStartFrame=0 (render 0)  partFrames=3996
+part 2: partStartFrame=1998 (render 3996)  partFrames=4436
+part 3: partStartFrame=4216 (render 8432)  partFrames=2168
+part 4: partStartFrame=5300 (render 10600)  partFrames=6320
+part 5: partStartFrame=8460 (render 16920)  partFrames=4200
+part 6: partStartFrame=10560 (render 21120)  partFrames=1798
+part 7: partStartFrame=11459 (render 22918)  partFrames=2484
+part 8: partStartFrame=12701 (render 25402)  partFrames=4844
+part 9: partStartFrame=15123 (render 30246)  partFrames=5414
