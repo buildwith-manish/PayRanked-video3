@@ -1,35 +1,35 @@
 /**
  * Chapters: a zero-duration overlay for V3-Full. Mounted ONCE in Full3.tsx above the parts, on the MASTER timeline (design frame 0 =
- * start of the voiceover), so it adds no frame and moves nothing. Two things are drawn:
- *
- * 1. At each chapter start, for CHAPTER_TIMING.total (2 s): a thin amber vertical line (the 30% line motif) sweeps left to right, the
- *    tag "CHAPTER 02 OF 06" and the title rise from behind a mask line in the lower third, over a soft dark gradient that sits behind
- *    the text only (no full-screen scrim, no blur). Nothing of it stays after the 2 s.
- * 2. Always: a 4 px hairline along the very top edge (y 0 to 4, outside SAFE) that fills with ROLE3.need up to the current position of
- *    the video, with a small notch at each chapter start. Quiet (opacity 0.5).
+ * start of the voiceover), so it adds no frame and moves nothing. At each chapter start, for CHAPTER_TIMING.total (2 s):
+ * a thin amber vertical line (the 30% line motif) with a short fading tail sweeps left to right, and the tag "CHAPTER 02 OF 06" and the
+ * title rise from behind a mask line in the lower third, over a soft dark gradient that sits behind the text only (no full-screen
+ * scrim, no blur). Nothing of it stays after the 2 s. (The top progress hairline was removed.)
  *
  * Keep-clear zones (never drawn on): the countdown rail strip (top right), the kicker (top left, y < HERO_ZONE3.top) and the footer
  * strip (y >= FOOTER_STRIP3.top). The line spans only HERO_ZONE3's y range; the gradient ends above the footer strip.
  */
 import React from 'react';
-import {AbsoluteFill, useVideoConfig} from 'remotion';
-import {K, useDesignFrame} from '../clock';
-import {C, W} from '../theme';
+import {AbsoluteFill} from 'remotion';
+import {useDesignFrame} from '../clock';
+import {C} from '../theme';
 import {ramp} from '../motion';
 import {MaskLine} from '../components/MaskText';
 import {CHAPTERS, CHAPTER_STARTS, CHAPTER_TIMING as T} from './chapters';
 import {EASE3, FONT3, FOOTER_STRIP3, HERO_ZONE3, NUM3, ROLE3, SAFE, TYPE, TYPE3} from './system3';
 
-/** Title baseline target (px): between y 880 and 970, clear of the footer strip (998 to 1032). */
-const TITLE_BASELINE = 926;
-/** Distance from the top of an 84 px line box (line-height 1) to its baseline, estimated at 0.84 em. */
-const TITLE_TOP = Math.round(TITLE_BASELINE - TYPE.title * 0.84);
+/**
+ * Text block anchored by its BOTTOM edge (so a font-metric error cannot push it out of the lower third): the title's line box ends at
+ * TITLE_BOTTOM, which puts its baseline at about y 938 (inside y 880 to 970, clear of the footer strip at 998).
+ */
+const TITLE_BOTTOM = 952;
+const TITLE_TOP = TITLE_BOTTOM - TYPE.title;
 const TAG_GAP = 18;
 const TAG_TOP = TITLE_TOP - TAG_GAP - TYPE3.labelMin;
-/** Gradient box: starts above the tag, ends 6 px above the footer strip. */
-const GRAD_TOP = TAG_TOP - 90;
+/** Gradient box: starts above the tag, ends 6 px above the footer strip. Wide and tall enough for the longest title. */
+const GRAD_TOP = TAG_TOP - 110;
 const GRAD_H = FOOTER_STRIP3.top - 6 - GRAD_TOP;
-const GRAD_W = 1500;
+const GRAD_W = 1680;
+const TAIL_W = 140; // fading tail behind the line
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -39,6 +39,7 @@ const Overlay: React.FC<{start: number; local: number; n: number; title: string}
   const sweepP = ramp(local, 0, T.sweep, EASE3.enter);
   const lineOut = ramp(local, T.sweep, T.sweep + T.lineOut, EASE3.exit);
   const lineX = sweepP * (SAFE.right - SAFE.left) + SAFE.left - 2; // from the left margin to the right margin
+  const lineA = (1 - lineOut) * (sweepP > 0 ? 1 : 0);
   // gradient: in with the sweep, out with the text
   const gradIn = ramp(local, 0, T.sweep, EASE3.enter);
   const gradOut = ramp(local, T.total - T.lineOut - 4, T.total - 4, EASE3.exit);
@@ -48,58 +49,43 @@ const Overlay: React.FC<{start: number; local: number; n: number; title: string}
   const tagLeave = T.total - Math.round(T.tagDur * 0.7) - 4;
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>
-      {/* soft dark gradient behind the text only */}
+      {/* soft dark gradient behind the text only: dense core (reads over bright scenes), long soft falloff (scene stays visible) */}
       <div
         style={{
           position: 'absolute', left: 0, top: GRAD_TOP, width: GRAD_W, height: GRAD_H, opacity: gradA,
-          background: `radial-gradient(ellipse 100% 100% at 6% 62%, ${C.navy3}E6 0%, ${C.navy3}B3 42%, ${C.navy3}00 100%)`,
+          background: `radial-gradient(ellipse 100% 100% at 5% 64%, ${C.navy3}F2 0%, ${C.navy3}D9 34%, ${C.navy3}80 62%, ${C.navy3}00 100%)`,
         }}
       />
-      {/* the amber line: only inside the hero zone's y range, so it never crosses the rail, the kicker or the footer */}
+      {/* the amber line + its tail: only inside the hero zone's y range, so they never cross the rail, the kicker or the footer */}
+      <div
+        style={{
+          position: 'absolute', left: lineX - TAIL_W, top: HERO_ZONE3.top, width: TAIL_W, height: HERO_ZONE3.height,
+          background: `linear-gradient(90deg, ${ROLE3.need}00 0%, ${ROLE3.need}40 100%)`, opacity: lineA,
+        }}
+      />
       <div
         style={{
           position: 'absolute', left: lineX, top: HERO_ZONE3.top, width: 4, height: HERO_ZONE3.height,
-          background: ROLE3.need, opacity: (1 - lineOut) * (sweepP > 0 ? 1 : 0), borderRadius: 2,
-          boxShadow: `0 0 18px ${ROLE3.need}66`,
+          background: ROLE3.need, opacity: lineA, borderRadius: 2, boxShadow: `0 0 18px ${ROLE3.need}66`,
         }}
       />
       {/* tag + title, left aligned at the margin */}
-      <div style={{position: 'absolute', left: SAFE.left, top: TAG_TOP, whiteSpace: 'nowrap', fontFamily: FONT3.label, fontWeight: 700, fontSize: TYPE3.labelMin, lineHeight: 1, letterSpacing: 8, textTransform: 'uppercase', color: ROLE3.need, ...NUM3}}>
+      <div style={{position: 'absolute', left: SAFE.left, top: TAG_TOP, whiteSpace: 'nowrap', fontFamily: FONT3.label, fontWeight: 700, fontSize: TYPE3.labelMin, lineHeight: 1, letterSpacing: 8, textTransform: 'uppercase', color: ROLE3.need, textShadow: '0 2px 12px rgba(2,6,14,0.7)', ...NUM3}}>
         <MaskLine start={start + T.tagAt} dur={T.tagDur} leaveAt={start + tagLeave}>
           {`Chapter ${pad2(n)} of ${pad2(CHAPTERS.length)}`}
         </MaskLine>
       </div>
-      <div style={{position: 'absolute', left: SAFE.left, top: TITLE_TOP, whiteSpace: 'nowrap', fontFamily: FONT3.num, fontWeight: 700, fontSize: TYPE.title, lineHeight: 1, color: C.text, textShadow: '0 6px 24px rgba(2,6,14,0.55)'}}>
+      <div style={{position: 'absolute', left: SAFE.left, top: TITLE_TOP, whiteSpace: 'nowrap', fontFamily: FONT3.num, fontWeight: 700, fontSize: TYPE.title, lineHeight: 1, color: C.text, textShadow: '0 2px 10px rgba(2,6,14,0.75), 0 6px 28px rgba(2,6,14,0.6)'}}>
         <MaskLine start={start + T.titleAt} dur={T.titleDur} leaveAt={start + titleLeave}>{title}</MaskLine>
       </div>
     </AbsoluteFill>
   );
 };
 
-/** The hairline at the very top edge: track, fill up to the current position, one notch per chapter start. */
-const Progress: React.FC<{f: number; total: number}> = ({f, total}) => {
-  const p = Math.min(1, Math.max(0, f / total));
-  return (
-    <div style={{position: 'absolute', left: 0, top: 0, width: W, height: 4, opacity: 0.5}}>
-      <div style={{position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.22)'}} />
-      <div style={{position: 'absolute', left: 0, top: 0, height: 4, width: p * W, background: ROLE3.need}} />
-      {CHAPTER_STARTS.map((s, i) => (
-        <div key={i} style={{position: 'absolute', left: Math.min(W - 3, (s / total) * W), top: 0, width: 3, height: 12, background: C.text}} />
-      ))}
-    </div>
-  );
-};
-
 export const Chapters: React.FC = () => {
   const f = useDesignFrame(); // master design frame (the component is mounted outside every Sequence)
-  const {durationInFrames} = useVideoConfig();
-  const total = durationInFrames / K; // design frames of the whole video
-  const active = CHAPTERS.find((c, i) => f >= CHAPTER_STARTS[i] && f < CHAPTER_STARTS[i] + T.total);
-  const i = active ? CHAPTERS.indexOf(active) : -1;
-  return (
-    <AbsoluteFill style={{pointerEvents: 'none'}}>
-      <Progress f={f} total={total} />
-      {active ? <Overlay start={CHAPTER_STARTS[i]} local={f - CHAPTER_STARTS[i]} n={active.n} title={active.title} /> : null}
-    </AbsoluteFill>
-  );
+  const i = CHAPTERS.findIndex((_, k) => f >= CHAPTER_STARTS[k] && f < CHAPTER_STARTS[k] + T.total);
+  if (i < 0) return null; // outside the 2 s windows nothing is drawn
+  const c = CHAPTERS[i];
+  return <Overlay start={CHAPTER_STARTS[i]} local={f - CHAPTER_STARTS[i]} n={c.n} title={c.title} />;
 };

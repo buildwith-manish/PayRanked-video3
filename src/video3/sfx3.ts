@@ -7,7 +7,7 @@
  */
 import {Cue} from '../audio/cues';
 import {localStart, partStartFrame} from './layout3';
-import {CHAPTERS, CHAPTER_TITLE_LAND, chapterStartFrame} from './chapters';
+import {CHAPTERS, CHAPTER_SFX_GAIN, CHAPTER_TITLE_LAND, chapterStartFrame} from './chapters';
 import {coldOpenCues} from './parts/p1/ColdOpen';
 import {ruleP1Cues} from './parts/p1/Rule';
 import {thingsCues} from './parts/p1/Things';
@@ -119,8 +119,8 @@ const PART_CUES: Cue[][] = [part1Cues, part2Cues, part3Cues, part4Cues, part5Cue
 export const chapterCues: Cue[] = CHAPTERS.flatMap((c) => {
   const s = chapterStartFrame(c);
   return [
-    {sfx: 'whoosh_m', at: s, gain: 0.25},
-    {sfx: 'chip_0', at: s + CHAPTER_TITLE_LAND, gain: 0.25},
+    {sfx: 'whoosh_m', at: s, gain: CHAPTER_SFX_GAIN},
+    {sfx: 'chip_0', at: s + CHAPTER_TITLE_LAND, gain: CHAPTER_SFX_GAIN},
   ] as Cue[];
 });
 export const VIDEO3_CUES: Cue[] = [

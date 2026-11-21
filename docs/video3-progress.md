@@ -537,3 +537,14 @@ Not verified: anything visual.
 - Re-checked: `npx tsx scripts/check_v3_chapters.ts` output identical to the first run (diff empty); all starts inside their part and more than 90 frames from its end (chapter 1 has 857); chapter lengths 28.9 / 110 / 122 / 126 / 79 / 90 s plus the 38 s hook; `npx tsc --noEmit` no errors.
 - Check by eye: V3-Full frames 1141 design (about 2283 render) to +60 design frames, over the rule formula scene.
 - Not verified: anything visual.
+
+## Task CHAPTERS-3: polish pass, top progress line removed (done, tsc only, not rendered)
+- Removed the top progress hairline and its notches (Chapters.tsx now draws only the 2 s chapter overlay; nothing is drawn outside those windows).
+- Text anchored by its bottom edge (title line box ends at y 952, baseline about y 938) so a font-metric error cannot leave the lower third; tag and title got a tighter dark text-shadow.
+- Gradient: denser core and a longer soft falloff (1680 px wide, ends 6 px above the footer strip), still no blur and no full-screen scrim.
+- Sweep: easing unchanged (EASE3.enter / EASE3.exit); added a 140 px fading amber tail behind the line to soften the fast start. Same y range (hero zone).
+- Chapter 3 now lands on the word "wage" in v3_12 (part 4 + 81.0 = 2:59) instead of "wait", where the interruption's glitch is at full strength; "wage" is where its dark cut fades out. YouTube list updated (2:59).
+- SFX gain is one constant, CHAPTER_SFX_GAIN (0.25) in chapters.ts, to tune by ear; cues stay non-hero.
+- Checks: frame check output identical to the first run (diff empty); all starts inside their part, more than 90 frames from its end (smallest margin 857); `npx tsc --noEmit` no errors.
+- Check by eye: chapter 3 at design frame 5381 (+60), over the interruption's calm after the cut; the tail behind the line; text readability over bright scenes.
+- Not verified: anything visual.
