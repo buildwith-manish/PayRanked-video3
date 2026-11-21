@@ -9,18 +9,21 @@
  *   4 paycheck     pay column: Miami's pay row; the amount counts at "forty"; at "lowest" "lowest of all ten" and the two rows above it (punch)
  *   5 third        "3rd-highest rent" under Miami's rent row; the second "lowest" swaps the pay row's tag to "lowest pay"
  *   6 combination  the other rows dim, both Miami rows pulse, a "+" joins the columns, the line "3rd-highest rent, lowest pay" (punch)
+ * iOS look (step 12): the ladder rows are glass (squircle, role-colour ring, no glow; the combination raises them to level 3), the "+" is a glass circle, the closing line a glass pill;
+ * rows enter with opacity on EASE3.enter and rise / scale on the settle spring, the pay count is EASE3.count (local helpers in p8/ios8.tsx). No start, end or duration moved.
  * Not rendered. Plot box, label positions (they may collide with a neighbouring dot) and caption widths are unchecked by eye.
  */
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {CountdownRail} from '../../components/CountdownRail';
 import {byName, facts, metros, round0} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, FOOTER, MOTION, ROLE3, SAFE, TYPE, TYPE3, usd} from '../../system3';
-import {NUM_WORDS, Presence, ramp} from '../p4/presence';
+import {EASE3, FOOTER, FONT3, MOTION, NUM3, ROLE3, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3, usd} from '../../system3';
+import {NUM_WORDS} from '../p4/presence';
+import {PILL, Presence, ramp} from './ios8';
 import {DEEP_RED} from '../p7/Phoenix';
 import {FinaleLight, SlowPush} from './finale';
 
@@ -194,7 +197,7 @@ export const miamiRentLabelOverlaps = (): string[] => {
 };
 
 const tag = (color: string): React.CSSProperties => ({
-  position: 'absolute', fontFamily: FONT.text, fontSize: TYPE3.labelMin, fontWeight: 700, letterSpacing: 2, color, textTransform: 'uppercase', whiteSpace: 'nowrap',
+  position: 'absolute', fontFamily: FONT3.label, fontSize: TYPE3.labelMin, fontWeight: WEIGHT3.support, letterSpacing: `${TRACK3.caps}em`, color, textTransform: 'uppercase', whiteSpace: 'nowrap',
 });
 
 /** One table caption, positioned from its box; right/center captions keep their anchor whatever the real text width. */
@@ -238,27 +241,26 @@ type LadderRow = {
 const Ladder: React.FC<LadderRow> = ({name, chip, figure, figureColor, at, top, left, accent, subs = [], dim, scale, glow, figureAt}) => {
   const f = useDesignFrame();
   const p = ramp(f, at);
+  const rise = ramp(f, at, MOTION.enterFrames, EASE3.settle);
   if (p <= 0.001) return null;
   const hasSub = subs.length > 0;
   const miamiRow = accent === DEEP_RED;
   return (
     <div
       style={{
-        position: 'absolute', left, top, width: COL_W, height: ROW_H, boxSizing: 'border-box', borderRadius: 22,
-        opacity: p * dim, transform: `translateY(${(1 - p) * 22}px) scale(${scale})`, transformOrigin: '50% 50%',
-        background: miamiRow ? `${DEEP_RED}2E` : accent ? `${accent}1F` : 'rgba(255,255,255,0.05)',
-        border: `3px solid ${accent ?? 'rgba(255,255,255,0.14)'}`,
-        boxShadow: glow > 0.01 ? `0 0 ${50 * glow}px ${DEEP_RED}AA` : 'none',
-        fontFamily: FONT.text,
+        position: 'absolute', left, top, width: COL_W, height: ROW_H, boxSizing: 'border-box',
+        opacity: p * dim, transform: `translateY(${(1 - rise) * 22}px) scale(${scale * (0.97 + 0.03 * rise)})`, transformOrigin: '50% 50%',
+        ...glassStyle3({level: glow > 0.01 ? 3 : 1, radius: 'card', accent}),
+        fontFamily: FONT3.label,
       }}
     >
-      <div style={{position: 'absolute', left: 24, top: (ROW_H - 6 - 64) / 2, width: 64, height: 64, borderRadius: 999, background: accent ?? ROLE3.ghost, color: miamiRow ? '#FFFFFF' : '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE3.label, fontVariantNumeric: 'tabular-nums'}}>{chip}</div>
-      <div style={{position: 'absolute', left: 108, top: hasSub ? 6 : 0, height: hasSub ? 60 : ROW_H - 6, display: 'flex', alignItems: 'center', fontWeight: 700, fontSize: TYPE.name, lineHeight: 1.1, color: '#E8EEF7', whiteSpace: 'nowrap'}}>{name}</div>
+      <div style={{position: 'absolute', left: 24, top: (ROW_H - 6 - 64) / 2, width: 64, height: 64, ...PILL, background: accent ?? ROLE3.ghost, color: miamiRow ? '#FFFFFF' : '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', ...NUM3, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE3.label}}>{chip}</div>
+      <div style={{position: 'absolute', left: 108, top: hasSub ? 6 : 0, height: hasSub ? 60 : ROW_H - 6, display: 'flex', alignItems: 'center', fontWeight: WEIGHT3.support, fontSize: TYPE.name, lineHeight: 1.1, color: '#E8EEF7', whiteSpace: 'nowrap'}}>{name}</div>
       {subs.map((sub) => {
         const o = ramp(f, sub.at) * (sub.outAt === undefined ? 1 : 1 - ramp(f, sub.outAt));
-        return <div key={sub.text} style={{position: 'absolute', left: 108, top: 70, fontWeight: 700, fontSize: TYPE3.labelMin, lineHeight: 1.1, color: sub.color, whiteSpace: 'nowrap', opacity: o}}>{sub.text}</div>;
+        return <div key={sub.text} style={{position: 'absolute', left: 108, top: 70, fontWeight: WEIGHT3.label, fontSize: TYPE3.labelMin, lineHeight: 1.1, color: sub.color, whiteSpace: 'nowrap', opacity: o}}>{sub.text}</div>;
       })}
-      <div style={{position: 'absolute', right: 24, top: 0, height: ROW_H - 6, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.stat, color: figureColor, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', opacity: figureAt === undefined ? 1 : ramp(f, figureAt)}}>{figure}</div>
+      <div style={{position: 'absolute', right: 24, top: 0, height: ROW_H - 6, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', ...NUM3, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.stat, color: figureColor, whiteSpace: 'nowrap', opacity: figureAt === undefined ? 1 : ramp(f, figureAt)}}>{figure}</div>
     </div>
   );
 };
@@ -270,7 +272,7 @@ const Scene: React.FC = () => {
   const dimOthers = 1 - 0.6 * comb; // everything but the two Miami rows steps back when they are joined
   const pulse = f >= b.combination ? 1 + 0.04 * Math.sin(((f - b.combination) / enter) * Math.PI) * Math.exp(-(f - b.combination) / 40) : 1;
   const glow = f >= b.combination ? Math.min(1, comb) : 0;
-  const count = interpolate(f, [b.forty, b.forty + MOTION.countFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+  const count = ramp(f, b.forty, MOTION.countFrames, EASE3.count);
   const rowTop = (i: number) => ROWS_TOP + i * (ROW_H + ROW_GAP);
   // rent ladder reveal: Miami on "miami's"; Los Angeles on "los"; Washington on "washington" (they are ranked above Miami, so they slide in above it)
   const rentAt = (name: string) => (name === miami.name ? b.miami : name === higherRent[0] ? b.los : b.washington);
@@ -311,11 +313,13 @@ const Scene: React.FC = () => {
       })}
 
       {/* the two Miami rows are the same city: a plus joins them on the combination */}
-      <div style={{position: 'absolute', left: 960 - 36, top: rowTop(LADDER_ROWS - 1) + (ROW_H - 72) / 2, width: 72, height: 72, borderRadius: 999, background: DEEP_RED, color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.stat, lineHeight: 1, opacity: comb, transform: `scale(${0.6 + 0.4 * comb})`}}>+</div>
+      <div style={{position: 'absolute', left: 960 - 36, top: rowTop(LADDER_ROWS - 1) + (ROW_H - 72) / 2, width: 72, height: 72, ...glassStyle3({level: 2, accent: DEEP_RED}), ...PILL, color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.stat, lineHeight: 1, opacity: comb, transform: `scale(${0.6 + 0.4 * ramp(f, b.combination, MOTION.enterFrames, EASE3.settle)})`}}>+</div>
 
-      <Presence at={b.combination} dy={14} style={{position: 'absolute', left: 0, right: 0, top: SAFE.top + 96, textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.title, lineHeight: 1, color: '#E8EEF7'}}>
-        {CLOSING_TEXT}
-      </Presence>
+      <div style={{position: 'absolute', left: 0, right: 0, top: SAFE.top + 96, display: 'flex', justifyContent: 'center'}}>
+        <Presence at={b.combination} dy={14} scaleFrom={0.97} style={{...glassStyle3({level: 2, radius: 'lg', accent: DEEP_RED}), padding: '12px 48px', textAlign: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: `${TRACK3.support}em`, fontSize: TYPE.title, lineHeight: 1, color: '#E8EEF7'}}>
+          {CLOSING_TEXT}
+        </Presence>
+      </div>
     </div>
   );
 };

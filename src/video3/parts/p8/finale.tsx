@@ -3,17 +3,16 @@
  * All frames are DESIGN frames in the scene's timeline. Not rendered; the light strengths are estimates.
  */
 import React from 'react';
-import {interpolate} from 'remotion';
 import {useDesignFrame} from '../../../clock';
-import {ROLE3} from '../../system3';
+import {EASE3, ROLE3} from '../../system3';
 import {DEEP_RED} from '../p7/Phoenix';
 
 export const PUSH_TO = 1.05; // total push over a scene (the other countdown cities use Shot3 drift only)
 
-/** Linear scale 1 -> PUSH_TO over `frames`. Wrap a Shot3 in it. */
+/** Scale 1 -> PUSH_TO over `frames` on EASE3.camera (iOS step 12; it was linear). Wrap a Shot3 in it. */
 export const SlowPush: React.FC<{frames: number; children: React.ReactNode}> = ({frames, children}) => {
   const f = useDesignFrame();
-  const s = interpolate(f, [0, frames], [1, PUSH_TO], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const s = 1 + (PUSH_TO - 1) * EASE3.camera(Math.min(1, Math.max(0, f / frames)));
   return <div style={{position: 'absolute', inset: 0, transform: `scale(${s})`, transformOrigin: '50% 50%'}}>{children}</div>;
 };
 

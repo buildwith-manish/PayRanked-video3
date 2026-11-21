@@ -14,10 +14,12 @@
  *                       yet, so "same look" = the props documented for it); "monthly": the monthly gap line
  *   6 freedom..end      FreedomCalendar (full): scrubber to the flag at "july"; "More than half the year is gone..." at "more" (punch at "half")
  * Alignment: "June twentieth" (Los Angeles's date) is aligned at the start of this clip (frames 0 to about 20); nothing here is cued on it.
- * Not rendered. Gauge and bar sizes, caption widths and the strength of the punches / flash are unchecked by eye.
+ * iOS look (step 12): the "NUMBER 1" numeral settles on spring3 with OVERSHOOT (MiamiSlam in ios8.tsx, same frame, size and hero hit as before; RankBadge is shared and not edited),
+ * the gap bar, the dial, the monthly block and the calendar sit on glass, every ramp is EASE3 (counts on EASE3.count, the part's pushes on EASE3.camera), no glow anywhere.
+ * No start, end or duration moved. Not rendered. Gauge and bar sizes, caption widths and the strength of the punches / flash are unchecked by eye.
  */
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {CountdownRail} from '../../components/CountdownRail';
@@ -26,14 +28,13 @@ import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {GapBar} from '../../components/GapBar';
 import {NeedLine} from '../../components/NeedLine';
-import {RankBadge} from '../../components/RankBadge';
 import {WeekStrip} from '../../components/WeekStrip';
 import {byName, DAYS_IN_YEAR, RENT_SHARE_RULE, round0, round1} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {BAR3, FONT, MOTION, NUM3, ROLE3, gapGlow3, RULE_LABEL, SAFE, TYPE, TYPE3, usd, xFor} from '../../system3';
+import {BAR3, EASE3, FONT3, MOTION, NUM3, ROLE3, RULE_LABEL, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3, squircle3, usd, xFor} from '../../system3';
 import {CountMoney} from '../../../video2/parts';
-import {Presence, ramp} from '../p4/presence';
+import {GlassPlate, MiamiSlam, Presence, ramp} from './ios8';
 import {DEEP_RED} from '../p7/Phoenix';
 import {FinaleLight, SlowPush} from './finale';
 
@@ -64,8 +65,7 @@ export const MIAMI_OPEN_FRAMES = localEnd(ID) - localStart(ID);
 const city = byName['Miami'];
 const TRACK_W = Math.min(CITY_FRAME.width - 200, 1300);
 const TRACK_H = 70;
-const countTo = (f: number, at: number, dur: number) =>
-  interpolate(f, [at, at + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+const countTo = (f: number, at: number, dur: number) => ramp(f, at, dur, EASE3.count);
 const centered: React.CSSProperties = {position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'};
 
 /** Beat 3: a big dial (270 degree arc, 720 px): fills to coveragePct, the amber end marks the salary needed. */
@@ -91,19 +91,21 @@ const CoverageDial: React.FC = () => {
   const end = polar(DIAL_START + DIAL_SWEEP);
   return (
     <div style={{...centered, gap: 0}}>
+      <GlassPlate at={b.covers} padX={90} padY={70} level={3} radius="lg">
       <div style={{position: 'relative', width: DIAL, height: DIAL}}>
         <svg width={DIAL} height={DIAL} viewBox={`0 0 ${DIAL} ${DIAL}`} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
           <path d={arc(DIAL_START, DIAL_START + DIAL_SWEEP)} fill="none" stroke={`${ROLE3.ghost}44`} strokeWidth={DIAL_STROKE} strokeLinecap="round" />
-          {shown > 0.2 && <path d={arc(DIAL_START, DIAL_START + (DIAL_SWEEP * shown) / 100)} fill="none" stroke={ROLE3.earn} strokeWidth={DIAL_STROKE} strokeLinecap="round" style={{filter: `drop-shadow(0 0 22px ${ROLE3.earn}88)`}} />}
+          {shown > 0.2 && <path d={arc(DIAL_START, DIAL_START + (DIAL_SWEEP * shown) / 100)} fill="none" stroke={ROLE3.earn} strokeWidth={DIAL_STROKE} strokeLinecap="round" />}
           <circle cx={end.x} cy={end.y} r={DIAL_STROKE / 2 + 8} fill={`${ROLE3.need}26`} stroke={ROLE3.need} strokeWidth={6} />
         </svg>
         <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6}}>
-          <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero, lineHeight: 1, color: ROLE3.earn, fontVariantNumeric: 'tabular-nums'}}>{round0(shown)}%</div>
-          <div style={{fontFamily: FONT.text, fontSize: TYPE.label, fontWeight: 700, letterSpacing: 2, color: ROLE3.ghost, textTransform: 'uppercase'}}>of the salary needed</div>
+          <div style={{...NUM3, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: `${TRACK3.hero}em`, fontSize: TYPE.hero, lineHeight: 1, color: ROLE3.earn}}>{round0(shown)}%</div>
+          <div style={{fontFamily: FONT3.label, fontSize: TYPE.label, fontWeight: WEIGHT3.support, letterSpacing: `${TRACK3.caps}em`, color: ROLE3.ghost, textTransform: 'uppercase'}}>of the salary needed</div>
         </div>
         {/* the label sits directly under the amber end marker (it used to be centred far below, away from it) */}
-        <div style={{position: 'absolute', left: end.x, top: end.y + DIAL_STROKE / 2 + 8 + 6 + 14, transform: 'translateX(-50%)', textAlign: 'center', whiteSpace: 'nowrap', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.label, lineHeight: 1.1, color: ROLE3.need}}>needed: {usd(round0(city.neededPay))}</div>
+        <div style={{position: 'absolute', left: end.x, top: end.y + DIAL_STROKE / 2 + 8 + 6 + 14, transform: 'translateX(-50%)', textAlign: 'center', whiteSpace: 'nowrap', ...NUM3, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.label, lineHeight: 1.1, color: ROLE3.need}}>needed: {usd(round0(city.neededPay))}</div>
       </div>
+      </GlassPlate>
     </div>
   );
 };
@@ -121,6 +123,7 @@ const MonthlyGap: React.FC = () => {
   const f = useDesignFrame();
   const m = b.monthly;
   const inP = ramp(f, m);
+  const rise = ramp(f, m, MOTION.enterFrames, EASE3.settle);
   const grow = countTo(f, m, MOTION.countFrames);
   const gapAt = m + MOTION.countFrames - 6;
   const gapK = countTo(f, gapAt, MOTION.countFrames);
@@ -131,29 +134,29 @@ const MonthlyGap: React.FC = () => {
   const fairPx = (fair / rent) * MG_W;
   const barH = BAR3.minThickness;
   const head = (label: string, value: number, color: string): React.ReactNode => (
-    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', height: TYPE3.label + 6, marginBottom: 8, fontWeight: 700, fontSize: TYPE3.label, lineHeight: 1.1, color, ...NUM3}}>
-      <span style={{fontFamily: FONT.text}}>{label}</span>
-      <span style={{fontFamily: FONT.num, opacity: grow}}>{usd(round0(value * grow))}</span>
+    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', height: TYPE3.label + 6, marginBottom: 8, fontWeight: WEIGHT3.support, fontSize: TYPE3.label, lineHeight: 1.1, color, ...NUM3}}>
+      <span style={{fontFamily: FONT3.label}}>{label}</span>
+      <span style={{fontFamily: FONT3.num, opacity: grow}}>{usd(round0(value * grow))}</span>
     </div>
   );
   return (
-    <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, opacity: inP, transform: `translateY(${(1 - inP) * 12}px)`}}>
+    <div style={{...glassStyle3({level: 2, radius: 'lg', accent: DEEP_RED}), padding: '28px 48px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, opacity: inP, transform: `translateY(${(1 - rise) * 12}px) scale(${0.97 + 0.03 * rise})`}}>
       <CountMoney from={0} to={city.monthlyGap} at={gapAt} dur={MOTION.countFrames} color={DEEP_RED} size={TYPE.figure} prefix="+" />
-      <div style={{fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE.name, lineHeight: 1.1, color: '#E8EEF7', textAlign: 'center'}}>
+      <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE.name, lineHeight: 1.1, color: '#E8EEF7', textAlign: 'center'}}>
         a month more than {round0(RENT_SHARE_RULE * 100)}% of that wage pays for
       </div>
       <div style={{width: MG_W, marginTop: 14}}>
         <div style={{marginBottom: MG_ROW_GAP}}>
           {head(`${round0(RENT_SHARE_RULE * 100)}% of pay`, fair, ROLE3.need)}
-          <div style={{width: MG_W, height: barH, borderRadius: barH / 2, background: 'rgba(255,255,255,0.05)', position: 'relative', overflow: 'hidden'}}>
+          <div style={{width: MG_W, height: barH, ...squircle3(barH / 2), background: 'rgba(255,255,255,0.05)', position: 'relative', overflow: 'hidden'}}>
             <div style={{position: 'absolute', left: 0, top: 0, height: barH, width: fairPx * grow, background: ROLE3.need}} />
           </div>
         </div>
         <div>
           {head('rent', rent, '#E8EEF7')}
-          <div style={{width: MG_W, height: barH, borderRadius: barH / 2, background: 'rgba(255,255,255,0.05)', position: 'relative', overflow: 'hidden', boxShadow: breathe > 0 ? `0 0 ${14 + 26 * breathe}px ${DEEP_RED}${Math.round(60 + 90 * breathe).toString(16).padStart(2, '0')}` : 'none'}}>
+          <div style={{width: MG_W, height: barH, ...squircle3(barH / 2), background: 'rgba(255,255,255,0.05)', position: 'relative', overflow: 'hidden'}}>
             <div style={{position: 'absolute', left: 0, top: 0, height: barH, width: fairPx * grow, background: '#E8EEF7'}} />
-            <div style={{position: 'absolute', left: fairPx, top: 0, height: barH, width: (MG_W - fairPx) * gapK, background: DEEP_RED}} />
+            <div style={{position: 'absolute', left: fairPx, top: 0, height: barH, width: (MG_W - fairPx) * gapK, background: DEEP_RED, opacity: 1 - 0.12 * breathe}} />
           </div>
         </div>
       </div>
@@ -186,7 +189,7 @@ const OVERLAY_WINDOWS = [
 const FadingCityFrame: React.FC<React.ComponentProps<typeof CityFrame>> = (props) => {
   const f = useDesignFrame();
   const o = OVERLAY_WINDOWS.reduce(
-    (acc, win) => acc * interpolate(f, [win.at - MOTION.exitFrames, win.at, win.outAt, win.outAt + MOTION.exitFrames], [1, 0, 0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+    (acc, win) => acc * (f < win.outAt ? 1 - ramp(f, win.at - MOTION.exitFrames, MOTION.exitFrames, EASE3.exit) : ramp(f, win.outAt, MOTION.exitFrames, EASE3.enter)),
     1,
   );
   return <CityFrame {...props} style={{...props.style, opacity: o}} />;
@@ -205,13 +208,13 @@ const RentShare: React.FC = () => {
   const shown = city.rentShareOfPay * p;
   return (
     <div style={{...centered, gap: 26}}>
-      <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero * 0.9, lineHeight: 1, color: DEEP_RED, fontVariantNumeric: 'tabular-nums', marginBottom: RULE_LABEL_CLEAR}}>{round1(shown)}%</div>
+      <div style={{...NUM3, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: `${TRACK3.hero}em`, fontSize: TYPE.hero * 0.9, lineHeight: 1, color: DEEP_RED, marginBottom: RULE_LABEL_CLEAR}}>{round1(shown)}%</div>
       <div style={{position: 'relative', width: TRACK_W, height: TRACK_H}}>
-        <div style={{position: 'absolute', inset: 0, borderRadius: 14, background: `${ROLE3.ghost}33`, border: `2px solid ${ROLE3.ghost}`}} />
-        <div style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: `${shown}%`, borderRadius: 12, ...gapGlow3(DEEP_RED, 0.8)}} />
+        <div style={{position: 'absolute', inset: 0, ...glassStyle3({level: 1, radius: 'md'})}} />
+        <div style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: `${shown}%`, ...squircle3('md'), background: DEEP_RED}} />
         <NeedLine x={xFor(RENT_SHARE_RULE * 100, 100, TRACK_W)} top={-NEED_LINE_TOP} height={TRACK_H + 2 * NEED_LINE_TOP} at={b.rent + MOTION.enterFrames} label={RULE_LABEL} />
       </div>
-      <div style={{fontFamily: FONT.text, fontSize: TYPE.caption + 2, fontWeight: 700, letterSpacing: 2, color: ROLE3.ghost, textTransform: 'uppercase'}}>of a typical Miami paycheck goes to rent</div>
+      <div style={{fontFamily: FONT3.label, fontSize: TYPE3.labelMin, fontWeight: WEIGHT3.support, letterSpacing: `${TRACK3.caps}em`, color: ROLE3.ghost, textTransform: 'uppercase'}}>of a typical Miami paycheck goes to rent</div>
     </div>
   );
 };
@@ -237,13 +240,15 @@ const Scene: React.FC = () => (
         <div style={{position: 'absolute', inset: 0}}>
           {/* 1 */}
           <div style={{...centered, flexDirection: 'row'}}>
-            <RankBadge number={city.countdownNumber} at={b.number} size={TYPE.hero * 1.4} color={DEEP_RED} dur={Math.max(MOTION.slamFrames + 6, b.miami - b.number - MOTION.exitFrames)} />
+            <MiamiSlam number={city.countdownNumber} at={b.number} size={TYPE.hero * 1.4} color={DEEP_RED} dur={Math.max(MOTION.slamFrames + 6, b.miami - b.number - MOTION.exitFrames)} />
           </div>
           {/* 2 */}
           <Presence at={b.miami} outAt={b.covers} style={centered}>
-            <GapBar earned={city.wageYearly} needed={city.neededPay} at={b.miami} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
-            <Presence at={b.biggest} dy={10} style={{marginTop: 34}}>
-              <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.title, color: DEEP_RED, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 2}}>The biggest gap of the ten</div>
+            <GlassPlate at={b.miami} padX={48} padY={32} level={3}>
+              <GapBar earned={city.wageYearly} needed={city.neededPay} at={b.miami} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
+            </GlassPlate>
+            <Presence at={b.biggest} dy={10} scaleFrom={0.97} style={{marginTop: 58}}>
+              <div style={{...glassStyle3({level: 2, radius: 'lg', accent: DEEP_RED}), padding: '12px 48px', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.title, letterSpacing: `${TRACK3.caps}em`, color: DEEP_RED, textAlign: 'center', textTransform: 'uppercase'}}>The biggest gap of the ten</div>
             </Presence>
           </Presence>
           {/* 4 */}
@@ -252,9 +257,11 @@ const Scene: React.FC = () => (
           </Presence>
           {/* 6 */}
           <Presence at={b.freedom} dy={10} style={centered}>
-            <FreedomCalendar freedomDay={city.freedomDay} at={b.freedom} dur={b.july - b.freedom} endAt={b.freedom} flagAt={b.july} color={DEEP_RED} width={Math.min(CITY_FRAME.width, 1500)} />
-            <Presence at={b.more} dy={10} style={{marginTop: 40}}>
-              <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.title - 8, color: '#E8EEF7', textAlign: 'center'}}>
+            <GlassPlate at={b.freedom} padX={48} padY={36}>
+              <FreedomCalendar freedomDay={city.freedomDay} at={b.freedom} dur={b.july - b.freedom} endAt={b.freedom} flagAt={b.july} color={DEEP_RED} width={Math.min(CITY_FRAME.width, 1500)} />
+            </GlassPlate>
+            <Presence at={b.more} dy={10} scaleFrom={0.97} style={{marginTop: 64}}>
+              <div style={{...glassStyle3({level: 2, radius: 'lg', accent: DEEP_RED}), maxWidth: 1500, padding: '14px 48px', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: `${TRACK3.support}em`, fontSize: TYPE.title - 8, color: '#E8EEF7', textAlign: 'center'}}>
                 More than half the year is gone before the rent is paid
               </div>
             </Presence>
