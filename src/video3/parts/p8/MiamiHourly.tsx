@@ -22,6 +22,7 @@ import {CARD, FONT, MOTION, ROLE3, RULE_LABEL, SAFE, TYPE} from '../../system3';
 import {Presence, ramp} from '../p4/presence';
 import {DEEP_RED} from '../p7/Phoenix';
 import {FinaleLight, SlowPush} from './finale';
+import {odometerPositions} from './odometer';
 
 const ID = 'v3_28';
 const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
@@ -55,7 +56,7 @@ const PANEL_GAP = 48;
 const PANEL_TOP = 200;
 const PANEL_LEFT = (1920 - (PANEL_W * 2 + PANEL_GAP)) / 2;
 
-/** One odometer wheel: the digit stack 0..9,0 slides by the continuous place value (shown / 10^k mod 10). */
+/** One odometer wheel: the digit stack 0..9,0 slides by `pos` (digit heights; see odometer.ts). */
 const Wheel: React.FC<{pos: number; color: string}> = ({pos, color}) => (
   <div style={{width: DIGIT * 0.6, height: LINE, overflow: 'hidden', position: 'relative'}}>
     <div style={{position: 'absolute', left: 0, right: 0, top: 0, transform: `translateY(${-pos * LINE}px)`}}>
@@ -66,27 +67,27 @@ const Wheel: React.FC<{pos: number; color: string}> = ({pos, color}) => (
   </div>
 );
 
-/** $dd.cc: wheels for tens, ones, tenths, hundredths of `shown` (the value times its count progress). */
-const Odometer: React.FC<{shown: number; color: string}> = ({shown, color}) => {
-  const place = (k: number) => (((shown * Math.pow(10, -k)) % 10) + 10) % 10;
+/** $dd.cc: wheels for tens, ones, tenths, hundredths of `shown` (the value times its count progress; `target` is the settled value). Offsets come from odometer.ts: every wheel rests exactly on its digit once settled. */
+const Odometer: React.FC<{shown: number; target: number; color: string}> = ({shown, target, color}) => {
+  const [tens, ones, tenths, hundredths] = odometerPositions(shown, target);
   const sym: React.CSSProperties = {height: LINE, lineHeight: `${LINE}px`, fontFamily: FONT.num, fontWeight: 800, fontSize: DIGIT, color};
   return (
     <div style={{display: 'flex', alignItems: 'flex-start', fontVariantNumeric: 'tabular-nums'}}>
       <div style={sym}>$</div>
-      <Wheel pos={place(1)} color={color} />
-      <Wheel pos={place(0)} color={color} />
+      <Wheel pos={tens} color={color} />
+      <Wheel pos={ones} color={color} />
       <div style={sym}>.</div>
-      <Wheel pos={place(-1)} color={color} />
-      <Wheel pos={place(-2)} color={color} />
+      <Wheel pos={tenths} color={color} />
+      <Wheel pos={hundredths} color={color} />
     </div>
   );
 };
 
-const Panel: React.FC<{x: number; at: number; label: string; color: string; shown: number; children?: React.ReactNode}> = ({x, at, label, color, shown, children}) => (
+const Panel: React.FC<{x: number; at: number; label: string; color: string; shown: number; target: number; children?: React.ReactNode}> = ({x, at, label, color, shown, target, children}) => (
   <Presence at={at} dy={22} style={{position: 'absolute', left: x, top: PANEL_TOP, width: PANEL_W, height: PANEL_H}}>
     <div style={{width: '100%', height: '100%', boxSizing: 'border-box', borderRadius: CARD.radius, background: CARD.fill, border: `3px solid ${color}`, boxShadow: `0 0 60px ${color}33`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 26}}>
       <div style={{fontFamily: FONT.text, fontSize: TYPE.name, fontWeight: 700, letterSpacing: 3, color, textTransform: 'uppercase', textAlign: 'center'}}>{label}</div>
-      <Odometer shown={shown} color={color} />
+      <Odometer shown={shown} target={target} color={color} />
       <div style={{minHeight: TYPE.caption + 8, fontFamily: FONT.text, fontSize: TYPE.caption, fontWeight: 600, color: ROLE3.ghost, textAlign: 'center'}}>{children}</div>
     </div>
   </Presence>
@@ -102,10 +103,10 @@ const Scene: React.FC = () => {
       <Presence at={b.start} dy={8} style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 20, fontFamily: FONT.text, fontSize: TYPE.caption + 4, fontWeight: 700, letterSpacing: 3, color: ROLE3.ghost, textTransform: 'uppercase'}}>
         Miami, in hourly terms
       </Presence>
-      <Panel x={PANEL_LEFT} at={b.need} label="needed an hour" color={ROLE3.need} shown={needed * pNeed}>
+      <Panel x={PANEL_LEFT} at={b.need} label="needed an hour" color={ROLE3.need} shown={needed * pNeed} target={needed}>
         <Presence at={b.rent} dy={8}>to rent the typical Miami home on the {RULE_LABEL}</Presence>
       </Panel>
-      <Panel x={PANEL_LEFT + PANEL_W + PANEL_GAP} at={b.worker} label="the typical worker earns" color={ROLE3.earn} shown={actual * pAct} />
+      <Panel x={PANEL_LEFT + PANEL_W + PANEL_GAP} at={b.worker} label="the typical worker earns" color={ROLE3.earn} shown={actual * pAct} target={actual} />
       <div style={{position: 'absolute', left: 0, right: 0, top: PANEL_TOP + PANEL_H + 50, textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.number, lineHeight: 1, color: DEEP_RED, opacity: ramp(f, b.gap), textShadow: `0 0 40px ${DEEP_RED}77`, fontVariantNumeric: 'tabular-nums'}}>
         {money(gap * pGap)} <span style={{fontSize: TYPE.name}}>an hour short</span>
       </div>
