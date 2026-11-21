@@ -13,7 +13,7 @@
  * Not rendered. Bar heights and caption widths are estimates.
  */
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {CountdownRail} from '../../components/CountdownRail';
@@ -25,8 +25,8 @@ import {RankBadge} from '../../components/RankBadge';
 import {byName, dallasVsHouston, round0} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, MOTION, ROLE3, SAFE, TYPE, usd} from '../../system3';
-import {Presence, ramp} from '../p4/presence';
+import {EASE3, FONT3, MOTION, NUM3, RADIUS3, ROLE3, SAFE, SHADOW3, TRACK3, TYPE, WEIGHT3, squircle3, usd} from '../../system3';
+import {Presence, ramp} from './ios5';
 
 const ID = 'v3_19';
 const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
@@ -59,8 +59,8 @@ const COL_W = 620;
 const BAR_W = 360;
 const CAL_W = 900;
 
-const grow = (f: number, at: number) =>
-  interpolate(f, [at, at + MOTION.countFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+/** Bars grow and their figures count on EASE3.count over MOTION.countFrames. */
+const grow = (f: number, at: number) => ramp(f, at, MOTION.countFrames, EASE3.count);
 
 /** One big bar with its figure ABOVE it. The only other thing is a one-word label under the bar, cued on the spoken word. */
 const Column: React.FC<{at: number; value: number; color: string; lit: number; word: string; wordAt: number}> = ({at, value, color, lit, word, wordAt}) => {
@@ -69,12 +69,12 @@ const Column: React.FC<{at: number; value: number; color: string; lit: number; w
   const h = barPx(value) * k;
   return (
     <div style={{width: COL_W, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: ramp(f, at, MOTION.enterFrames)}}>
-      <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.number, lineHeight: 1.05, color, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', transform: `scale(${1 + 0.08 * lit})`}}>
+      <div style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.hero, ...NUM3, fontSize: TYPE.number, lineHeight: 1.05, color, whiteSpace: 'nowrap', transform: `scale(${1 + 0.08 * lit})`}}>
         +{usd(round0(value * k))}
       </div>
-      <div style={{width: BAR_W, height: h, marginTop: 14, borderRadius: 18, background: color, boxShadow: lit > 0 ? `0 0 ${24 + 30 * lit}px ${color}` : undefined, opacity: 0.6 + 0.4 * lit}} />
+      <div style={{width: BAR_W, height: h, marginTop: 14, ...squircle3(RADIUS3.card), background: color, boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), ${SHADOW3[2]}`, opacity: 0.6 + 0.4 * lit}} />
       <Presence at={wordAt} dy={6}>
-        <div style={{marginTop: 16, fontFamily: FONT.text, fontSize: TYPE.name, fontWeight: 700, color: '#E8EEF7', textAlign: 'center'}}>{word}</div>
+        <div style={{marginTop: 16, fontFamily: FONT3.label, fontSize: TYPE.name, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, color: '#E8EEF7', textAlign: 'center'}}>{word}</div>
       </Presence>
     </div>
   );
@@ -83,7 +83,7 @@ const Column: React.FC<{at: number; value: number; color: string; lit: number; w
 /** Two big bars side by side on ONE scale. Nothing else. */
 const RaiseVsBill: React.FC = () => {
   const f = useDesignFrame();
-  const raiseLit = ramp(f, b.raise, MOTION.enterFrames) * (1 - ramp(f, b.bill, MOTION.enterFrames));
+  const raiseLit = ramp(f, b.raise, MOTION.enterFrames) * (1 - ramp(f, b.bill, MOTION.enterFrames, EASE3.exit));
   const billLit = ramp(f, b.bill, MOTION.enterFrames);
   return (
     <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 140, paddingBottom: 10}}>

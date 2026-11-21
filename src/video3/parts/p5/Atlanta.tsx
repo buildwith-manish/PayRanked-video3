@@ -31,8 +31,8 @@ import {RankBadge} from '../../components/RankBadge';
 import {byName, facts} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, FOOTER_STRIP3, MOTION, ROLE3, SAFE, TYPE} from '../../system3';
-import {Presence, ramp} from '../p4/presence';
+import {EASE3, FONT3, FOOTER_STRIP3, MOTION, NUM3, ROLE3, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3} from '../../system3';
+import {Presence, ramp} from './ios5';
 import {OldOrderList, oldOrderAt, OLD_ORDER} from './OldOrderList';
 
 const ID = 'v3_20';
@@ -74,7 +74,7 @@ const CAL_W = CITY_FRAME.width - 160;
 const NUM_SIZE = Math.min(TYPE.hero * 1.8, 400);
 
 const Numeral: React.FC<{text: string; color: string; dx?: number; opacity?: number; blend?: boolean}> = ({text, color, dx = 0, opacity = 1, blend}) => (
-  <div style={{position: 'absolute', left: 0, right: 0, top: 0, textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: NUM_SIZE, lineHeight: 1, whiteSpace: 'nowrap', color, opacity, transform: `translateX(${dx}px)`, mixBlendMode: blend ? 'screen' : undefined}}>
+  <div style={{position: 'absolute', left: 0, right: 0, top: 0, textAlign: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.hero, ...NUM3, fontSize: NUM_SIZE, lineHeight: 1, whiteSpace: 'nowrap', color, opacity, transform: `translateX(${dx}px)`, mixBlendMode: blend ? 'screen' : undefined}}>
     {text}
   </div>
 );
@@ -129,13 +129,14 @@ const RankCard: React.FC = () => {
   const turned = g >= GLITCH_FRAMES / 3;
   const placesLost = Math.abs(city.rankChange);
   const oldIn = ramp(f, b.oldRank, MOTION.slamFrames);
+  const oldHit = ramp(f, b.oldRank, MOTION.slamFrames, EASE3.hit);
   const kick = g >= 0 && g < GLITCH_FRAMES / 2 ? 1 : 0;
   return (
     <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18}}>
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 60}}>
         {/* old rank: slams on "two", takes a glitch hit and dims when the new rank arrives */}
-        <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, opacity: (f >= b.oldRank ? oldIn : 0) * (turned ? 0.55 : 1), transform: `scale(${1.25 - 0.25 * oldIn})`}}>
-          <div style={{fontFamily: FONT.text, fontSize: TYPE.name, fontWeight: 700, letterSpacing: 3, color: ROLE3.ghost, textTransform: 'uppercase', whiteSpace: 'nowrap'}}>video 2: buying power</div>
+        <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, opacity: (f >= b.oldRank ? oldIn : 0) * (turned ? 0.55 : 1), transform: `scale(${1.25 - 0.25 * oldHit})`}}>
+          <div style={{fontFamily: FONT3.label, fontSize: TYPE.name, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.caps, color: ROLE3.ghost, textTransform: 'uppercase', whiteSpace: 'nowrap'}}>video 2: buying power</div>
           {g >= 0 && g < GLITCH_FRAMES / 2 ? (
             <GlitchNumeral text={`#${city.videoTwoBuyingPowerRank}`} color={ROLE3.earn} f={f} g={g} amp={0.6} />
           ) : (
@@ -144,21 +145,21 @@ const RankCard: React.FC = () => {
             </div>
           )}
         </div>
-        <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: NUM_SIZE * 0.4, color: ROLE3.ghost, opacity: turned ? 1 : 0}}>▶</div>
+        <div style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: NUM_SIZE * 0.4, color: ROLE3.ghost, opacity: turned ? 1 : 0}}>▶</div>
         {/* new rank: not there until the glitch */}
         <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, opacity: turned || kick ? 1 : 0}}>
-          <div style={{fontFamily: FONT.text, fontSize: TYPE.name, fontWeight: 700, letterSpacing: 3, color: ROLE3.gap, textTransform: 'uppercase', whiteSpace: 'nowrap'}}>on a paycheck</div>
+          <div style={{fontFamily: FONT3.label, fontSize: TYPE.name, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.caps, color: ROLE3.gap, textTransform: 'uppercase', whiteSpace: 'nowrap'}}>on a paycheck</div>
           <GlitchNumeral text={`#${city.newRankByGap}`} color={ROLE3.gap} f={f} g={g} />
         </div>
       </div>
       <div style={{display: 'flex', gap: 20, height: 64}}>
         <Presence at={b.fourth} dy={10}>
-          <span style={{padding: '8px 26px', borderRadius: 999, border: `2px solid ${ROLE3.gap}`, color: ROLE3.gap, fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.label}}>
+          <span style={{display: 'inline-block', padding: '8px 26px', ...glassStyle3({level: 1, radius: 'pill', accent: ROLE3.gap}), cornerShape: 'round', color: ROLE3.gap, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.label, fontSize: TYPE3.label} as React.CSSProperties}>
             {ordinal(city.countdownNumber)} worst of {facts.cityCount}
           </span>
         </Presence>
         <Presence at={b.worst} dy={10}>
-          <span style={{padding: '8px 26px', borderRadius: 999, border: `2px solid ${ROLE3.ghost}`, color: ROLE3.ghost, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.label}}>
+          <span style={{display: 'inline-block', padding: '8px 26px', ...glassStyle3({level: 1, radius: 'pill', accent: ROLE3.ghost}), cornerShape: 'round', color: ROLE3.ghost, fontFamily: FONT3.num, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, fontSize: TYPE3.label} as React.CSSProperties}>
             ▼ {placesLost} places
           </span>
         </Presence>
@@ -193,7 +194,7 @@ const Scene: React.FC = () => (
           <Presence at={b.atlanta} outAt={b.last} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
             <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={b.atlanta} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
           </Presence>
-          <Presence at={b.twist} outAt={b.freedom} dy={8} style={{position: 'absolute', left: 0, top: 0, padding: '6px 20px', borderRadius: 999, border: `2px solid ${ROLE3.need}`, fontFamily: FONT.text, fontSize: TYPE.caption, fontWeight: 700, color: ROLE3.need}}>
+          <Presence at={b.twist} outAt={b.freedom} dy={8} style={{position: 'absolute', left: 0, top: 0, padding: '6px 22px', ...glassStyle3({level: 1, radius: 'pill', accent: ROLE3.need}), cornerShape: 'round', fontFamily: FONT3.label, fontSize: TYPE3.labelMin, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, color: ROLE3.need} as React.CSSProperties}>
             the twist
           </Presence>
           {/* C */}

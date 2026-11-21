@@ -2,6 +2,7 @@
  * The ten cities in video 2's buying-power order (videoTwoBuyingPowerRank, 1 = best), as a centred list of chips.
  * Shared by the last frame of Atlanta (Part 5, held) and the first frame of Part 6 (Order.tsx, which draws the same kicker and the
  * same FlipChip at the same positions), so the cut between them is invisible. Chip look and geometry live in RankFlip.tsx.
+ * iOS step 6: the entrance runs on EASE3.enter (ios5 ramp); the settled frame (the one Part 6 opens on) is unchanged, and so is the kicker.
  * `at` = design frame the first chip enters; `span` = design frames over which the ten chips stagger (0: all at once);
  * `settled` = no entrance at all.
  */
@@ -10,7 +11,7 @@ import {useDesignFrame} from '../../../clock';
 import {CHIP, FlipChip} from '../../components/RankFlip';
 import {metros} from '../../data';
 import {FONT, MOTION, ROLE3, SAFE, TYPE} from '../../system3';
-import {ramp} from '../p4/presence';
+import {ramp} from './ios5';
 
 export const OLD_ORDER = [...metros].sort((a, z) => a.videoTwoBuyingPowerRank - z.videoTwoBuyingPowerRank);
 export const OLD_ORDER_CHIP = CHIP;

@@ -17,18 +17,20 @@
  *                      ("more than $18,000") from "eighteen" until "last"
  *   6 last one         Miami row lit
  *   7 double / first   marker at DOUBLE x first-five max ("double the first five") and at the first-five max ("first five's biggest")
+ * iOS step 6: rows are glass (glassStyle3 level 1), arrive as a staggered rise + spring settle (EASE3.settle), numbers and bars count on EASE3.count,
+ * fades use EASE3.enter / EASE3.exit; every start, end and cue is unchanged. Rows rise (never slide from the left) so they stay inside SAFE.
  * Not rendered. Row height, column positions, the dark overlay strength and the label positions are estimates.
  */
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {NeedLine} from '../../components/NeedLine';
 import {countdown, round0} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, FOOTER, MOTION, ROLE3, gapGlow3, RULE_LABEL, SAFE, TYPE, TYPE3, usd, xFor} from '../../system3';
-import {Presence, ramp} from '../p4/presence';
+import {EASE3, FONT3, FOOTER, MOTION, NUM3, RADIUS3, ROLE3, RULE_LABEL, SAFE, SHADOW3, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3, squircle3, usd, xFor} from '../../system3';
+import {Presence, ramp} from './ios5';
 
 const ID = 'v3_18';
 const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
@@ -97,10 +99,11 @@ const NAME_RIGHT = COL.city + 22 + Math.max(...rows.map((m) => m.name.length)) *
 const FIGURE_LEFT = COL.value + COL.valueW - usd(round0(MAX)).length * TYPE.title * FIGURE_EM;
 COL.track = NAME_RIGHT + TRACK_GAP;
 COL.trackW = FIGURE_LEFT - TRACK_GAP - COL.track;
-const SLIDE = 150; // px a row travels while sliding in / out
+const RISE = 28; // px a row rises while arriving (it stays inside the margins: a rise, not a slide from the left)
+const LEAVE = 18; // px a row lifts while leaving
 
-const countK = (f: number, at: number) =>
-  interpolate(f, [at, at + MOTION.countFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+/** Numbers and bars count on EASE3.count over MOTION.countFrames. */
+const countK = (f: number, at: number) => ramp(f, at, MOTION.countFrames, EASE3.count);
 
 type RowProps = {
   name: string;
@@ -108,21 +111,25 @@ type RowProps = {
   value: number;
   monthly: number;
   index: number;
-  at: number; // slide in
-  outAt?: number; // slide out
+  at: number; // arrives (spring settle)
+  outAt?: number; // leaves (EASE3.exit)
+  monthAt?: number; // per-month figure starts counting (default: `at`)
   lit: boolean;
   dim?: number;
   chipColor: string;
 };
 
-const Row: React.FC<RowProps> = ({name, rank, value, monthly, index, at, outAt, lit, dim = 1, chipColor}) => {
+/** One scoreboard row as a glass surface (level 1, squircle). Rows are staggered by their own `at` (cue-spaced by the caller). */
+const Row: React.FC<RowProps> = ({name, rank, value, monthly, index, at, outAt, monthAt, lit, dim = 1, chipColor}) => {
   const f = useDesignFrame();
-  const inP = ramp(f, at, MOTION.enterFrames);
-  const outP = outAt === undefined ? 0 : ramp(f, outAt, MOTION.exitFrames);
+  const inP = ramp(f, at, MOTION.enterFrames); // opacity
+  const settle = ramp(f, at, MOTION.enterFrames, EASE3.settle); // spring: rise + scale
+  const outP = outAt === undefined ? 0 : ramp(f, outAt, MOTION.exitFrames, EASE3.exit);
   const opacity = inP * (1 - outP) * dim;
   if (opacity <= 0) return null;
   const k = countK(f, at);
   const barPx = xFor(value, MAX, COL.trackW) * k;
+  const H = ROW_H - 10;
   return (
     <div
       style={{
@@ -130,36 +137,35 @@ const Row: React.FC<RowProps> = ({name, rank, value, monthly, index, at, outAt, 
         left: 0,
         top: index * ROW_H,
         width: TOTAL_W,
-        height: ROW_H - 10,
+        height: H,
         opacity,
-        transform: `translateX(${(1 - inP) * -SLIDE - outP * SLIDE}px)`,
-        borderRadius: 18,
-        background: lit ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.035)',
-        borderLeft: `6px solid ${lit ? ROLE3.gap : 'transparent'}`,
-        fontFamily: FONT.num,
-        fontVariantNumeric: 'tabular-nums',
+        transform: `translateY(${(1 - settle) * RISE - outP * LEAVE}px) scale(${0.97 + 0.03 * settle})`,
+        ...glassStyle3({level: 1, radius: 'card', accent: lit ? ROLE3.gap : undefined}),
+        ...(lit ? {background: 'linear-gradient(180deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.10) 100%)'} : {}),
+        fontFamily: FONT3.num,
+        ...NUM3,
       }}
     >
-      <div style={{position: 'absolute', left: 22, top: (ROW_H - 10 - 76) / 2, width: 76, height: 76, borderRadius: 999, background: chipColor, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 44}}>
+      <div style={{position: 'absolute', left: 22, top: (H - 76) / 2, width: 76, height: 76, borderRadius: RADIUS3.pill, cornerShape: 'round', background: chipColor, boxShadow: `inset 0 1px 0 rgba(255,255,255,0.40), ${SHADOW3[1]}`, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: WEIGHT3.hero, fontSize: 44, ...NUM3} as React.CSSProperties}>
         {rank}
       </div>
-      <div style={{position: 'absolute', left: COL.city + 22, top: 0, height: ROW_H - 10, display: 'flex', alignItems: 'center', fontFamily: FONT.text, fontWeight: lit ? 800 : 600, fontSize: TYPE.title, color: '#E8EEF7', whiteSpace: 'nowrap'}}>{name}</div>
-      <div style={{position: 'absolute', left: COL.track, top: (ROW_H - 10 - 30) / 2, width: barPx, height: 30, borderRadius: 8, ...gapGlow3(ROLE3.gap, lit ? 1 : 0.5)}} />
-      <div style={{position: 'absolute', left: COL.value, width: COL.valueW, top: 0, height: ROW_H - 10, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', fontWeight: 800, fontSize: TYPE.title, color: lit ? '#FFFFFF' : '#E8EEF7', whiteSpace: 'nowrap'}}>
+      <div style={{position: 'absolute', left: COL.city + 22, top: 0, height: H, display: 'flex', alignItems: 'center', fontFamily: FONT3.label, fontWeight: lit ? WEIGHT3.hero : WEIGHT3.support, letterSpacing: TRACK3.support, fontSize: TYPE.title, color: '#E8EEF7', whiteSpace: 'nowrap'}}>{name}</div>
+      {/* the bar is flat (design rules: no glow on bars) */}
+      <div style={{position: 'absolute', left: COL.track, top: (H - 30) / 2, width: barPx, height: 30, ...squircle3('sm'), background: ROLE3.gap, opacity: lit ? 1 : 0.55}} />
+      <div style={{position: 'absolute', left: COL.value, width: COL.valueW, top: 0, height: H, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.support, fontSize: TYPE.title, color: lit ? '#FFFFFF' : '#E8EEF7', whiteSpace: 'nowrap'}}>
         {usd(round0(value * k))}
       </div>
-      <MonthCell monthly={monthly} at={at} lit={lit} />
+      <MonthCell monthly={monthly} start={monthAt ?? at} lit={lit} />
     </div>
   );
 };
 
-/** The per-month column counts in (the caller decides when via `at`; phase A uses the spoken "monthly"). */
-const MonthCell: React.FC<{monthly: number; at: number; lit: boolean; start?: number}> = ({monthly, at, lit, start}) => {
+/** The per-month column counts in on EASE3.count (the caller decides when via `start`; phase A uses the spoken "monthly"). */
+const MonthCell: React.FC<{monthly: number; start: number; lit: boolean}> = ({monthly, start, lit}) => {
   const f = useDesignFrame();
-  const from = start ?? at;
-  const k = countK(f, from);
+  const k = countK(f, start);
   return (
-    <div style={{position: 'absolute', left: COL.month, width: COL.monthW, top: 0, bottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 24, opacity: ramp(f, from), fontWeight: lit ? 800 : 600, fontSize: TYPE.name, color: lit ? ROLE3.need : ROLE3.ghost, whiteSpace: 'nowrap'}}>
+    <div style={{position: 'absolute', left: COL.month, width: COL.monthW, top: 0, bottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 24, opacity: ramp(f, start), fontWeight: lit ? WEIGHT3.hero : WEIGHT3.support, letterSpacing: TRACK3.support, fontSize: TYPE.name, color: lit ? ROLE3.need : ROLE3.ghost, whiteSpace: 'nowrap'}}>
       {usd(round0(monthly * k))}
     </div>
   );
@@ -169,15 +175,17 @@ const inWin = (f: number, from: number, to: number) => f >= from && f < to;
 
 const Scene: React.FC = () => {
   const f = useDesignFrame();
-  const dark = ramp(f, b.next, MOTION.enterFrames * 2);
+  // The dark turn on "next" is deliberately unchanged, curve included (cubic-out, as in video-3).
+  const dark = ramp(f, b.next, MOTION.enterFrames * 2, (t) => 1 - Math.pow(1 - t, 3));
   const aDim = 1 - (1 - MOTION.recedeTo) * dark;
   const textIn = ramp(f, b.the, MOTION.enterFrames);
-  const textOut = 1 - ramp(f, b.every - MOTION.enterFrames, MOTION.enterFrames);
+  const textInSettle = ramp(f, b.the, MOTION.enterFrames, EASE3.settle);
+  const textOut = 1 - ramp(f, b.every - MOTION.enterFrames, MOTION.enterFrames, EASE3.exit);
   const worseK = ramp(f, b.worse, MOTION.enterFrames);
   // P5-FIX: everything from the first half (chrome + first-five rows) is at opacity 0 over MOTION.exitFrames BEFORE the overlay line enters
   // (fade ends on b.the, where textIn starts), so nothing readable sits behind it. The chrome (heads, footer) returns with the second five
   // on b.every, after the line has gone; the first-five rows do not return (they have already slid out).
-  const underOut = ramp(f, b.the - MOTION.exitFrames, MOTION.exitFrames);
+  const underOut = ramp(f, b.the - MOTION.exitFrames, MOTION.exitFrames, EASE3.exit);
   const underBack = ramp(f, b.every, MOTION.enterFrames);
   const chromeOpacity = 1 - underOut * (1 - underBack);
   const firstOpacity = 1 - underOut;
@@ -193,18 +201,18 @@ const Scene: React.FC = () => {
       <div style={{position: 'absolute', inset: 0, filter: `brightness(${1 - 0.35 * dark})`}}>
         <div style={{position: 'absolute', inset: 0, opacity: chromeOpacity}}>
         {/* 1 */}
-        <Presence at={b.halfway} dy={10} style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 20, fontFamily: FONT.text, fontSize: TYPE.caption, fontWeight: 700, letterSpacing: 3, color: chip, textTransform: 'uppercase'}}>
+        <Presence at={b.halfway} dy={10} style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 20, fontFamily: FONT3.label, fontSize: TYPE3.labelMin, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.caps, color: chip, textTransform: 'uppercase'}}>
           Halfway
         </Presence>
-        <Presence at={b.five} dy={14} style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 70, fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.title, color: '#E8EEF7', lineHeight: 1.05}}>
+        <Presence at={b.five} dy={14} style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 70, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.support, fontSize: TYPE.title, color: '#E8EEF7', lineHeight: 1.05}}>
           Five cities down
         </Presence>
-        <Presence at={b.short} dy={10} style={{position: 'absolute', right: 1920 - SAFE.right, top: SAFE.top + 40, fontFamily: FONT.text, fontSize: TYPE.caption, color: ROLE3.ghost}}>
+        <Presence at={b.short} dy={10} style={{position: 'absolute', right: 1920 - SAFE.right, top: SAFE.top + 40, fontFamily: FONT3.label, fontSize: TYPE3.labelMin, fontWeight: WEIGHT3.label, letterSpacing: TRACK3.label, color: ROLE3.ghost}}>
           short of the {RULE_LABEL}
         </Presence>
 
         {/* column heads */}
-        <div style={{position: 'absolute', left: tableLeft, top: TABLE_HEAD_TOP, width: TOTAL_W, height: 44, fontFamily: FONT.text, fontSize: TYPE3.labelMin, lineHeight: 1.1, fontWeight: 600, color: ROLE3.ghost}}>
+        <div style={{position: 'absolute', left: tableLeft, top: TABLE_HEAD_TOP, width: TOTAL_W, height: 44, fontFamily: FONT3.label, fontSize: TYPE3.labelMin, lineHeight: 1.1, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, color: ROLE3.ghost}}>
           <Presence at={b.chicago} dy={0} style={{position: 'absolute', left: COL.city + 22}}>city</Presence>
           <Presence at={b.chicago} dy={0} style={{position: 'absolute', left: COL.value, width: COL.valueW, textAlign: 'right'}}>short per year</Presence>
           <Presence at={b.monthly} dy={0} style={{position: 'absolute', left: COL.month, width: COL.monthW, textAlign: 'right', paddingRight: 24}}>per month</Presence>
@@ -242,15 +250,15 @@ const Scene: React.FC = () => {
       <div style={{position: 'absolute', inset: 0, opacity: dark, background: `radial-gradient(ellipse at 50% 40%, ${ROLE3.gap}38 0%, rgba(40,4,8,0.55) 55%, rgba(4,6,12,0.9) 100%)`, pointerEvents: 'none'}} />
 
       {/* 4: the line, exactly as in the script */}
-      <div style={{position: 'absolute', left: 0, right: 0, top: 380, display: 'flex', justifyContent: 'center', opacity: textIn * textOut, transform: `translateY(${(1 - textIn) * 18}px)`}}>
-        <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero * 0.55, lineHeight: 1.1, color: '#E8EEF7', textAlign: 'center', textShadow: '0 6px 40px rgba(0,0,0,0.7)'}}>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 380, display: 'flex', justifyContent: 'center', opacity: textIn * textOut, transform: `translateY(${(1 - textInSettle) * 18}px)`}}>
+        <div style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.hero, fontSize: TYPE.hero * 0.55, lineHeight: 1.1, color: '#E8EEF7', textAlign: 'center', textShadow: '0 6px 40px rgba(0,0,0,0.7)'}}>
           The next five are{' '}
           <span style={{color: ROLE3.gap, display: 'inline-block', transform: `scale(${1 + 0.12 * Math.sin(Math.PI * worseK)})`}}>worse.</span>
         </div>
       </div>
 
       <div style={{position: 'absolute', inset: 0, opacity: chromeOpacity, pointerEvents: 'none'}}>
-        <Presence at={b.halfway} dy={6} style={{position: 'absolute', left: FOOTER.left, top: FOOTER.top, fontFamily: FONT.text, fontSize: TYPE.source, color: ROLE3.ghost}}>
+        <Presence at={b.halfway} dy={6} style={{position: 'absolute', left: FOOTER.left, top: FOOTER.top, fontFamily: FONT3.label, fontSize: TYPE3.footer, fontWeight: WEIGHT3.footer, letterSpacing: TRACK3.footer, color: ROLE3.ghost}}>
           Sources: Census ACS 2025 (rent), BLS OEWS May 2025 (wages)
         </Presence>
       </div>
@@ -258,44 +266,10 @@ const Scene: React.FC = () => {
   );
 };
 
-/** A first-five row: slides in at `at`, monthly figure on the spoken "monthly", slides out as the second five arrive. */
-const FirstFiveRow: React.FC<{m: (typeof rows)[number]; i: number; at: number; lit: boolean; dim: number; chipColor: string}> = ({m, i, at, lit, dim, chipColor}) => {
-  const f = useDesignFrame();
-  const inP = ramp(f, at, MOTION.enterFrames);
-  const outP = ramp(f, b.every - MOTION.enterFrames, MOTION.exitFrames);
-  const opacity = inP * (1 - outP) * dim;
-  if (opacity <= 0) return null;
-  const k = countK(f, at);
-  const barPx = xFor(m.shortBy, MAX, COL.trackW) * k;
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: 0,
-        top: i * ROW_H,
-        width: TOTAL_W,
-        height: ROW_H - 10,
-        opacity,
-        transform: `translateX(${(1 - inP) * -SLIDE - outP * SLIDE}px)`,
-        borderRadius: 18,
-        background: lit ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.035)',
-        borderLeft: `6px solid ${lit ? ROLE3.gap : 'transparent'}`,
-        fontFamily: FONT.num,
-        fontVariantNumeric: 'tabular-nums',
-      }}
-    >
-      <div style={{position: 'absolute', left: 22, top: (ROW_H - 10 - 76) / 2, width: 76, height: 76, borderRadius: 999, background: chipColor, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 44}}>
-        {m.countdownNumber}
-      </div>
-      <div style={{position: 'absolute', left: COL.city + 22, top: 0, height: ROW_H - 10, display: 'flex', alignItems: 'center', fontFamily: FONT.text, fontWeight: lit ? 800 : 600, fontSize: TYPE.title, color: '#E8EEF7', whiteSpace: 'nowrap'}}>{m.name}</div>
-      <div style={{position: 'absolute', left: COL.track, top: (ROW_H - 10 - 30) / 2, width: barPx, height: 30, borderRadius: 8, ...gapGlow3(ROLE3.gap, lit ? 1 : 0.5)}} />
-      <div style={{position: 'absolute', left: COL.value, width: COL.valueW, top: 0, height: ROW_H - 10, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', fontWeight: 800, fontSize: TYPE.title, color: lit ? '#FFFFFF' : '#E8EEF7', whiteSpace: 'nowrap'}}>
-        {usd(round0(m.shortBy * k))}
-      </div>
-      <MonthCell monthly={m.monthlyGap} at={at} start={b.monthly} lit={lit} />
-    </div>
-  );
-};
+/** A first-five row: arrives at `at`, monthly figure on the spoken "monthly", leaves as the second five arrive. Same Row, different timings. */
+const FirstFiveRow: React.FC<{m: (typeof rows)[number]; i: number; at: number; lit: boolean; dim: number; chipColor: string}> = ({m, i, at, lit, dim, chipColor}) => (
+  <Row name={m.name} rank={m.countdownNumber} value={m.shortBy} monthly={m.monthlyGap} index={i} at={at} outAt={b.every - MOTION.enterFrames} monthAt={b.monthly} lit={lit} dim={dim} chipColor={chipColor} />
+);
 
 export const Scoreboard: React.FC = () => (
   <Sequence from={localStartReal(ID)} durationInFrames={localEndReal(ID) - localStartReal(ID)}>
