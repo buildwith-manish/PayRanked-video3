@@ -9,6 +9,8 @@
  *   5 two        cards leave, a two-earner household card arrives
  *   6 look..ways calm reset to a plain frame: only "four other ways" and four chips (each numbered in its view's accent)
  * Cue words that are position estimates ('chars') are avoided on purpose: 'rent' and 'four' in this clip. 'two' is exact.
+ * iOS look (step 9): glass cards and chips, Inter via FONT3, the settle after the cut on spring3 with no overshoot (ios4.tsx calm), the four lens
+ * cards on the small spring. The glitch (DarkCut hold, GlitchBurst, GlitchWord, aberration, the "Is this fair?" slam) and every start / end frame are unchanged.
  * Not rendered.
  */
 import React from 'react';
@@ -17,10 +19,11 @@ import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {Aberration} from '../../../components/Grade';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
-import {CARD, FONT, MOTION, ROLE3, SAFE, TYPE} from '../../system3';
+import {EASE3, FONT3, MOTION, NUM3, ROLE3, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3} from '../../system3';
 import {Shot3} from '../../scene3';
 import {ClearingCounter, CLEARING_VALUES, clearingCounterCues} from './ClearingCounter';
-import {Presence, numWord, ramp} from './presence';
+import {numWord, ramp as glitchRamp} from './presence';
+import {Presence4, calmRamp, ramp3} from './ios4';
 import {VIEW_ACCENT} from './viewKit';
 
 const ID = 'v3_12';
@@ -54,7 +57,7 @@ const clamp01 = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 /** The dark cut: near-black from `from` until `until`, then it fades out (the calm). */
 const DarkCut: React.FC<{from: number; until: number}> = ({from, until}) => {
   const f = useDesignFrame();
-  const o = f < from ? 0 : interpolate(f, [until, until + MOTION.enterFrames], [1, 0], clamp01);
+  const o = f < from ? 0 : 1 - ramp3(f, until, MOTION.enterFrames, EASE3.enter); // the calm after the cut: same start and end, iOS curve
   if (o <= 0) return null;
   return <div style={{position: 'absolute', inset: 0, background: '#03050A', opacity: 0.94 * o}} />;
 };
@@ -98,7 +101,7 @@ const GlitchWord: React.FC<{text: string; at: number; outAt: number; size: numbe
   const base: React.CSSProperties = {position: 'absolute', left: 0, top: 0};
   return (
     <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: out, transform: `scale(${slam})`}}>
-      <div style={{position: 'relative', fontFamily: FONT.num, fontWeight: 800, fontSize: size, color, whiteSpace: 'nowrap', lineHeight: 1}}>
+      <div style={{position: 'relative', fontFamily: FONT3.num, fontWeight: 800, fontSize: size, color, whiteSpace: 'nowrap', lineHeight: 1}}>
         <span style={{visibility: 'hidden'}}>{text}</span>
         <span style={{...base, color: 'rgb(255,60,90)', mixBlendMode: 'screen', transform: `translateX(${-split}px)`}}>{text}</span>
         <span style={{...base, color: 'rgb(60,220,255)', mixBlendMode: 'screen', transform: `translateX(${split}px)`}}>{text}</span>
@@ -136,17 +139,14 @@ const InfoCard: React.FC<{at: number; outAt?: number; recedeAt?: number; accent:
   icons,
 }) => {
   const f = useDesignFrame();
-  const rec = recedeAt === undefined ? 0 : ramp(f, recedeAt, MOTION.recedeFrames);
+  const rec = recedeAt === undefined ? 0 : ramp3(f, recedeAt, MOTION.recedeFrames);
   return (
-    <Presence at={at} outAt={outAt} dy={24}>
+    <Presence4 at={at} outAt={outAt} dy={24} scaleFrom={0.97}>
       <div
         style={{
           width: 600,
           height: 330,
-          borderRadius: CARD.radius,
-          background: CARD.fill,
-          border: `2px solid ${accent}`,
-          boxShadow: CARD.shadow,
+          ...glassStyle3({level: 2, radius: 'card', accent}),
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -156,10 +156,10 @@ const InfoCard: React.FC<{at: number; outAt?: number; recedeAt?: number; accent:
         }}
       >
         <div style={{display: 'flex', gap: 24}}>{icons}</div>
-        <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: accent, lineHeight: 1}}>{title}</div>
-        <div style={{fontFamily: FONT.text, fontSize: TYPE.caption, color: ROLE3.ghost}}>{sub}</div>
+        <div style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.name, letterSpacing: `${TRACK3.support}em`, color: accent, lineHeight: 1}}>{title}</div>
+        <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.label, fontSize: TYPE3.labelMin, letterSpacing: `${TRACK3.label}em`, color: ROLE3.ghost}}>{sub}</div>
       </div>
-    </Presence>
+    </Presence4>
   );
 };
 
@@ -178,11 +178,12 @@ export const Interruption: React.FC = () => {
 
 const Scene: React.FC<{chipAt: (i: number) => number}> = ({chipAt}) => {
   const f = useDesignFrame();
-  const k = ramp(f, b.wage, MOTION.enterFrames); // question -> kicker
-  const kickerOut = interpolate(f, [b.look, b.look + MOTION.exitFrames], [1, 0], clamp01);
-  const questionIn = ramp(f, b.fair, MOTION.slamFrames);
-  const stampIn = ramp(f, b.overstate, MOTION.slamFrames);
-  const stampOut = interpolate(f, [b.look, b.look + MOTION.exitFrames], [1, 0], clamp01);
+  const k = calmRamp(f, b.wage, MOTION.enterFrames); // question -> kicker: spring3, no overshoot
+  const kickerOut = 1 - ramp3(f, b.look, MOTION.exitFrames, EASE3.exit);
+  const questionIn = glitchRamp(f, b.fair, MOTION.slamFrames); // part of the glitch: old curve kept on purpose
+  const stampIn = ramp3(f, b.overstate, MOTION.slamFrames);
+  const stampSettle = calmRamp(f, b.overstate, MOTION.slamFrames);
+  const stampOut = 1 - ramp3(f, b.look, MOTION.exitFrames, EASE3.exit);
   return (
     <div style={{position: 'absolute', inset: 0}}>
       {/* 1: the cut. The dark frame holds until "wage", then fades out into the calm. */}
@@ -199,7 +200,7 @@ const Scene: React.FC<{chipAt: (i: number) => number}> = ({chipAt}) => {
             top: '50%',
             marginTop: -TYPE.number / 2,
             textAlign: 'center',
-            fontFamily: FONT.num,
+            fontFamily: FONT3.num,
             fontWeight: 800,
             fontSize: TYPE.number,
             lineHeight: 1,
@@ -217,9 +218,9 @@ const Scene: React.FC<{chipAt: (i: number) => number}> = ({chipAt}) => {
         <div style={{position: 'absolute', left: 0, top: 0}}>
           <InfoCard at={b.wage} outAt={LEAVE} recedeAt={b.overstate} accent={ROLE3.earn} title="one wage" sub="a typical paycheck" icons={<PersonIcon color={ROLE3.earn} />} />
         </div>
-        <Presence at={b.against} outAt={LEAVE} style={{position: 'absolute', left: 0, right: 0, top: 130, textAlign: 'center', fontFamily: FONT.text, fontSize: TYPE.name, color: ROLE3.ghost}}>
+        <Presence4 at={b.against} outAt={LEAVE} style={{position: 'absolute', left: 0, right: 0, top: 130, textAlign: 'center', fontFamily: FONT3.label, fontWeight: WEIGHT3.label, fontSize: TYPE.name, color: ROLE3.ghost}}>
           against
-        </Presence>
+        </Presence4>
         <div style={{position: 'absolute', right: 0, top: 0}}>
           <InfoCard at={b.home} outAt={LEAVE} recedeAt={b.overstate} accent={ROLE3.need} title="a whole home" sub="its rent" icons={<HomeIcon color={ROLE3.need} />} />
         </div>
@@ -239,26 +240,26 @@ const Scene: React.FC<{chipAt: (i: number) => number}> = ({chipAt}) => {
             display: 'flex',
             justifyContent: 'center',
             opacity: stampIn * stampOut,
-            transform: `rotate(-3deg) scale(${1.3 - 0.3 * stampIn})`,
+            transform: `rotate(-3deg) scale(${1.3 - 0.3 * stampSettle})`,
           }}
         >
-          <div style={{padding: '14px 42px', border: `4px solid ${ROLE3.need}`, borderRadius: 16, color: ROLE3.need, fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.title, letterSpacing: 2, whiteSpace: 'nowrap'}}>
+          <div style={{...glassStyle3({level: 1, radius: 'md', accent: ROLE3.need}), padding: '14px 42px', color: ROLE3.need, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.title, letterSpacing: `${TRACK3.caps}em`, whiteSpace: 'nowrap'}}>
             overstates the problem
           </div>
         </div>
       )}
       {/* 6: the calm reset. A plain frame: one title, four chips. No jitter, no aberration after "fair". */}
-      <Presence at={b.look} dy={10} style={{position: 'absolute', left: 0, right: 0, top: 300, textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.number, color: '#E8EEF7', lineHeight: 1}}>
+      <Presence4 at={b.look} dy={10} style={{position: 'absolute', left: 0, right: 0, top: 300, textAlign: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.number, letterSpacing: `${TRACK3.hero}em`, color: '#E8EEF7', lineHeight: 1}}>
         {numWord(FOUR_WAYS.length)} other ways
-      </Presence>
+      </Presence4>
       <div style={{position: 'absolute', left: SAFE.left, right: 1920 - SAFE.right, top: 520, display: 'flex', gap: 24, justifyContent: 'center'}}>
         {FOUR_WAYS.map((label, i) => (
-          <Presence key={label} at={chipAt(i)} dy={22}>
-            <div style={{padding: '22px 30px', borderRadius: CARD.radius, background: CARD.fill, border: `2px solid ${VIEW_ACCENT[i]}`, boxShadow: CARD.shadow, fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption + 4, color: '#E8EEF7', whiteSpace: 'nowrap'}}>
-              <span style={{color: VIEW_ACCENT[i], fontWeight: 800, marginRight: 14}}>{i + 1}</span>
+          <Presence4 key={label} at={chipAt(i)} dy={22} scaleFrom={0.96} spring>
+            <div style={{...glassStyle3({level: 2, radius: 'card', accent: VIEW_ACCENT[i]}), padding: '22px 28px', fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE3.labelMin, letterSpacing: `${TRACK3.label}em`, color: '#E8EEF7', whiteSpace: 'nowrap'}}>
+              <span style={{...NUM3, fontFamily: FONT3.num, color: VIEW_ACCENT[i], fontWeight: WEIGHT3.hero, marginRight: 14}}>{i + 1}</span>
               {label}
             </div>
-          </Presence>
+          </Presence4>
         ))}
       </div>
       <ClearingCounter value={CLEARING_VALUES.onePaycheck} at={b.look} />

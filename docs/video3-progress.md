@@ -680,3 +680,14 @@ Result (src/video3/parts/p3/*: Washington, NewYork, new ios3.tsx; tsc passes onc
 - Shared files, NOT edited, need a change: GapBar (flat bar, glass look), FreedomCalendar (the two stacked calendars still have the old look and no plate: a card behind each would overlap its neighbour at the current 6 px gap and would cross the margins at CAL_W = 1728), DotGrid100, RankBadge, CountdownRail, SecondLookPin, CityFrame stat cards.
 - Known gaps: plate padding by arithmetic, not by eye (the Washington plate may touch the crown, which sits at the bar's top-left; the New York plate may crowd the compact bar's labels). The Washington crown overshoot is softer than before by design.
 - Not verified: anything visual.
+
+## iOS step 9: Part 4 interruption (src/video3/parts/p4/Interruption.tsx, new p4/ios4.tsx; tsc passes once; frame check matches docs/ios-baseline-frames.txt; nothing rendered)
+- Glitch and cut untouched: DarkCut hold, GlitchBurst, GlitchWord (RGB split, jitter, slam), Aberration, the "Is this fair?" slam (keeps its old out-cubic as `glitchRamp`), Shot3 punches, cues and SFX list. Every start, end, duration and cue is unchanged.
+- Settle after the cut is spring3 with no overshoot (`calmRamp` in ios4.tsx: damping 1, response 0.6 of the duration, blended to exactly 1 at the end, never above 1): question to kicker shrink, the one-wage / whole-home / two-earner cards, "against", the stamp scale, the "four other ways" title. Opacity on EASE3.enter, leaves on EASE3.exit (kicker, stamp, cards). The dark overlay fade-out is now `1 - EASE3.enter` over the same enterFrames.
+- The four lens cards ("the renters themselves", "renter households", "a one-bedroom", "split the rent") are glass (glassStyle3 level 2, squircle 24, view accent as the 1 px inner ring), entering on the small spring (EASE3.settle: rise 22 px and scale 0.96 to 1), staggered by their existing cue-spaced `chipAt(i)`; no delay added. Label 36 px (was 34), Inter via FONT3 / WEIGHT3 / TRACK3, number in NUM3. Widest row estimated at about 1660 of 1728 px (advance widths, Inter 600 at 36 px).
+- The three interruption cards and the "overstates the problem" stamp are glass too (level 2 / level 1, role colour ring); card sub-labels are 36 px (were 30).
+- Local helpers in p4/ios4.tsx (`calmRamp`, `ramp3`, `Presence4`); p4/presence.tsx is NOT edited because Parts 6 to 8 and the other p4 files import it.
+- Not changed: View1 to View4, Closing, ClearingCounter and viewKit still have their old look (outside this part's brief).
+- Shared files, NOT edited, need a change: (1) `squircle3('pill')` (see step 5); not used here. (2) p4/presence.tsx still uses out-cubic.
+- Known gaps: chip row width is an estimate; the calm spring's feel (response 0.6 of duration) is by arithmetic; `corner-shape` support in Remotion's Chrome unchecked.
+- Not verified: anything visual.
