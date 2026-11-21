@@ -500,3 +500,13 @@ Not verified: anything visual.
 - This is my reading of the screenshot (no problem was named). If the problem was something else (arc end, text touching the arc), say which.
 - Check by eye: clip with `covers`/`coverPct` in MiamiOpen (Part 8), the dial once the count has finished: label under the marker, clear of the ring, "OF THE SALARY NEEDED" clear of the arc.
 - Not verified: anything visual.
+
+## Task MIAMI-RENT-REDESIGN: "3rd-highest rent, lowest pay" as two ranked ladders instead of the ten-dot scatter (done, tsc only, not rendered)
+- Clip v3_27, file src/video3/parts/p8/MiamiRent.tsx (Scene replaced). Why: the scatter had ten dots, nine labels, two axis titles and up to five callouts in 19 s; Miami, Los Angeles and Washington sat in one column (so "not the highest" was hard to see) and Houston sat on Miami's pay line (so "lowest" looked like a tie).
+- New picture: left ladder = the top three monthly rents (Washington, Los Angeles, Miami; rank chips from data, "+$X vs Miami" on the two above Miami); right ladder = the three lowest yearly pays (Miami last, rank 10 of 10, its figure counts up). On the combination both Miami rows pulse and glow, the other rows dim, a "+" joins the columns and the closing line comes in. Rows 128 px, names 48, figures 64, subs 36, columns 800 px wide inside SAFE.
+- Cues unchanged (same words, same `miamiRentBeats`): part (kicker, heads; left head amber on `highest`), miami's (Miami rent row), los / washington (their rows), more ("+$X vs Miami", punch), paycheck (pay column, Miami row), forty (count), lowest (tag + the two rows above Miami, punch), third ("3rd-highest rent" under Miami's rent row), second lowest (tag becomes "lowest pay"), combination (join + closing line, punch). Exports, clip id and Shot3 punchAts unchanged.
+- SFX: removed the ten dot ticks in `miamiRentCues` (no dots any more); the other cues are on the same beats.
+- Left in place but no longer drawn: CAPS, LABEL_BOXES, DOT_R, miamiRentLabelOverlaps (kept so exports do not change; the overlap check no longer describes the scene).
+- Estimates: sub-line and name widths are from character counts (name 48 px up to about 300 px, figure about 280 px, row inner width about 690 px), not measured.
+- Check by eye, clip v3_27: `miami's` to `washington` (rows sliding in, Washington above Los Angeles above Miami), `more` (the two "+$X vs Miami" tags), `paycheck` to `lowest` (pay rows and the count), the last frames (dimmed rows, "+" between the columns, closing line clear of the column heads and of the CountdownRail).
+- Not verified: anything visual.
