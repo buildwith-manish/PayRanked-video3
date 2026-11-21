@@ -6,10 +6,17 @@ import type {CSSProperties} from 'react';
 import {C, H, W} from '../theme';
 import {camEase, iosEnter, iosExit, iosSettle, roll, slam, snap} from '../motion';
 export {OVERSHOOT, spring3} from '../motion';
-import {CARD as CARD2, FONT, FOOTER, MOTION, SAFE} from '../video2/system';
+import {CARD as CARD2, FOOTER, MOTION, SAFE} from '../video2/system';
+import {INTER_STACK} from './fonts3';
 import {RENT_SHARE_RULE} from './data';
 
-export {TYPE, SAFE, FOOTER, FONT, MOTION, heroShadow, defocus} from '../video2/system';
+export {TYPE, SAFE, FOOTER, MOTION, heroShadow, defocus} from '../video2/system';
+
+/**
+ * Video 3's fonts: Inter for numbers AND labels (iOS look). Same export name and shape as video 2's FONT ({num, text}), so every scene that
+ * imports FONT from this file gets Inter without an edit; video 2 keeps its own FONT. One family, so weight and size carry the hierarchy.
+ */
+export const FONT = {num: INTER_STACK, text: INTER_STACK} as const;
 
 /**
  * Glass card for every video 3 scene that imports CARD from here: video 2's card plus a thin (1 px) highlight edge drawn as a box-shadow
@@ -48,6 +55,19 @@ export const xFor = (value: number, max: number, width: number): number => (max 
 /* ---- type ---- */
 /** One display font for numbers, one for labels. Never a third. */
 export const FONT3 = {num: FONT.num, label: FONT.text} as const;
+/**
+ * Tracking (letter-spacing) by job. Inter is drawn for small text, so it wants tighter spacing as it gets bigger (iOS does the same)
+ * and a little air on small caps. Spread `letterSpacing: TRACK3.x` into the style; values are em, so they scale with the font size.
+ */
+export const TRACK3 = {
+  hero: '-0.035em',     // 120 px and up
+  support: '-0.025em',  // 64 px numbers
+  label: '-0.005em',    // 36 to 40 px labels
+  caps: '0.06em',       // small caps / overlines
+  footer: '0em',        // 28 px source line
+} as const;
+/** Weights by job (Inter is variable, 100 to 900): the hierarchy is carried by weight and size, not by a second family. */
+export const WEIGHT3 = {hero: 700, support: 600, label: 500, footer: 400} as const;
 /** Spread into the style of every number so digits do not jitter while they count. */
 export const NUM3 = {fontVariantNumeric: 'tabular-nums', fontFeatureSettings: '"tnum" 1, "lnum" 1'} as const;
 export const TYPE3 = {
