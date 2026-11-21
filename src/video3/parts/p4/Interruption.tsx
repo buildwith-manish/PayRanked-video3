@@ -38,6 +38,9 @@ export const interruptionBeats = {
   ways: w('ways'),
 } as const;
 const b = interruptionBeats;
+/** The one-wage / whole-home cards and "against" start leaving this early, so they are fully gone on the frame "two" is spoken and the
+ *  two-earner card (which overlaps their slots) enters on a clean frame. */
+const LEAVE = b.two - MOTION.exitFrames;
 
 /** The four lenses that follow (clips v3_13 to v3_16), as short chip labels. */
 export const FOUR_WAYS = ['the renters themselves', 'renter households', 'a one-bedroom', 'split the rent'] as const;
@@ -135,7 +138,7 @@ const InfoCard: React.FC<{at: number; outAt?: number; recedeAt?: number; accent:
   const f = useDesignFrame();
   const rec = recedeAt === undefined ? 0 : ramp(f, recedeAt, MOTION.recedeFrames);
   return (
-    <Presence at={at} outAt={outAt} dy={24} style={{opacity: undefined}}>
+    <Presence at={at} outAt={outAt} dy={24}>
       <div
         style={{
           width: 600,
@@ -212,13 +215,13 @@ const Scene: React.FC<{chipAt: (i: number) => number}> = ({chipAt}) => {
       {/* 3 */}
       <div style={{position: 'absolute', left: SAFE.left, right: 1920 - SAFE.right, top: 330, height: 330}}>
         <div style={{position: 'absolute', left: 0, top: 0}}>
-          <InfoCard at={b.wage} outAt={b.two} recedeAt={b.overstate} accent={ROLE3.earn} title="one wage" sub="a typical paycheck" icons={<PersonIcon color={ROLE3.earn} />} />
+          <InfoCard at={b.wage} outAt={LEAVE} recedeAt={b.overstate} accent={ROLE3.earn} title="one wage" sub="a typical paycheck" icons={<PersonIcon color={ROLE3.earn} />} />
         </div>
-        <Presence at={b.against} outAt={b.two} style={{position: 'absolute', left: 0, right: 0, top: 130, textAlign: 'center', fontFamily: FONT.text, fontSize: TYPE.name, color: ROLE3.ghost}}>
+        <Presence at={b.against} outAt={LEAVE} style={{position: 'absolute', left: 0, right: 0, top: 130, textAlign: 'center', fontFamily: FONT.text, fontSize: TYPE.name, color: ROLE3.ghost}}>
           against
         </Presence>
         <div style={{position: 'absolute', right: 0, top: 0}}>
-          <InfoCard at={b.home} outAt={b.two} recedeAt={b.overstate} accent={ROLE3.need} title="a whole home" sub="its rent" icons={<HomeIcon color={ROLE3.need} />} />
+          <InfoCard at={b.home} outAt={LEAVE} recedeAt={b.overstate} accent={ROLE3.need} title="a whole home" sub="its rent" icons={<HomeIcon color={ROLE3.need} />} />
         </div>
         {/* 5 */}
         <div style={{position: 'absolute', left: '50%', top: 0, marginLeft: -300}}>

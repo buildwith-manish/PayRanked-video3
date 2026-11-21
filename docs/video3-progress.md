@@ -460,3 +460,8 @@ Not verified: anything visual.
 - Slots are fixed from frame 0, so nothing shifts as cards arrive. No prop, cue word, `statAt` default or export changed. The quiet scoreboard (`scoreboardAt`) is unchanged.
 - Card padding is 24 px (was 28) so the 64 px figures keep room in 420 px; text sizes unchanged (36 px captions, 64 px figures).
 - tsc --noEmit: no errors (one run). Not verified: anything visual.
+
+## Task P-OVERLAP: "Is this fair?" two-earner card overlapping the side cards (done, tsc only, not rendered)
+- File: src/video3/parts/p4/Interruption.tsx (clip v3_12). Cause: the one-wage and whole-home cards and "against" started leaving ON the word "two", the same frame the two-earner card (600 px, centred, so it overlaps both 600 px side slots by about 36 px) started entering; and InfoCard passed `style={{opacity: undefined}}` into Presence, which overrode Presence's fade, so the leaving cards never faded and the entering card did not fade in.
+- Fix: the three leave at `LEAVE = two - MOTION.exitFrames`, so they are fully gone on the frame "two" is spoken and the two-earner card enters on a clean frame. The opacity override is removed so Presence fades the cards in and out again (the recede dim is still on the inner card). No cue word, beat or export changed; the two-earner card still enters exactly on "two".
+- tsc --noEmit: no errors (one run). Not verified: anything visual. Check clip v3_12 design frames about 180-205 (cards leaving, "two" card entering) and that "against" is gone before the two-earner icons show.
