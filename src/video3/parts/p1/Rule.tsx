@@ -20,18 +20,22 @@
  * Not rendered: pod text widths, the row positions (430 / 700 px) and the circle size are unchecked by eye.
  */
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
-import {glide, settleSoft, tween} from '../../../motion';
+import {interpolate, Sequence} from 'remotion';
+import {tween} from '../../../motion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {C} from '../../../theme';
 import {NEEDED_PAY_MULTIPLE, RENT_SHARE_RULE, round0} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {EASE3, FONT, MOTION, NUM3, ROLE3, SAFE, TYPE, TYPE3} from '../../system3';
+import {Glass} from '../../components/Glass';
+import {EASE3, FONT3, MOTION, NUM3, ROLE3, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, squircle3} from '../../system3';
 
-const ramp = (f: number, at: number, dur: number) =>
-  interpolate(f, [at, at + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+/** Progress of a move from `at` over `dur` design frames through an EASE3 curve (default: the iOS enter curve); same start and end as the old cubic-out ramp. */
+const ramp = (f: number, at: number, dur: number, ease: (t: number) => number = EASE3.enter) =>
+  interpolate(f, [at, at + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease});
+/** Full-round shapes (pills, circles): Glass sets corner-shape squircle, this puts them back to round. */
+const ROUND = {cornerShape: 'round'} as React.CSSProperties;
 
 export interface RuleFormulaBeats {
   kicker?: number;
@@ -87,99 +91,105 @@ const rowParts = (rent: string, caps: [string, string, string], op: string, num:
 export const RULE_ROW1 = (): Part[] => rowParts('yearly rent', ['what you pay in a year', '30% share', 'pay you need'], '\u00F7', String(RENT_SHARE_RULE));
 export const RULE_ROW2 = (): Part[] => rowParts('monthly rent', ['what you pay in a month', 'the shortcut', 'pay you need'], '\u00D7', String(NEEDED_PAY_MULTIPLE));
 
-/** One formula box: drops in with a spring, caption under it. `soft` pulses once when it lands (the result box). */
-const FBox: React.FC<{at: number; text: string; caption: string; color: string; fill?: string; pulseOnLand?: boolean; glow?: number}> = ({at, text, caption, color, fill = 'rgba(255,255,255,0.06)', pulseOnLand = false, glow = 0}) => {
+/** One formula box (Glass): drops in with a small translate + fade, caption under it. `pulseOnLand` pulses once when it lands (the result box). `fill` tints it with a role colour. */
+const FBox: React.FC<{at: number; text: string; caption: string; color: string; fill?: string; pulseOnLand?: boolean; glow?: number}> = ({at, text, caption, color, fill, pulseOnLand = false, glow = 0}) => {
   const f = useDesignFrame();
-  const p = tween(f, at, 16, EASE3.hit);
-  const op = tween(f, at, 8, glide);
+  const p = tween(f, at, 16, EASE3.settle);
+  const op = tween(f, at, 8, EASE3.enter);
   const since = f - (at + 14);
   const pulse = pulseOnLand && since > 0 && since < 18 ? Math.sin((since / 18) * Math.PI) : 0;
+  const lit = Math.max(glow, pulse);
   return (
-    <div style={{flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, opacity: op, transform: `translateY(${(1 - p) * -64}px) scale(${(0.9 + 0.1 * p) * (1 + 0.05 * pulse)})`}}>
-      <div style={{padding: `${RULE_EQ.padY}px ${RULE_EQ.padX}px`, borderRadius: 28, background: fill, border: `3px solid ${color}`, boxShadow: glow > 0 || pulse > 0 ? `0 0 ${24 + 40 * Math.max(glow, pulse)}px ${color}66` : 'none', fontFamily: FONT.num, fontWeight: 800, fontSize: RULE_EQ.numSize, lineHeight: 1.05, color, whiteSpace: 'nowrap', ...NUM3}}>{text}</div>
-      <div style={{fontFamily: FONT.text, fontWeight: 600, fontSize: RULE_EQ.labelSize, lineHeight: 1.1, color: C.muted, whiteSpace: 'nowrap'}}>{caption}</div>
+    <div style={{flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, opacity: op, transform: `translateY(${(1 - p) * -24}px) scale(${1 + 0.05 * pulse})`}}>
+      <Glass level={pulseOnLand ? 3 : 2} radius="card" accent={color} padding={`${RULE_EQ.padY}px ${RULE_EQ.padX}px`} style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.support, fontSize: RULE_EQ.numSize, lineHeight: 1.05, color, whiteSpace: 'nowrap', ...NUM3}}>
+        {fill && <div style={{position: 'absolute', inset: 0, ...squircle3('card'), background: fill, pointerEvents: 'none'}} />}
+        {lit > 0 && <div style={{position: 'absolute', inset: 0, ...squircle3('card'), boxShadow: `0 0 ${24 + 40 * lit}px ${color}66`, pointerEvents: 'none'}} />}
+        <span style={{position: 'relative'}}>{text}</span>
+      </Glass>
+      <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.label, letterSpacing: TRACK3.label, fontSize: RULE_EQ.labelSize, lineHeight: 1.1, color: C.muted, whiteSpace: 'nowrap'}}>{caption}</div>
     </div>
   );
 };
 
-/** The operator sits in a small circle between two boxes. */
+/** The operator sits in a small Glass circle between two boxes. */
 const OpCircle: React.FC<{at: number; text: string}> = ({at, text}) => {
   const f = useDesignFrame();
-  const p = tween(f, at, 14, EASE3.hit);
+  const p = tween(f, at, 14, EASE3.settle);
+  const op = tween(f, at, 8, EASE3.enter);
   return (
-    <div style={{flex: '0 0 auto', width: RULE_EQ.circle, height: RULE_EQ.circle, marginBottom: RULE_EQ.labelSize + 14, borderRadius: RULE_EQ.circle / 2, border: `3px solid ${ROLE3.need}`, background: `${ROLE3.need}1F`, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: Math.min(1, p * 2), transform: `scale(${0.6 + 0.4 * p})`, fontFamily: FONT.num, fontWeight: 800, fontSize: RULE_EQ.eqSize, lineHeight: 1, color: ROLE3.need}}>{text}</div>
+    <Glass level={1} radius="pill" accent={ROLE3.need} style={{...ROUND, flex: '0 0 auto', width: RULE_EQ.circle, height: RULE_EQ.circle, marginBottom: RULE_EQ.labelSize + 14, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: op, transform: `translateY(${(1 - p) * -16}px)`, fontFamily: FONT3.num, fontWeight: WEIGHT3.support, fontSize: RULE_EQ.eqSize, lineHeight: 1, color: ROLE3.need}}>{text}</Glass>
   );
 };
 
 /** One equation as a row of boxes: [rent] (op) [number] = [income needed]. Each box drops in, staggered; the result pulses once on landing. */
 const Equation: React.FC<{rentAt: number; opAt: number; numAt: number; resAt: number; rent: string; caps: [string, string, string]; op: string; num: string; glow: number; outAt?: number}> = ({rentAt, opAt, numAt, resAt, rent, caps, op, num, glow, outAt}) => {
   const f = useDesignFrame();
-  const out = outAt === undefined ? 1 : 1 - ramp(f, outAt, MOTION.exitFrames);
+  const out = outAt === undefined ? 1 : 1 - ramp(f, outAt, MOTION.exitFrames, EASE3.exit);
   if (out <= 0.001) return null;
-  const eqP = tween(f, resAt - 9, 12, glide);
+  const eqP = tween(f, resAt - 9, 12, EASE3.enter);
   return (
     <div style={{position: 'absolute', left: SAFE.left, width: SW, top: 270, bottom: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: RULE_EQ.gap, opacity: out}}>
       <FBox at={rentAt} text={rent} caption={caps[0]} color={C.text} />
       <OpCircle at={opAt} text={op} />
       <FBox at={numAt} text={num} caption={caps[1]} color={ROLE3.need} fill={`${ROLE3.need}1F`} />
-      <div style={{flex: '0 0 auto', width: Math.ceil(RULE_EQ.eqSize * 0.7), marginBottom: RULE_EQ.labelSize + 14, textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: RULE_EQ.eqSize, lineHeight: 1, color: C.muted, opacity: eqP, transform: `scale(${0.8 + 0.2 * eqP})`}}>=</div>
+      <div style={{flex: '0 0 auto', width: Math.ceil(RULE_EQ.eqSize * 0.7), marginBottom: RULE_EQ.labelSize + 14, textAlign: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.support, fontSize: RULE_EQ.eqSize, lineHeight: 1, color: C.muted, opacity: eqP, transform: `translateY(${(1 - eqP) * 8}px)`}}>=</div>
       <FBox at={resAt} text="income needed" caption={caps[2]} color={ROLE3.need} fill={`${ROLE3.need}33`} pulseOnLand glow={glow} />
     </div>
   );
 };
 
-/** Stage 1: "the rule" pill springs in (scale 0.8 -> 1 with a small overshoot) with one soft glow ring. Larger than the old kicker pill. */
+/** Stage 1: "the rule" Glass pill rises a few px and fades in (settle spring) with one soft expanding ring. Larger than the old kicker pill. */
 const KickerPill: React.FC<{at: number; text: string}> = ({at, text}) => {
   const f = useDesignFrame();
-  const p = tween(f, at, 20, settleSoft);
-  const op = tween(f, at, 8, glide);
-  const ring = tween(f, at + 8, 26, glide);
+  const p = tween(f, at, 20, EASE3.settle);
+  const op = tween(f, at, 8, EASE3.enter);
+  const ring = tween(f, at + 8, 26, EASE3.enter);
   if (op <= 0.001) return null;
   return (
     <div style={{position: 'absolute', left: 0, right: 0, top: 120, display: 'flex', justifyContent: 'center'}}>
-      <div style={{position: 'relative', opacity: op, transform: `scale(${0.8 + 0.2 * p})`}}>
+      <div style={{position: 'relative', opacity: op, transform: `translateY(${(1 - p) * 16}px)`}}>
         <div style={{position: 'absolute', inset: 0, borderRadius: 999, border: `3px solid ${C.text}`, opacity: 0.55 * (1 - ring), transform: `scale(${1 + 0.35 * ring})`}} />
-        <div style={{fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE.name, lineHeight: 1.1, color: C.text, padding: '16px 52px', borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.45)', boxShadow: `0 0 ${18 + 26 * (1 - ring)}px rgba(255,255,255,${0.1 + 0.18 * (1 - ring)})`, whiteSpace: 'nowrap'}}>{text}</div>
+        <Glass level={2} radius="pill" padding="16px 52px" style={{...ROUND, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, fontSize: TYPE.name, lineHeight: 1.1, color: C.text, whiteSpace: 'nowrap'}}>{text}</Glass>
       </div>
     </div>
   );
 };
 
-/** Stage 2: the green pill slides up from under a mask line; the 30 counts up inside it. */
+/** Stage 2: the green Glass pill rises a few px and fades in; the 30 counts up inside it. */
 const RulePill: React.FC<{at: number; value: number}> = ({at, value}) => {
   const f = useDesignFrame();
   const p = tween(f, at, MOTION.enterFrames, EASE3.settle);
+  const op = tween(f, at, MOTION.enterFrames, EASE3.enter);
   if (f < at - 1) return null;
   const shown = Math.round(value * tween(f, at, MOTION.countFrames, EASE3.count));
   return (
     <div style={{position: 'absolute', left: 0, right: 0, top: 244, display: 'flex', justifyContent: 'center'}}>
-      <div style={{overflow: 'hidden', padding: '0 12px 10px'}}>
-        <div style={{transform: `translateY(${(1 - p) * 120}%)`, opacity: Math.min(1, p * 3), fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE.name, lineHeight: 1.1, color: ROLE3.clear, padding: '12px 36px', borderRadius: 999, background: `${ROLE3.clear}14`, border: `2px solid ${ROLE3.clear}88`, whiteSpace: 'nowrap', ...NUM3}}>
-          rent under <span style={{display: 'inline-block', minWidth: '2ch', textAlign: 'right'}}>{shown}</span>% of income
-        </div>
-      </div>
+      <Glass level={2} radius="pill" accent={ROLE3.clear} padding="12px 36px" style={{...ROUND, transform: `translateY(${(1 - p) * 16}px)`, opacity: op, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.label, fontSize: TYPE.name, lineHeight: 1.1, color: ROLE3.clear, whiteSpace: 'nowrap', ...NUM3}}>
+        rent under <span style={{display: 'inline-block', minWidth: '2ch', textAlign: 'right'}}>{shown}</span>% of income
+      </Glass>
     </div>
   );
 };
 
-/** Fills the quiet seconds before the formula: an income bar whose first 30% is rent (value from data.ts). Leaves before the formula. */
+/** Fills the quiet seconds before the formula: an income bar whose first 30% is rent (value from data.ts). Leaves before the formula. It is mounted only when
+ *  needed (the caller starts it one enter-length before the fill, never from the clip start): no empty track sits on screen early. */
 const ShareBar: React.FC<{track: number; housingAt: number; fillAt: number; outAt: number}> = ({track, housingAt, fillAt, outAt}) => {
   const f = useDesignFrame();
   const BAR_W = 1200;
   const BAR_H = 72;
   const TOP = 560;
-  const base = tween(f, track, 18, glide);
+  const base = tween(f, track, 18, EASE3.enter);
   const reveal = tween(f, housingAt, MOTION.enterFrames, EASE3.enter);
   const fill = tween(f, fillAt, 24, EASE3.count);
-  const out = 1 - ramp(f, outAt, MOTION.exitFrames);
+  const out = 1 - ramp(f, outAt, MOTION.exitFrames, EASE3.exit);
   if (out <= 0.001) return null;
   const rentPx = BAR_W * RENT_SHARE_RULE;
   return (
-    <div style={{position: 'absolute', left: (1920 - BAR_W) / 2, top: TOP, width: BAR_W, height: BAR_H + 70, opacity: out * base}}>
-      <div style={{position: 'absolute', left: 0, top: 0, width: BAR_W, height: BAR_H, borderRadius: BAR_H / 2, background: `rgba(255,255,255,${0.06 + 0.07 * reveal})`}} />
+    <div style={{position: 'absolute', left: (1920 - BAR_W) / 2, top: TOP, width: BAR_W, height: BAR_H + 70, opacity: out * base, transform: `translateY(${(1 - base) * 16}px)`}}>
+      <Glass level={1} radius="pill" style={{...ROUND, position: 'absolute', left: 0, top: 0, width: BAR_W, height: BAR_H, opacity: 0.55 + 0.45 * reveal}} />
       {fill > 0.002 && <div style={{position: 'absolute', left: 0, top: 0, width: rentPx, height: BAR_H, background: ROLE3.need, clipPath: `inset(0px ${rentPx * (1 - fill)}px 0px 0px round ${BAR_H / 2}px)`}} />}
-      <div style={{position: 'absolute', left: 0, top: BAR_H + 14, width: rentPx, textAlign: 'center', opacity: fill, fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE3.labelMin, lineHeight: 1.1, color: ROLE3.need}}>rent</div>
-      <div style={{position: 'absolute', right: 0, top: BAR_H + 14, opacity: reveal, fontFamily: FONT.text, fontWeight: 700, fontSize: TYPE3.labelMin, lineHeight: 1.1, color: C.muted}}>income</div>
+      <div style={{position: 'absolute', left: 0, top: BAR_H + 14, width: rentPx, textAlign: 'center', opacity: fill, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE3.labelMin, lineHeight: 1.1, color: ROLE3.need}}>rent</div>
+      <div style={{position: 'absolute', right: 0, top: BAR_H + 14, opacity: reveal, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE3.labelMin, lineHeight: 1.1, color: C.muted}}>income</div>
     </div>
   );
 };

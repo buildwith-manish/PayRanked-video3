@@ -24,7 +24,7 @@
  * Not rendered: all sizes, the dot row, the silence feel, the card glyphs and the flip are unchecked by eye.
  */
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
+import {interpolate, Sequence} from 'remotion';
 import {Cue, SfxName} from '../../../audio/cues';
 import {useDesignFrame} from '../../../clock';
 import {C} from '../../../theme';
@@ -32,10 +32,14 @@ import {byName, countdown, facts, Metro, round1, WEEK_HOURS} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {WeekStrip} from '../../components/WeekStrip';
 import {Shot3} from '../../scene3';
-import {CARD, FONT, MOTION, ROLE3, SAFE, TYPE, usd, xFor} from '../../system3';
+import {Glass} from '../../components/Glass';
+import {EASE3, FONT3, MOTION, NUM3, PUSH3, ROLE3, SAFE, TRACK3, TYPE, WEIGHT3, spring3, squircle3, usd, xFor} from '../../system3';
 
-const ramp = (f: number, at: number, dur: number) =>
-  interpolate(f, [at, at + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+/** Progress of a move from `at` over `dur` design frames through an EASE3 curve (default: the iOS enter curve). Starts and ends exactly where the old cubic-out ramp did. */
+const ramp = (f: number, at: number, dur: number, ease: (t: number) => number = EASE3.enter) =>
+  interpolate(f, [at, at + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease});
+/** Full-round shapes (pills, circles) must not be squircled: Glass sets corner-shape squircle, this puts them back to round. */
+const ROUND = {cornerShape: 'round'} as React.CSSProperties;
 const byNameOf = (name: string): Metro => countdown.find((m) => m.name === name) as Metro;
 
 const cues: Cue[] = [];
@@ -87,31 +91,31 @@ const Cross: React.FC<{p: number; size: number}> = ({p, size}) => (
 /** v3_01: a near-black frame, ten dots and ONE huge number at a time (the zero on "None", then Miami's shortfall). Nothing else. */
 const Hook: React.FC = () => {
   const f = useDesignFrame();
-  const zeroP = ramp(f, a.none, MOTION.slamFrames);
-  const zeroOut = ramp(f, a.inMiami - 4, MOTION.exitFrames);
+  const zeroP = ramp(f, a.none, MOTION.slamFrames, EASE3.settle);
+  const zeroOut = ramp(f, a.inMiami - 4, MOTION.exitFrames, EASE3.exit);
   const missP = ramp(f, a.inMiami, MOTION.enterFrames);
-  const cnt = ramp(f, a.thirty, Math.max(MOTION.countFrames, a.dollars - a.thirty));
+  const cnt = ramp(f, a.thirty, Math.max(MOTION.countFrames, a.dollars - a.thirty), EASE3.count);
   const dim = ramp(f, a.inMiami, MOTION.recedeFrames);
   const bgOut = ramp(f, COLD_OPEN_1_FRAMES - 12, 12); // the black gives way to the navy of v3_02
   const far = byNameOf(facts.biggestGapCity);
   const zero = facts.citiesThatAffordOnOnePaycheck;
-  const numStyle: React.CSSProperties = {position: 'absolute', left: 0, right: 0, top: 230, textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums'};
+  const numStyle: React.CSSProperties = {position: 'absolute', left: 0, right: 0, top: 230, textAlign: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.hero, lineHeight: 1, ...NUM3};
   return (
     <div style={{position: 'absolute', inset: 0}}>
       <div style={{position: 'absolute', inset: -300, background: NEAR_BLACK, opacity: 1 - bgOut}} />
-      <div style={{...numStyle, fontSize: TYPE.hero * 2, color: ROLE3.gap, textShadow: '0 0 90px rgba(255,92,92,0.45)', opacity: zeroP * (1 - zeroOut), transform: `scale(${1.5 - 0.5 * zeroP})`}}>{zero}</div>
+      <div style={{...numStyle, fontSize: TYPE.hero * 2, color: ROLE3.gap, textShadow: '0 0 90px rgba(255,92,92,0.45)', opacity: Math.min(1, zeroP) * (1 - zeroOut), transform: `translateY(${(1 - zeroP) * 24}px) scale(${1.06 - 0.06 * zeroP})`}}>{zero}</div>
       <div style={{...numStyle, top: 270, fontSize: TYPE.hero * 1.2, color: ROLE3.gap, textShadow: '0 0 80px rgba(255,92,92,0.4)', opacity: missP, transform: `translateY(${(1 - missP) * 26}px)`}}>{'\u2212'}{usd(far.shortBy * cnt)}</div>
       {countdown.map((m, i) => {
         const p = ramp(f, dotAt(i), MOTION.enterFrames * 0.6);
         const fp = ramp(f, failAt(i), MOTION.enterFrames * 0.5);
         const since = f - failAt(i);
-        const hit = since >= 0 ? Math.exp(-since / 4) : 0; // small impact: a quick pop and one ring
+        const pop = since >= 0 ? spring3(since, 1.28, 1, {response: 0.28, damping: 0.7}) : 1; // small impact: a quick pop that springs back, and one ring
         const ring = since >= 0 ? ramp(f, failAt(i), 14) : 0;
         const isFar = m.name === facts.biggestGapCity;
         const op = p * (isFar ? 1 : 1 - (1 - MOTION.recedeTo) * dim);
         return (
           <div key={m.name} style={{position: 'absolute', left: ROW_X + i * PITCH - (PITCH - DOT) / 2, top: ROW_Y, width: PITCH, opacity: op, transform: `translateY(${(1 - p) * 24}px)`}}>
-            <div style={{position: 'relative', width: DOT, height: DOT, margin: '0 auto', borderRadius: DOT / 2, background: fp > 0.02 ? ROLE3.gap : C.muted, opacity: fp > 0.02 ? 0.55 + 0.45 * fp : 0.5, boxShadow: isFar && dim > 0.5 ? `0 0 40px ${ROLE3.gap}` : 'none', transform: `scale(${(isFar ? 1 + 0.18 * dim : 1) * (1 + 0.28 * hit)})`}}>
+            <div style={{position: 'relative', width: DOT, height: DOT, margin: '0 auto', borderRadius: DOT / 2, background: fp > 0.02 ? ROLE3.gap : C.muted, opacity: fp > 0.02 ? 0.55 + 0.45 * fp : 0.5, boxShadow: isFar && dim > 0.5 ? `0 0 40px ${ROLE3.gap}` : 'none', transform: `scale(${(isFar ? 1 + 0.18 * dim : 1) * pop})`}}>
               <Cross p={fp} size={DOT * 0.5} />
               {ring > 0 && ring < 1 && <div style={{position: 'absolute', inset: 0, borderRadius: DOT / 2, border: `3px solid ${ROLE3.gap}`, opacity: 0.7 * (1 - ring), transform: `scale(${1 + 1.1 * ring})`}} />}
             </div>
@@ -161,8 +165,8 @@ const Week: React.FC = () => {
   return (
     <div style={{position: 'absolute', inset: 0}}>
       <div style={{position: 'absolute', left: 0, right: 0, top: 110, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 28, opacity: numP, transform: `translateY(${(1 - numP) * 18}px)`}}>
-        <span style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero * 1.5, lineHeight: 1, color: ROLE3.gap, fontVariantNumeric: 'tabular-nums', textShadow: '0 0 70px rgba(255,92,92,0.35)'}}>{round1(miami.hoursOfFortyHourWeek * hoursP)}</span>
-        <span style={{fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE.name, color: C.muted}}>of {WEEK_HOURS} hours</span>
+        <span style={{fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.hero, fontSize: TYPE.hero * 1.5, lineHeight: 1, color: ROLE3.gap, ...NUM3, textShadow: '0 0 70px rgba(255,92,92,0.35)'}}>{round1(miami.hoursOfFortyHourWeek * hoursP)}</span>
+        <span style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE.name, color: C.muted}}>of {WEEK_HOURS} hours</span>
       </div>
       <div style={{position: 'absolute', left: SAFE.left, top: 470, opacity: ramp(f, c.every, MOTION.enterFrames)}}>
         <WeekStrip hours={miami.hoursOfFortyHourWeek} at={c.monday} dur={fillDur} highlight={[0, 1, 2]} width={SW} label="" />
@@ -171,7 +175,7 @@ const Week: React.FC = () => {
         {chips.map(([t, at]) => {
           const p = ramp(f, at, MOTION.enterFrames * 0.7);
           return (
-            <div key={t} style={{fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE.label, color: ROLE3.earn, padding: '10px 32px', borderRadius: 999, background: `${ROLE3.earn}1F`, border: `3px solid ${ROLE3.earn}`, opacity: p, transform: `translateY(${(1 - p) * 18}px) scale(${0.92 + 0.08 * p})`, whiteSpace: 'nowrap'}}>{t}</div>
+            <Glass key={t} level={1} radius="pill" accent={ROLE3.earn} padding="10px 32px" style={{...ROUND, fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE.label, color: ROLE3.earn, opacity: p, transform: `translateY(${(1 - p) * 16}px)`, whiteSpace: 'nowrap'}}>{t}</Glass>
           );
         })}
       </div>
@@ -277,10 +281,11 @@ const Teaser: React.FC = () => {
         const isLit = i === litIdx;
         const op = p * (isLit ? 1 : f >= d.flips ? 0.7 : MOTION.recedeTo);
         return (
-          <div key={it.kind} style={{position: 'absolute', left: SAFE.left + i * (CARD_W + GAP3), top: CARDS_Y, width: CARD_W, height: CARD_H, borderRadius: CARD.radius, background: CARD.fill, boxShadow: isLit ? `${CARD.shadow}, 0 0 50px ${ROLE3.need}44` : CARD.shadow, border: `3px solid ${isLit ? ROLE3.need : CARD.rim}`, opacity: op, transform: `translateY(${(1 - p) * 40}px) scale(${isLit ? 1.04 : 0.96 + 0.04 * p})`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '56px 24px 48px', boxSizing: 'border-box'}}>
+          <Glass key={it.kind} level={isLit ? 3 : 2} radius="card" accent={isLit ? ROLE3.need : undefined} style={{position: 'absolute', left: SAFE.left + i * (CARD_W + GAP3), top: CARDS_Y, width: CARD_W, height: CARD_H, opacity: op, transform: `translateY(${(1 - p) * 24}px) scale(${isLit ? 1.04 : 1})`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '56px 24px 48px', boxSizing: 'border-box'}}>
+            {isLit && <div style={{position: 'absolute', inset: 0, ...squircle3('card'), boxShadow: `inset 0 0 0 3px ${ROLE3.need}`, pointerEvents: 'none'}} />}
             <Glyph kind={it.kind} p={p} />
-            <div style={{fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE.name, lineHeight: 1.15, color: C.text, textAlign: 'center'}}>{it.title}</div>
-          </div>
+            <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, fontSize: TYPE.name, lineHeight: 1.15, color: C.text, textAlign: 'center'}}>{it.title}</div>
+          </Glass>
         );
       })}
     </div>
@@ -289,8 +294,8 @@ const Teaser: React.FC = () => {
 
 /* ---------------------------------------------------------------------------------------------- the cold open */
 export const COLD_OPEN_BOUNDARIES = [ID2, ID3].map((id) => localStart(id));
-const KICK = 0.05;
-const KICK_DECAY = 6;
+const KICK = PUSH3.boundaryKick;
+const KICK_DECAY = PUSH3.kickDecayFrames;
 COLD_OPEN_BOUNDARIES.forEach((at) => cues.push({sfx: 'whoosh_m', at, gain: 0.3}));
 /** Part-relative SFX cues for v3_01 to v3_03 (Part 1 starts at v3_01). Not yet in a Part 1 cue list. */
 export const coldOpenCues: Cue[] = cues.sort((x, y) => x.at - y.at);

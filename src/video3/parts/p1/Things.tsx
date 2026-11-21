@@ -3,7 +3,7 @@
  * percent is a guideline, not a law. I'll test all three."
  * ONE card at a time in the hero zone. A card leaves (MOTION3.exitFrames, 10) and is fully gone on the frame the next card's word is
  * spoken, so the next card enters on a clean frame: no two cards are ever on screen together.
- * Cards (CARD3 / cardStyle3): SVG icon in a ring, number badge, headline (88 px), supporting line (44 px).
+ * Cards (Glass, level 3): SVG icon in a ring, number badge, headline (88 px), supporting line (44 px).
  *   "three" (1st)   title "3 things to know" (the count is cards.length)
  *   "earner"        card 1 enters (earner icon): one earner / against the typical rent for a whole home
  *   "tax"           card 2 enters (tax icon): pay is before tax
@@ -23,7 +23,8 @@ import {C} from '../../../theme';
 import {RENT_SHARE_RULE, round0} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {cardStyle3, EASE3, FONT3, gapGlow3, HERO_ZONE3, MOTION3, NUM3, ROLE3, TYPE, TYPE3} from '../../system3';
+import {Glass} from '../../components/Glass';
+import {EASE3, FONT3, HERO_ZONE3, MOTION3, NUM3, RADIUS3, ROLE3, SHADOW3, TRACK3, TYPE, TYPE3, WEIGHT3} from '../../system3';
 
 const ID = 'v3_05';
 const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
@@ -125,10 +126,10 @@ const TitleWord: React.FC<{at: number; children: string}> = ({at, children}) => 
 
 const Title: React.FC = () => {
   const f = useDesignFrame();
-  const k = ramp(f, b.title, 16, EASE3.hit); // the badge springs up with a small overshoot
+  const k = ramp(f, b.title, 16, EASE3.settle); // the badge settles in on a spring (damping OVERSHOOT)
   return (
-    <div style={{position: 'absolute', left: 0, right: 0, top: 150 - 20, height: TITLE_BADGE, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 36, fontFamily: FONT3.label, fontWeight: 800, fontSize: TYPE.title, lineHeight: 1.05, color: C.text, whiteSpace: 'nowrap'}}>
-      <div style={{flex: '0 0 auto', width: TITLE_BADGE, height: TITLE_BADGE, borderRadius: TITLE_BADGE / 2, background: ROLE3.need, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: 800, fontSize: TYPE.title + 24, lineHeight: 1, opacity: Math.min(1, k * 3), transform: `scale(${0.3 + 0.7 * k})`, ...NUM3}}>
+    <div style={{position: 'absolute', left: 0, right: 0, top: 150 - 20, height: TITLE_BADGE, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 36, fontFamily: FONT3.label, fontWeight: WEIGHT3.hero, letterSpacing: TRACK3.support, fontSize: TYPE.title, lineHeight: 1.05, color: C.text, whiteSpace: 'nowrap'}}>
+      <div style={{flex: '0 0 auto', width: TITLE_BADGE, height: TITLE_BADGE, borderRadius: TITLE_BADGE / 2, background: ROLE3.need, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE.title + 24, lineHeight: 1, opacity: Math.min(1, k * 3), transform: `scale(${0.85 + 0.15 * k})`, ...NUM3}}>
         {cards.length}
       </div>
       <div style={{display: 'flex', gap: 24, alignItems: 'flex-end'}}>
@@ -158,10 +159,10 @@ const Slots: React.FC = () => {
         const t0 = SLOT_AT + i * MOTION3.staggerFrames;
         const p = ramp(f, t0, MOTION3.enterFrames, EASE3.enter);
         return (
-          <div key={c.kind} style={{position: 'absolute', left: 0, top: i * (SLOT_H + SLOT_GAP), width: SLOT_W, height: SLOT_H, boxSizing: 'border-box', padding: '0 32px', display: 'flex', alignItems: 'center', gap: 28, opacity: p * (1 - out), transform: `translateY(${(1 - p) * 20 - out * 16}px)`, ...cardStyle3(c.color)}}>
-            <div style={{flex: '0 0 auto', width: 68, height: 68, borderRadius: 34, background: c.color, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: 800, fontSize: TYPE3.support - 8, lineHeight: 1, ...NUM3}}>{i + 1}</div>
-            <div style={{fontFamily: FONT3.label, fontWeight: 800, fontSize: 56, lineHeight: 1.1, color: C.text, whiteSpace: 'nowrap'}}>{c.head}</div>
-          </div>
+          <Glass key={c.kind} level={2} radius="card" accent={c.color} style={{position: 'absolute', left: 0, top: i * (SLOT_H + SLOT_GAP), width: SLOT_W, height: SLOT_H, boxSizing: 'border-box', padding: '0 32px', display: 'flex', alignItems: 'center', gap: 28, opacity: p * (1 - out), transform: `translateY(${(1 - p) * 20 - out * 16}px)`}}>
+            <div style={{flex: '0 0 auto', width: 68, height: 68, borderRadius: 34, background: c.color, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE3.support - 8, lineHeight: 1, ...NUM3}}>{i + 1}</div>
+            <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.support, fontSize: 56, lineHeight: 1.1, color: C.text, whiteSpace: 'nowrap'}}>{c.head}</div>
+          </Glass>
         );
       })}
     </div>
@@ -174,7 +175,10 @@ const CardView: React.FC<{c: Card; i: number; outAt: number}> = ({c, i, outAt}) 
   const out = ramp(f, outAt, MOTION3.exitFrames, EASE3.exit);
   if (f < c.at || out >= 0.999) return null;
   return (
-    <div
+    <Glass
+      level={3}
+      radius="card"
+      accent={c.color}
       style={{
         position: 'absolute',
         left: CARD_LEFT,
@@ -187,21 +191,20 @@ const CardView: React.FC<{c: Card; i: number; outAt: number}> = ({c, i, outAt}) 
         alignItems: 'center',
         gap: 64,
         opacity: p * (1 - out),
-        transform: `translateY(${(1 - p) * 40 - out * 30}px) scale(${0.96 + 0.04 * p})`,
-        ...cardStyle3(c.color),
+        transform: `translateY(${(1 - p) * 24 - out * 24}px)`,
       }}
     >
       <div style={{position: 'relative', width: RING, height: RING, flex: '0 0 auto', borderRadius: RING / 2, border: `3px solid ${c.color}`, background: `${c.color}1F`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
         <Icon kind={c.kind} color={c.color} size={ICON_IN_RING} />
-        <div style={{position: 'absolute', left: -14, top: -14, width: 76, height: 76, borderRadius: 38, background: c.color, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: 800, fontSize: TYPE3.support - 8, lineHeight: 1, ...NUM3}}>
+        <div style={{position: 'absolute', left: -14, top: -14, width: 76, height: 76, borderRadius: 38, background: c.color, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, fontSize: TYPE3.support - 8, lineHeight: 1, ...NUM3}}>
           {i + 1}
         </div>
       </div>
       <div style={{display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0}}>
-        <div style={{fontFamily: FONT3.label, fontWeight: 800, fontSize: HEAD, lineHeight: 1.05, color: C.text}}>{c.head}</div>
-        <div style={{fontFamily: FONT3.label, fontWeight: 600, fontSize: SUB, lineHeight: 1.2, color: C.muted}}>{c.sub}</div>
+        <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.support, letterSpacing: TRACK3.support, fontSize: HEAD, lineHeight: 1.05, color: C.text}}>{c.head}</div>
+        <div style={{fontFamily: FONT3.label, fontWeight: WEIGHT3.label, letterSpacing: TRACK3.label, fontSize: SUB, lineHeight: 1.2, color: C.muted}}>{c.sub}</div>
       </div>
-    </div>
+    </Glass>
   );
 };
 
@@ -215,8 +218,8 @@ const RowItem: React.FC<{c: Card; i: number}> = ({c, i}) => {
   const draw = ramp(f, checkAt, CHECK_DRAW, EASE3.snap);
   const pop = ramp(f, checkAt, 6, EASE3.hit);
   return (
-    <div style={{position: 'absolute', left: ROW_LEFT + i * (ROW_RING + ROW_GAP), top: ROW_TOP, width: ROW_RING, height: ROW_RING, opacity: Math.min(1, s * 2), transform: `translateY(${(1 - s) * -36}px) scale(${0.82 + 0.18 * s})`}}>
-      <div style={{width: ROW_RING, height: ROW_RING, borderRadius: ROW_RING / 2, border: `3px solid ${c.color}`, background: `${c.color}1F`, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', boxShadow: '0 18px 40px -16px rgba(0,0,0,0.55)'}}>
+    <div style={{position: 'absolute', left: ROW_LEFT + i * (ROW_RING + ROW_GAP), top: ROW_TOP, width: ROW_RING, height: ROW_RING, opacity: Math.min(1, s * 2), transform: `translateY(${(1 - s) * -20}px)`}}>
+      <div style={{width: ROW_RING, height: ROW_RING, borderRadius: ROW_RING / 2, border: `3px solid ${c.color}`, background: `${c.color}1F`, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', boxShadow: SHADOW3[2]}}>
         <Icon kind={c.kind} color={c.color} size={ROW_RING * 0.54} />
       </div>
       <svg width={BADGE} height={BADGE} viewBox="0 0 72 72" style={{position: 'absolute', right: -10, bottom: -10, opacity: pop, transform: `scale(${0.6 + 0.4 * pop})`}} aria-hidden>
@@ -239,10 +242,10 @@ const Preview: React.FC = () => {
   const gapW = (lineX - PREVIEW.width * PREVIEW.earnShare) * gapK;
   return (
     <div style={{position: 'absolute', left: PREVIEW.left, top: PREVIEW.top, width: PREVIEW.width, height: PREVIEW.thick, opacity: Math.min(1, k * 2)}}>
-      <div style={{position: 'absolute', inset: 0, borderRadius: 14, background: 'rgba(255,255,255,0.06)'}} />
-      <div style={{position: 'absolute', left: 0, top: 0, height: PREVIEW.thick, width: earnW, borderRadius: 14, background: `linear-gradient(90deg, ${ROLE3.earn}CC, ${ROLE3.earn})`}} />
-      <div style={{position: 'absolute', left: PREVIEW.width * PREVIEW.earnShare, top: 0, height: PREVIEW.thick, width: gapW, borderRadius: 10, ...gapGlow3(ROLE3.gap, gapK)}} />
-      <div style={{position: 'absolute', left: lineX - 3, top: -22, width: 6, height: PREVIEW.thick + 44, borderRadius: 3, background: ROLE3.need, boxShadow: `0 0 24px ${ROLE3.need}99`, transform: `scaleY(${ramp(f, at + 3, 10)})`, transformOrigin: 'top'}} />
+      <div style={{position: 'absolute', inset: 0, borderRadius: RADIUS3.sm, background: 'rgba(255,255,255,0.06)'}} />
+      <div style={{position: 'absolute', left: 0, top: 0, height: PREVIEW.thick, width: earnW, borderRadius: RADIUS3.sm, background: `linear-gradient(90deg, ${ROLE3.earn}CC, ${ROLE3.earn})`}} />
+      <div style={{position: 'absolute', left: PREVIEW.width * PREVIEW.earnShare, top: 0, height: PREVIEW.thick, width: gapW, borderRadius: RADIUS3.sm, background: `${ROLE3.gap}59`}} />
+      <div style={{position: 'absolute', left: lineX - 3, top: -22, width: 6, height: PREVIEW.thick + 44, borderRadius: 3, background: ROLE3.need, transform: `scaleY(${ramp(f, at + 3, 10)})`, transformOrigin: 'top'}} />
     </div>
   );
 };

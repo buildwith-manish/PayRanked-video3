@@ -10,6 +10,7 @@ import {HERO_BEATS_P1} from '../sfx3';
 import {Grade} from '../../components/Grade';
 import {useDesignFrame} from '../../clock';
 import {localStart, partFrames} from '../layout3';
+import {PUSH3} from '../system3';
 import {ColdOpen} from './p1/ColdOpen';
 import {Rule} from './p1/Rule';
 import {Things} from './p1/Things';
@@ -17,8 +18,8 @@ import {Things} from './p1/Things';
 export const PART1_FRAMES = partFrames(1);
 /** The two cuts this file adds (design frames from the part start). */
 export const PART1_BOUNDARIES = ['v3_04', 'v3_05'].map((id) => localStart(id));
-const KICK = 0.05;
-const KICK_DECAY = 6;
+const KICK = PUSH3.boundaryKick;
+const KICK_DECAY = PUSH3.kickDecayFrames;
 
 const BoundaryKick: React.FC<{children: React.ReactNode}> = ({children}) => {
   const f = useDesignFrame();
