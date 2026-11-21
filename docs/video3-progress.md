@@ -554,3 +554,10 @@ Not verified: anything visual.
 - Frame check output identical to the first run; `npx tsc --noEmit` no errors.
 - Check by eye: V3-Full from design frame 1117 (clip start) to 1117 + 130: no bar before "rent"; the bar appears, then fills on "under".
 - Not verified: anything visual.
+
+## Task VO-PREVIEW: voice-over silent in the Studio preview (done; checked against the committed envelope, not by ear)
+- Cause: public/voiceover/voiceover.wav was never committed (not in git history). V3-Full's Video3Audio skips a voice file the browser cannot load (console: "[V3-Full] ... voiceover.wav could not be loaded"), so a checkout without the file plays music and SFX but no voice.
+- Fix: scripts/build_v3_voiceover.py rebuilds the file from public/voiceover/video3_lines (contiguous cuts, timings.csv). Each clip file is longer than its duration_s (about 0.12 s of padding before and after; the first only after), so each is trimmed to [excess/2, excess/2 + duration_s) and placed at its start_s. The rebuilt file is committed (about 57 MB, 594.39 s, mono 48 kHz 16-bit).
+- Check: the voice envelope of the rebuilt file (scripts/vo_envelope3.py logic) vs the committed src/video3/vo-envelope3.json: mean absolute difference 0.23 on the 0 to 100 scale at zero shift (a plain join of the clips was 3 to 4 frames late, 0.13 s, from v3_02 on); worst single clip 0.68. vo-envelope3.json was NOT regenerated or changed. The wav is 0.07 s longer than layout3 totalS 594.32 (the last clip keeps its tail), the original was 0.38 s longer.
+- If a local public/voiceover/voiceover.wav already exists (the original), git will refuse to overwrite it on pull: move it aside first, or keep yours and ignore this file.
+- Not verified: anything audible (word sync by ear, level); the file is not loudness-normalised (the original was about -25.7 LUFS).
