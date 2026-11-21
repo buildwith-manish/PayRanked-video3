@@ -11,6 +11,7 @@
  * Each chip's arrow (+5, -5, -2, ...) shows when that chip makes its LAST move; Los Angeles and Miami get a dash and a white highlight at
  * "stay". Beats: 1 "against".."changes": scanner wave down the list, kicker turns into "Rent against what people earn";
  * "best": Chicago pulses; the list does NOT fade: the final order stays up to the last frame of the clip (FLIP_HOLD_FRAMES) and Close wipes over it.
+ * iOS look (step 10): the kicker swap runs on EASE3.enter (local ramp from p6/ios6), the headline is 36 px Inter. RankFlip and OldOrderKicker are shared and unchanged.
  * Not rendered. Overlaps between chips mid-step, the arrow position and the 36-frame move length are unchecked by eye.
  */
 import React from 'react';
@@ -20,9 +21,9 @@ import {useDesignFrame} from '../../../clock';
 import {Emphasis, RANK_UP, RankFlip, rankFlipCues, stepDelays} from '../../components/RankFlip';
 import {byName, facts, metros} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
-import {FONT, MOTION, ROLE3, SAFE, TYPE} from '../../system3';
+import {FONT3, MOTION, ROLE3, SAFE, TRACK3, TYPE3, WEIGHT3} from '../../system3';
 import {OldOrderKicker, OLD_ORDER} from '../p5/OldOrderList';
-import {ramp} from '../p4/presence';
+import {ramp} from './ios6';
 
 const ID = 'v3_22';
 const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
@@ -96,7 +97,7 @@ const Scene: React.FC = () => {
   return (
     <div style={{position: 'absolute', inset: 0}}>
       <OldOrderKicker opacity={1 - swap} />
-      <div style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 20, fontFamily: FONT.text, fontSize: TYPE.caption, fontWeight: 700, letterSpacing: 3, color: ROLE3.gap, textTransform: 'uppercase', opacity: swap}}>
+      <div style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 20, fontFamily: FONT3.label, fontSize: TYPE3.labelMin, fontWeight: WEIGHT3.support, letterSpacing: `${TRACK3.caps}em`, color: ROLE3.gap, textTransform: 'uppercase', opacity: swap}}>
         Rent against what people earn
       </div>
       <RankFlip from={from} to={to} fromRanks={fromRanks} toRanks={toRanks} steps={steps} moveDur={FLIP_MOVE} deltas={deltas} arrowAt={arrowAt} emphasis={emphasis} />
