@@ -1,0 +1,157 @@
+# Builds src/video3/streets/<cityId>.json (LIGHT version: motorway, trunk, primary, secondary, tertiary, water -
+# no residential) from OpenStreetMap and commits them to video-3.
+# plan -> one job per missing/over-budget city (or the ones listed in "cities") -> each job fetches that one city
+# via Overpass (mirrors + backoff; raw response cached by city), falling back to a Geofabrik .osm.pbf regional
+# extract (via osmium) if every Overpass mirror fails -> commit joins the uploaded JSON files into one "ci:" commit.
+# Run: Actions -> "Build city streets" -> Run workflow. Inputs: cities (ids, space separated, empty = all not yet
+# built), force (1 = rebuild even if built).
+name: Build city streets
+on:
+  workflow_dispatch:
+    inputs:
+      cities:
+        description: 'City ids to build, space separated (empty = all not yet built)'
+        required: false
+        default: ''
+      force:
+        description: 'Rebuild even if a good file exists (1 = yes)'
+        required: false
+        default: '0'
+  push:
+    branches: [video-3]
+    paths:
+      - scripts/build_city_streets.ts
+permissions:
+  contents: write
+concurrency:
+  group: build-streets
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      any: ${{ steps.plan.outputs.any }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: video-3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - id: plan
+        env:
+          FORCE: ${{ inputs.force }}
+          CITIES: ${{ inputs.cities }}
+        run: npx -y tsx scripts/build_city_streets.ts plan $CITIES
+
+  fetch:
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: video-3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Cache raw Overpass response
+        uses: actions/cache@v4
+        with:
+          path: .cache/overpass
+          key: overpass-raw-${{ matrix.city }}
+      - name: Fetch ${{ matrix.city }} via Overpass
+        id: overpass
+        run: |
+          set +e
+          npx -y tsx scripts/build_city_streets.ts city ${{ matrix.city }}
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then exit "$code"; fi
+
+      # --- Geofabrik fallback: only runs if every Overpass mirror failed (exit code 3) ---
+      - name: Install osmium-tool
+        if: steps.overpass.outputs.code == '3'
+        run: sudo apt-get update && sudo apt-get install -y osmium-tool
+
+      - name: Cache Geofabrik .osm.pbf downloads
+        if: steps.overpass.outputs.code == '3'
+        uses: actions/cache@v4
+        with:
+          path: .cache/geofabrik
+          key: geofabrik-${{ matrix.city }}-v1
+
+      - name: Extract, filter and export via osmium
+        if: steps.overpass.outputs.code == '3'
+        run: |
+          set -e
+          mkdir -p .cache/geofabrik geo-extract
+          BBOX=$(npx -y tsx scripts/build_city_streets.ts bbox ${{ matrix.city }})
+          CLIPS=()
+          while IFS= read -r url; do
+            [ -z "$url" ] && continue
+            pbf=".cache/geofabrik/$(basename "$url")"
+            if [ ! -s "$pbf" ]; then
+              echo "downloading $url"
+              curl -sS -L --retry 3 --retry-delay 15 -o "$pbf" "$url"
+            fi
+            clip="geo-extract/$(basename "$pbf" .osm.pbf)-clip.osm.pbf"
+            osmium extract --bbox "$BBOX" "$pbf" -o "$clip" --overwrite
+            CLIPS+=("$clip")
+          done < <(npx -y tsx scripts/build_city_streets.ts regions ${{ matrix.city }})
+          if [ "${#CLIPS[@]}" -gt 1 ]; then
+            osmium merge "${CLIPS[@]}" -o geo-extract/merged.osm.pbf --overwrite
+            MERGED=geo-extract/merged.osm.pbf
+          else
+            MERGED="${CLIPS[0]}"
+          fi
+          osmium tags-filter "$MERGED" \
+            w/highway=motorway,trunk,primary,secondary,tertiary,motorway_link,trunk_link,primary_link,secondary_link,tertiary_link \
+            w/natural=water,coastline w/waterway=river,canal,riverbank r/natural=water \
+            -o geo-extract/filtered.osm.pbf --overwrite
+          osmium export geo-extract/filtered.osm.pbf -f geojson -o geo-extract/filtered.geojson --overwrite
+          npx -y tsx scripts/build_city_streets.ts from-geojson ${{ matrix.city }} geo-extract/filtered.geojson
+
+      - name: Fail job if neither source produced the file
+        run: test -s src/video3/streets/${{ matrix.city }}.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: city-${{ matrix.city }}
+          path: src/video3/streets/${{ matrix.city }}.json
+          retention-days: 2
+
+  commit:
+    needs: [plan, fetch]
+    if: always() && needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: video-3
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: city-*
+          path: src/video3/streets
+          merge-multiple: true
+      - name: Commit the JSON files to video-3
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/video3/streets
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "ci: build city street data (light) [skip ci]"
+          git pull --rebase origin video-3
+          git push origin HEAD:video-3

@@ -1,0 +1,13 @@
+CBSA vintage 2025, tolerance 0.05
+city          | metro name found                                 | land area   | rings | path size    | bbox size | selection
+Houston       | Houston-Pasadena-The Woodlands, TX               |  22893 km2 |   6 rings |  10408 chars | 71 x 75 units | contains lat/lon
+Atlanta       | Atlanta-Sandy Springs-Roswell, GA                |  22751 km2 |   1 rings |   6899 chars | 64 x 71 units | contains lat/lon
+Philadelphia  | Philadelphia-Camden-Wilmington, PA-NJ-DE-MD      |  11922 km2 |   2 rings |   6465 chars | 50 x 50 units | contains lat/lon
+Dallas        | Dallas-Fort Worth-Arlington, TX                  |  22471 km2 |   1 rings |   1249 chars | 66 x 50 units | contains lat/lon
+Phoenix       | Phoenix-Mesa-Chandler, AZ                        |  37733 km2 |   1 rings |   2658 chars | 89 x 67 units | contains lat/lon
+Chicago       | Chicago-Naperville-Elgin, IL-IN                  |  17931 km2 |   1 rings |   2116 chars | 57 x 63 units | contains lat/lon
+Washington    | Washington-Arlington-Alexandria, DC-VA-MD-WV     |  15627 km2 |   1 rings |  11600 chars | 49 x 64 units | contains lat/lon
+New York      | New York-Newark-Jersey City, NY-NJ               |  15902 km2 |   8 rings |  11451 chars | 83 x 79 units | contains lat/lon
+Los Angeles   | Los Angeles-Long Beach-Anaheim, CA               |  12571 km2 |   3 rings |   3862 chars | 43 x 74 units | contains lat/lon
+Miami         | Miami-Fort Lauderdale-West Palm Beach, FL        |  13124 km2 |   4 rings |   4993 chars | 31 x 68 units | contains lat/lon
+total path chars: 61701

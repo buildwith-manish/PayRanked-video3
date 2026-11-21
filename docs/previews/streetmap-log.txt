@@ -1,0 +1,20 @@
+npm warn exec The following package was not found and will be installed: tsx@4.23.15
+2 cities: chicago, houston
+Downloading Chrome Headless Shell https://www.remotion.dev/chrome-headless-shell
+Customize this behavior by adding a onBrowserDownload function to ensureBrowser().
+Downloading Chrome Headless Shell - 9.5 Mb/88.2 Mb
+Downloading Chrome Headless Shell - 19.1 Mb/88.2 Mb
+Downloading Chrome Headless Shell - 28.7 Mb/88.2 Mb
+Downloading Chrome Headless Shell - 38.2 Mb/88.2 Mb
+Downloading Chrome Headless Shell - 47.7 Mb/88.2 Mb
+Downloading Chrome Headless Shell - 57.3 Mb/88.2 Mb
+Downloading Chrome Headless Shell - 66.8 Mb/88.2 Mb
+Downloading Chrome Headless Shell - 76.4 Mb/88.2 Mb
+Downloading Chrome Headless Shell - 85.9 Mb/88.2 Mb
+Downloading Chrome Headless Shell - 88.2 Mb/88.2 Mb
+bundling...
+bundled in 4.2 s
+V3-StreetMap-Test: 3000 frames @ 60 fps, slot 300 frames, 1920x1080, scale 0.5
+0 frames to render, 2 workers
+rendered 0 frames in 0.2 s wall: mean 0.0 s/frame per worker, max 0.0 s
+wrote docs/previews/streetmap-sheet.png (2016x556, 2 rows x 5 columns)

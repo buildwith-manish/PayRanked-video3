@@ -1,0 +1,40 @@
+# C2a: writes docs/progress/C2a-timecodes.txt (where the street map zooms and dims in each city scene) from cue(), and commits it back.
+name: C2a map timecodes
+on:
+  workflow_dispatch:
+  push:
+    branches: [video-3]
+    paths:
+      - scripts/c2a_map_timecodes.ts
+      - src/video3/map/CityMapLayer.tsx
+      - .github/workflows/c2a-map-timecodes.yml
+permissions:
+  contents: write
+concurrency:
+  group: c2a-map-timecodes
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: video-3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Run report (a failure is written to the report file too)
+        run: |
+          mkdir -p docs/progress
+          npx -y tsx scripts/c2a_map_timecodes.ts > /tmp/out.txt 2>&1 && echo ok || { { echo "REPORT FAILED"; cat /tmp/out.txt; } > docs/progress/C2a-timecodes.txt; }
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/progress/C2a-timecodes.txt
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "ci: C2a map timecodes report [skip ci]"
+          git pull --rebase origin video-3
+          git push origin HEAD:video-3

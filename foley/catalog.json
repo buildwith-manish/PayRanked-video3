@@ -1,0 +1,58 @@
+{
+  "cc0_glass": [
+    {
+      "file": "cc0_glass_00.wav",
+      "duration": 0.333,
+      "rms_db": -18.3,
+      "transient_at": 0.0
+    }
+  ],
+  "cc0_hit_big": [
+    {
+      "file": "cc0_hit_big_00.wav",
+      "duration": 0.129,
+      "rms_db": -25.4,
+      "transient_at": 0.001
+    }
+  ],
+  "cc0_hit_med": [
+    {
+      "file": "cc0_hit_med_00.wav",
+      "duration": 0.524,
+      "rms_db": -16.5,
+      "transient_at": 0.024
+    }
+  ],
+  "cc0_hit_small": [
+    {
+      "file": "cc0_hit_small_00.wav",
+      "duration": 0.502,
+      "rms_db": -23.2,
+      "transient_at": 0.002
+    }
+  ],
+  "cc0_lock": [
+    {
+      "file": "cc0_lock_00.wav",
+      "duration": 0.506,
+      "rms_db": -20.9,
+      "transient_at": 0.006
+    }
+  ],
+  "cc0_stamp": [
+    {
+      "file": "cc0_stamp_00.wav",
+      "duration": 0.248,
+      "rms_db": -21.1,
+      "transient_at": 0.024
+    }
+  ],
+  "coin_drop_opengameart": [
+    {
+      "file": "coin_drop_opengameart_00.wav",
+      "duration": 0.7,
+      "rms_db": -22.7,
+      "transient_at": 0.2
+    }
+  ]
+}

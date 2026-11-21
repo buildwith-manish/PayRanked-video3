@@ -1,0 +1,13 @@
+C2a street-map timecodes (seconds from the start of the part; design clock 30 fps)
+zoom length 66 frames = 2.20 s; dim cut 87 frames = 2.90 s after the zoom starts
+
+Chicago      part [object Object]  clip v3_06  word "chicago" (word)  zoom 0:01.42  dim 0:04.32  zoom ends 0:03.62  scene 0:00.00 to 0:27.97
+Philadelphia part [object Object]  clip v3_08  word "philadelphia" (word)  zoom 0:29.29  dim 0:32.19  zoom ends 0:31.49  scene 0:27.97 to 0:50.10
+Houston      part [object Object]  clip v3_09  word "houston" (word)  zoom 0:51.47  dim 0:54.37  zoom ends 0:53.67  scene 0:50.10 to 1:13.93
+Washington   part [object Object]  clip v3_10  word "washington" (word)  zoom 0:01.49  dim 0:04.39  zoom ends 0:03.69  scene 0:00.00 to 0:18.50
+New York     part [object Object]  clip v3_11  word "york" (word)  zoom 0:20.16  dim 0:23.06  zoom ends 0:22.36  scene 0:18.50 to 0:36.13
+Dallas       part [object Object]  clip v3_19  word "dallas" (word)  zoom 0:26.68  dim 0:29.58  zoom ends 0:28.88  scene 0:25.07 to 0:50.30
+Atlanta      part [object Object]  clip v3_20  word "atlanta" (word)  zoom 0:51.73  dim 0:54.63  zoom ends 0:53.93  scene 0:50.30 to 1:10.00
+Phoenix      part [object Object]  clip v3_24  word "phoenix" (word)  zoom 0:01.47  dim 0:04.37  zoom ends 0:03.67  scene 0:00.00 to 0:19.27
+Los Angeles  part [object Object]  clip v3_25  word "two" (word)  zoom 0:21.61  dim 0:24.51  zoom ends 0:23.81  scene 0:19.27 to 0:41.40
+Miami        part [object Object]  clip v3_26  word "miami" (word)  zoom 0:02.58  dim 0:05.48  zoom ends 0:04.78  scene 0:00.00 to 0:33.00

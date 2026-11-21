@@ -1,0 +1,382 @@
+name: Render & Upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      quality:
+        description: 'Quality (4K or 1080p)'
+        required: false
+        default: '4K'
+      upload_to_youtube:
+        description: 'Upload to YouTube after render (true/false)'
+        required: false
+        default: 'false'
+      force_rerender:
+        description: 'Re-render every clip even if a valid one already exists (true/false)'
+        required: false
+        default: 'false'
+
+jobs:
+  render:
+    # GitHub Pro includes 2-core ubuntu-latest runners (same as free tier).
+    # 4-core+ larger runners require GitHub Team or Enterprise, not Pro.
+    # Remotion caps --concurrency at os.cpus().length, so 2 cores = max concurrency 2.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Determine frame range for this job
+        id: clips
+        run: |
+          # Total frames, read from the video itself (totalSeconds in vo-layout.json × 60 fps) so it cannot go stale.
+          TOTAL=$(node -e "console.log(Math.round(require('./src/audio/vo-layout.json').totalSeconds * 60))")
+          GROUP=${{ matrix.group }}
+          NUM_GROUPS=40
+          PER_GROUP=$(( (TOTAL + NUM_GROUPS - 1) / NUM_GROUPS ))
+          START=$(( (GROUP - 1) * PER_GROUP ))
+          # --frames is inclusive on both ends, so the last frame of a group is START+PER_GROUP-1 (no frame rendered twice)
+          END=$(( START + PER_GROUP - 1 ))
+          if [ $END -gt $(( TOTAL - 1 )) ]; then
+            END=$(( TOTAL - 1 ))
+          fi
+          if [ $START -ge $TOTAL ]; then
+            START=0
+            END=0
+          fi
+          # Expected duration for this group's clip (frames / 60 fps). Used to validate a cached clip on resume.
+          if [ "$START" = "0" ] && [ "$END" = "0" ]; then
+            EXPECTED_DUR=0
+          else
+            EXPECTED_DUR=$(python3 -c "print(round(($END - $START + 1) / 60.0, 3))")
+          fi
+          echo "start=$START" >> $GITHUB_OUTPUT
+          echo "end=$END" >> $GITHUB_OUTPUT
+          echo "total=$TOTAL" >> $GITHUB_OUTPUT
+          echo "expected_dur=$EXPECTED_DUR" >> $GITHUB_OUTPUT
+          echo "Group $GROUP: frames $START-$END of $TOTAL (expected duration ${EXPECTED_DUR}s)"
+
+      - name: Try to resume from previous run
+        if: ${{ inputs.force_rerender != 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: clips-group-${{ matrix.group }}
+          path: out/clips
+        continue-on-error: true
+
+      - name: Check if cached clip is valid (skip render if so)
+        id: cache
+        run: |
+          mkdir -p out/clips
+          CLIP="out/clips/group-${{ matrix.group }}.mp4"
+          EXPECTED="${{ steps.clips.outputs.expected_dur }}"
+          if [ -f "$CLIP" ] && [ "$EXPECTED" != "0" ]; then
+            ACTUAL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP" 2>/dev/null || echo "0")
+            # Valid if duration is within 0.3s of expected (handles rounding) and file is non-trivial in size
+            DIFF=$(python3 -c "print(abs(float('$ACTUAL') - float('$EXPECTED')))" 2>/dev/null || echo "999")
+            SIZE=$(stat -c%s "$CLIP" 2>/dev/null || echo 0)
+            echo "Cached clip: ${ACTUAL}s (expected ${EXPECTED}s, diff ${DIFF}s, size ${SIZE}B)"
+            if (( $(python3 -c "print(1 if float('$DIFF') < 0.3 else 0)") )) && [ "$SIZE" -gt 100000 ]; then
+              echo "skip=true" >> $GITHUB_OUTPUT
+              echo "Cached clip is valid — skipping render"
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> $GITHUB_OUTPUT
+
+      - name: Render clip
+        if: steps.cache.outputs.skip != 'true'
+        run: |
+          START=${{ steps.clips.outputs.start }}
+          END=${{ steps.clips.outputs.end }}
+          QUALITY="${{ inputs.quality }}"
+
+          mkdir -p out/clips
+
+          # Skip empty groups (shouldn't happen at 40 groups over 33360 frames, but keep the safety)
+          if [ "$START" = "0" ] && [ "$END" = "0" ]; then
+            echo "Group ${{ matrix.group }}: no frames — skipping"
+            ffmpeg -f lavfi -i color=c=black:s=3840x2160:d=1/60 -c:v libx264 -y "out/clips/group-${{ matrix.group }}.mp4" 2>/dev/null
+            exit 0
+          fi
+
+          # Set scale: 4K = 2x (from remotion.config.ts), 1080p = 1x
+          SCALE_FLAG=""
+          if [ "$QUALITY" = "1080p" ]; then
+            SCALE_FLAG="--scale=1"
+          fi
+
+          echo "Rendering frames $START-$END at $QUALITY (preset veryfast, crf 18, video only, concurrency 4)..."
+          # --concurrency=4: the repo is public, so ubuntu-latest has 4 vCPUs (private repos get 2, and Remotion refuses a
+          #   concurrency above the core count). If the repo goes private again, set this back to 2.
+          # preset=veryfast, crf=18: visually the same as a slower, lower-CRF master once YouTube re-encodes the upload, and much
+          #   faster. --muted: the clips carry NO audio; the soundtrack is rendered once in the `audio` job and mixed in at the end. --color-space=bt709 tags the video as HD/4K (Remotion's h264 default is bt601,
+          #   which makes YouTube shift the colours slightly).
+          # 4K + 60fps + motion blur all stay ON (config-level, not flag-level).
+          npx remotion render src/index.ts Video2 "out/clips/group-${{ matrix.group }}.mp4" \
+            --frames=$START-$END \
+            --codec=h264 --crf=18 \
+            --x264-preset=veryfast \
+            --color-space=bt709 \
+            --muted \
+            --concurrency=4 \
+            --log=error \
+            $SCALE_FLAG
+
+          # Validate the rendered clip
+          ACTUAL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "out/clips/group-${{ matrix.group }}.mp4" 2>/dev/null || echo "0")
+          SIZE=$(stat -c%s "out/clips/group-${{ matrix.group }}.mp4" 2>/dev/null || echo 0)
+          echo "Rendered clip: ${ACTUAL}s, ${SIZE} bytes"
+          if [ "$SIZE" -lt 100000 ]; then
+            echo "ERROR: clip is too small ($SIZE bytes) — render likely failed"
+            exit 1
+          fi
+          echo "Done: $(ls -la out/clips/group-${{ matrix.group }}.mp4)"
+
+      - name: Upload clip
+        uses: actions/upload-artifact@v4
+        with:
+          name: clips-group-${{ matrix.group }}
+          path: out/clips/*.mp4
+          retention-days: 7
+          overwrite: true
+
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Render the whole soundtrack once (audio only, no video frames)
+        run: |
+          # The clips are video-only (--muted). The voice, music and sound effects are rendered ONCE here, as one lossless wav,
+          # so there are no audio joins at all (a per-clip AAC encode can leave a tiny click at each of the 39 joins).
+          # Video2Audio = the soundtrack of Video2 with no visuals (same voice, music, cue sheet, ducking and intro sound), so it takes minutes.
+          # (Rendering the audio of the real Video2 walks every heavy 4K frame and would take days.)
+          mkdir -p out
+          for attempt in 1 2 3; do
+            if npx remotion render src/index.ts Video2Audio out/audio.wav \
+              --codec=wav \
+              --concurrency=4 \
+              --timeout=1200000 \
+              --log=error; then
+              break
+            fi
+            if [ "$attempt" = "3" ]; then
+              echo "ERROR: soundtrack render failed 3 times"
+              exit 1
+            fi
+            echo "Soundtrack attempt $attempt failed - retrying..."
+            rm -f out/audio.wav
+            sleep 10
+          done
+
+      - name: Check the soundtrack length
+        run: |
+          TOTAL=$(node -e "console.log(Math.round(require('./src/audio/vo-layout.json').totalSeconds * 60))")
+          EXPECTED=$(python3 -c "print(round($TOTAL / 60.0, 3))")
+          ACTUAL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/audio.wav)
+          SIZE=$(stat -c%s out/audio.wav)
+          echo "soundtrack: ${ACTUAL}s (expected ${EXPECTED}s), ${SIZE} bytes"
+          python3 -c "import sys; sys.exit(0 if abs(float('$ACTUAL') - float('$EXPECTED')) < 0.25 and $SIZE > 1000000 else 1)" \
+            || { echo "ERROR: soundtrack length or size is wrong"; exit 1; }
+
+      - name: Upload soundtrack
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-track
+          path: out/audio.wav
+          retention-days: 7
+          overwrite: true
+
+  concat-and-upload:
+    needs: [render, audio]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Download all clip artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all-clips
+          pattern: clips-group-*
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Download the soundtrack
+        uses: actions/download-artifact@v4
+        with:
+          name: audio-track
+          path: audio
+
+      - name: Concatenate all clips
+        run: |
+          mkdir -p out/clips
+          if [ -d "all-clips" ]; then
+            find all-clips -type f -name "*.mp4" -exec cp {} out/clips/ \;
+          fi
+          echo "=== clips found ==="
+          ls out/clips/ | wc -l
+          if [ "$(ls out/clips/ | wc -l)" -eq 0 ]; then
+            echo "ERROR: No clips found!"
+            exit 1
+          fi
+
+          # Verify expected total duration
+          TOTAL=$(node -e "console.log(Math.round(require('./src/audio/vo-layout.json').totalSeconds * 60))")
+          NUM_GROUPS=40
+          PER_GROUP=$(( (TOTAL + NUM_GROUPS - 1) / NUM_GROUPS ))
+
+          # Build concat list in group order (1-40), skip clips < 1s (the empty-group placeholders)
+          > concat.txt
+          MISSING=()
+          for i in $(seq 1 40); do
+            CLIP="out/clips/group-$i.mp4"
+            # Compute this group's expected frame range
+            START=$(( (i - 1) * PER_GROUP ))
+            END=$(( START + PER_GROUP - 1 ))
+            if [ $END -gt $(( TOTAL - 1 )) ]; then
+              END=$(( TOTAL - 1 ))
+            fi
+            if [ $START -ge $TOTAL ]; then
+              echo "  group-$i.mp4: no frames expected — skipped"
+              continue
+            fi
+            EXPECTED_DUR=$(python3 -c "print(round(($END - $START + 1) / 60.0, 3))")
+            if [ -f "$CLIP" ]; then
+              DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP" 2>/dev/null || echo "0")
+              if (( $(echo "$DURATION > 1.0" | bc -l 2>/dev/null || echo 0) )); then
+                echo "file '$CLIP'" >> concat.txt
+                echo "  group-$i.mp4: ${DURATION}s (expected ${EXPECTED_DUR}s) — included"
+              else
+                echo "  group-$i.mp4: ${DURATION}s — SKIPPED (too short)"
+                MISSING+=("$i")
+              fi
+            else
+              echo "  group-$i.mp4: MISSING"
+              MISSING+=("$i")
+            fi
+          done
+
+          echo ""
+          if [ ${#MISSING[@]} -gt 0 ]; then
+            echo "ERROR: ${#MISSING[@]} clip(s) missing or too short: ${MISSING[*]}"
+            echo "Re-run the workflow to render the missing clips (resume mode will skip the ones already done)."
+            exit 1
+          fi
+
+          echo "All 40 clips present. Joining the video (stream copy, no audio)..."
+          # Every clip was rendered with identical settings and no audio, so the video is joined by stream copy: no second lossy encode.
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c copy -an video_only.mp4
+          V=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video_only.mp4)
+          A=$(ffprobe -v error -show_entries format=duration -of csv=p=0 audio/audio.wav)
+          echo "video ${V}s, soundtrack ${A}s"
+          python3 -c "import sys; sys.exit(0 if abs(float('$V') - float('$A')) < 0.25 else 1)" \
+            || { echo "ERROR: video and soundtrack lengths differ by more than 0.25 s"; exit 1; }
+
+          # Loudness for YouTube: measure the soundtrack, then encode it ONCE to AAC 320k at -14 LUFS / -1.5 dBTP (same targets as
+          # scripts/normalize_final.sh). linear=true keeps the dynamics; -ar 48000 because loudnorm works internally at 192 kHz.
+          stats=$(ffmpeg -hide_banner -nostats -i audio/audio.wav -af "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json" -f null - 2>&1 | sed -n '/^{/,/^}/p')
+          get() { printf '%s' "$stats" | python3 -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
+          echo "measured: integrated $(get input_i) LUFS, true peak $(get input_tp) dBTP, range $(get input_lra) LU"
+          ffmpeg -y -v error -i video_only.mp4 -i audio/audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -ar 48000 \
+            -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$(get input_i):measured_TP=$(get input_tp):measured_LRA=$(get input_lra):measured_thresh=$(get input_thresh):offset=$(get target_offset):linear=true" \
+            -movflags +faststart final_video.mp4
+          ls -la final_video.mp4
+          FINAL_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 final_video.mp4)
+          echo "Final video duration: ${FINAL_DUR}s (expected ~556s)"
+          if (( $(echo "$FINAL_DUR < 550" | bc -l 2>/dev/null || echo 0) )); then
+            echo "WARNING: final video is shorter than expected"
+          fi
+
+      - name: Upload final video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-video
+          path: final_video.mp4
+          retention-days: 14
+          overwrite: true
+
+      - name: Upload to YouTube
+        if: ${{ inputs.upload_to_youtube == 'true' }}
+        env:
+          CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TITLE: ${{ secrets.YOUTUBE_TITLE || 'What $100,000 Is Really Worth in Every State | PayRanked' }}
+          DESC: ${{ secrets.YOUTUBE_DESC }}
+          TAGS: ${{ secrets.YOUTUBE_TAGS || 'salary,states,ranking,cost of living,purchasing power,us states,finance,data visualization,payranked' }}
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, os
+          if not os.environ.get('CLIENT_SECRET') or not os.environ.get('REFRESH_TOKEN'):
+              print("YouTube secrets not set — skipping upload (artifact is still available)")
+              exit(0)
+          cs = json.loads(os.environ['CLIENT_SECRET'])
+          info = cs.get("installed", cs.get("web", {}))
+          cid = info.get("client_id", "")
+          csec = info.get("client_secret", "")
+          r = subprocess.run(["curl", "-s", "-X", "POST", "https://oauth2.googleapis.com/token",
+              "-d", f"client_id={cid}", "-d", f"client_secret={csec}",
+              "-d", f"refresh_token={os.environ['REFRESH_TOKEN']}",
+              "-d", "grant_type=refresh_token"], capture_output=True, text=True)
+          at = json.loads(r.stdout).get("access_token", "")
+          if not at:
+              print("No access token"); exit(1)
+          print("Got token")
+          # The YOUTUBE_DESC secret wins if set; otherwise the description (with sources) lives in video-description.txt.
+          desc = os.environ.get('DESC') or open('video-description.txt', encoding='utf-8').read().strip()
+          meta = {"snippet":{"title":os.environ['TITLE'],"description":desc,
+                            "tags":os.environ['TAGS'].split(","),"categoryId":"24"},
+                  "status":{"privacyStatus":"private","selfDeclaredMadeForKids":False}}
+          r1 = subprocess.run(["curl", "-s", "-i", "-X", "POST",
+              "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+              "-H", f"Authorization: Bearer {at}", "-H", "Content-Type: application/json",
+              "-d", json.dumps(meta)], capture_output=True, text=True)
+          uu = None
+          for line in r1.stdout.split("\n"):
+              if line.lower().startswith("location:"): uu = line.split(":",1)[1].strip(); break
+          if not uu:
+              print("No upload URL"); exit(1)
+          print(f"Uploading {os.path.getsize('final_video.mp4')/1e6:.1f}MB...")
+          r2 = subprocess.run(["curl", "-s", "-X", "PUT", "-H", "Content-Type: video/mp4",
+              "--data-binary", "@final_video.mp4", uu], capture_output=True, text=True, timeout=3600)
+          try:
+              vid = json.loads(r2.stdout).get("id", "")
+              if vid: print(f"UPLOADED: https://www.youtube.com/watch?v={vid}")
+              else: print(f"Response: {r2.stdout[:200]}")
+          except: print(f"Response: {r2.stdout[:200]}")
+          PY

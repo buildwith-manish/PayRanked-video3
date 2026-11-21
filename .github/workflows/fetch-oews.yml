@@ -1,0 +1,33 @@
+# Fetches the OEWS median annual wage (all occupations) for the 10 metros, May 2024 and May 2025, from the BLS public data API
+# (bls.gov file downloads return 403 from GitHub's servers, the API does not) and commits src/data/bls_oews_wages.json to the branch it runs on.
+# Run it from Actions -> "Fetch OEWS wages" -> Run workflow (choose the branch).
+name: Fetch OEWS wages
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch from the BLS API and compare with the repo
+        env:
+          BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+        run: |
+          set +e
+          python3 scripts/fetch_bls_wages.py > run.log 2>&1
+          code=$?
+          cat run.log
+          msg=$(head -c 1500 run.log | tr '\n' '|')
+          echo "::notice title=BLS wages::$msg"
+          echo "exit=$code" >> run.log
+          exit 0
+      - name: Commit the data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/bls_oews_wages.json
+          if git diff --cached --quiet; then echo "No change in the data."; else git commit -m "data: BLS OEWS median wages (May 2024 and May 2025) for the 10 metros, from the BLS API"; git pull --rebase origin "${GITHUB_REF_NAME}"; git push origin "HEAD:${GITHUB_REF_NAME}"; fi
+      - uses: actions/upload-artifact@v4
+        with: {name: bls-wages-log, path: run.log}

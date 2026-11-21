@@ -1,0 +1,114 @@
+# Preview of the street map zoom (composition V3-StreetMap-Test).
+#  stills: 5 stills per city (0.3, 0.9, 1.5, 2.2, 3.5 s) + a tiled sheet, committed to video-3 under docs/previews/ ("ci:" message,
+#          [skip ci]). The run log tail and per-frame timings are committed too (docs/previews/streetmap-log.txt, streetmap/timings.json).
+#  video:  the whole composition as a 960x540 30 fps mp4, uploaded as the artifact "streetmap-test-preview" (never blocks the stills).
+# Run: Actions -> "Preview street map" -> Run workflow. Input `only`: comma-separated city ids (empty = all ten) for the stills.
+name: Preview street map
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'City ids for the stills, comma separated (empty = all ten)'
+        required: false
+        default: ''
+      video:
+        description: 'Also render the 960x540 mp4 (1 = yes)'
+        required: false
+        default: '1'
+  # Registration only: GitHub does not list a dispatch-only workflow that is not on the default branch, so the API cannot start it.
+  # This runs only when THIS FILE changes on video-3; script changes never start it.
+  push:
+    branches: [video-3]
+    paths:
+      - .github/workflows/preview-streetmap.yml
+permissions:
+  contents: write
+concurrency:
+  group: preview-streetmap
+  cancel-in-progress: false
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: video-3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: System libraries for Chromium and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 fonts-dejavu-core
+      - run: npm ci
+      - run: npm install --no-save --no-audit --no-fund sharp
+      - name: Render stills and sheet
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          mkdir -p out
+          ARGS=""
+          if [ -n "$ONLY" ]; then ARGS="--only=$ONLY"; fi
+          set -o pipefail
+          npx tsx scripts/preview_streetmap.ts $ARGS 2>&1 | tee out/preview.log
+      - name: Commit previews (also when the render failed, so the log is readable)
+        if: always()
+        run: |
+          mkdir -p docs/previews
+          tail -n 150 out/preview.log > docs/previews/streetmap-log.txt 2>/dev/null || echo "no log" > docs/previews/streetmap-log.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/previews
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "ci: street map previews (video 3) [skip ci]"
+          git pull --rebase origin video-3
+          git push origin HEAD:video-3
+
+  video:
+    if: ${{ inputs.video != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: video-3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: System libraries for Chromium and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 fonts-dejavu-core
+      - run: npm ci
+      - name: Render the whole composition, 960x540, every 2nd frame (60 -> 30 fps)
+        run: |
+          mkdir -p out
+          START=$(date +%s)
+          set -o pipefail
+          npx remotion render src/index.ts V3-StreetMap-Test out/streetmap-test-preview.mp4 --scale=0.5 --every-nth-frame=2 --codec=h264 --crf=26 --x264-preset=veryfast --concurrency=2 --timeout=300000 --gl=angle --log=info 2>&1 | tee out/video.log
+          END=$(date +%s)
+          {
+            echo "street map preview mp4: rendered in $((END-START)) s"
+            ls -l out/streetmap-test-preview.mp4
+            ffprobe -v error -show_entries stream=width,height,r_frame_rate,nb_frames,duration -of default=nw=1 out/streetmap-test-preview.mp4
+          } | tee out/video-info.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: streetmap-test-preview
+          path: out/streetmap-test-preview.mp4
+          retention-days: 14
+      - name: Commit render info (also when the render failed)
+        if: always()
+        run: |
+          mkdir -p docs/previews
+          { cat out/video-info.txt 2>/dev/null; echo "--- log tail ---"; tail -n 60 out/video.log 2>/dev/null; } > docs/previews/streetmap-video-info.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/previews/streetmap-video-info.txt
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "ci: street map video info (video 3) [skip ci]"
+          git pull --rebase origin video-3
+          git push origin HEAD:video-3

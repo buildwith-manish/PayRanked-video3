@@ -1,0 +1,27 @@
+# Type-checks the repo (npx tsc --noEmit) on every push to video-3 and on demand.
+# On failure the full tsc output is uploaded as the artifact "tsc-output".
+name: Video 3 type check
+on:
+  push:
+    branches: [video-3]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tsc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: tsc --noEmit
+        run: npx tsc --noEmit 2>&1 | tee tsc-output.txt; exit ${PIPESTATUS[0]}
+      - name: Upload tsc output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsc-output
+          path: tsc-output.txt

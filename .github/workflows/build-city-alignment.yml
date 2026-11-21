@@ -1,0 +1,37 @@
+# Builds src/video3/map/city_alignment.json (where each street file sits on the US outline, units per metre, rotation)
+# and commits it to video-3. Run: Actions -> "Build city alignment" -> Run workflow (also on push to the script).
+name: Build city alignment
+on:
+  workflow_dispatch:
+  push:
+    branches: [video-3]
+    paths:
+      - scripts/build_city_alignment.ts
+      - .github/workflows/build-city-alignment.yml
+permissions:
+  contents: write
+concurrency:
+  group: build-city-alignment
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: video-3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx -y tsx scripts/build_city_alignment.ts
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/video3/map/city_alignment.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "ci: build city alignment (video 3) [skip ci]"
+          git pull --rebase origin video-3
+          git push origin HEAD:video-3

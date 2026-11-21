@@ -1,0 +1,72 @@
+{
+ "houston": {
+  "x": 835.8796,
+  "y": 815.8511,
+  "unitsPerMetre": 0.0003225752,
+  "unitsPerMetreNorth": 0.0003251243,
+  "rotationDeg": -0.383
+ },
+ "atlanta": {
+  "x": 1159.7759,
+  "y": 650.987,
+  "unitsPerMetre": 0.0003204264,
+  "unitsPerMetreNorth": 0.0003273031,
+  "rotationDeg": -7.0034
+ },
+ "philadelphia": {
+  "x": 1380.3163,
+  "y": 384.9857,
+  "unitsPerMetre": 0.0003198219,
+  "unitsPerMetreNorth": 0.0003279191,
+  "rotationDeg": -12.5635
+ },
+ "dallas": {
+  "x": 792.3019,
+  "y": 707.0659,
+  "unitsPerMetre": 0.0003208325,
+  "unitsPerMetreNorth": 0.0003268892,
+  "rotationDeg": 0.4772
+ },
+ "phoenix": {
+  "x": 339.9383,
+  "y": 642.5039,
+  "unitsPerMetre": 0.0003205436,
+  "unitsPerMetreNorth": 0.0003271836,
+  "rotationDeg": 9.6868
+ },
+ "chicago": {
+  "x": 1038.2439,
+  "y": 367.5196,
+  "unitsPerMetre": 0.0003204204,
+  "unitsPerMetreNorth": 0.0003273056,
+  "rotationDeg": -5.0495
+ },
+ "washington": {
+  "x": 1337.8649,
+  "y": 432.7664,
+  "unitsPerMetre": 0.0003196644,
+  "unitsPerMetreNorth": 0.0003280811,
+  "rotationDeg": -11.4351
+ },
+ "new-york": {
+  "x": 1404.8333,
+  "y": 351.0955,
+  "unitsPerMetre": 0.0003200091,
+  "unitsPerMetreNorth": 0.0003277269,
+  "rotationDeg": -13.2624
+ },
+ "los-angeles": {
+  "x": 165.0653,
+  "y": 584.4758,
+  "unitsPerMetre": 0.0003203159,
+  "unitsPerMetreNorth": 0.0003274159,
+  "rotationDeg": 13.4061
+ },
+ "miami": {
+  "x": 1330.4376,
+  "y": 916.1048,
+  "unitsPerMetre": 0.0003259468,
+  "unitsPerMetreNorth": 0.0003217624,
+  "rotationDeg": -9.5328
+ }
+}

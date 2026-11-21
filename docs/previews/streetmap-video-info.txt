@@ -1,0 +1,71 @@
+street map preview mp4: rendered in 817 s
+-rw-r--r-- 1 runner runner 4081813 Nov 20 12:19 out/streetmap-test-preview.mp4
+width=960
+height=540
+r_frame_rate=30/1
+duration=50.000000
+nb_frames=1500
+r_frame_rate=0/0
+duration=50.048000
+nb_frames=2346
+--- log tail ---
+Rendered 1471/1500, time remaining: 31s
+Rendered 1471/1500, time remaining: 31s
+Rendered 1472/1500, time remaining: 30s
+Rendered 1472/1500, time remaining: 30s
+Rendered 1473/1500, time remaining: 29s
+Rendered 1473/1500, time remaining: 29s
+Rendered 1474/1500, time remaining: 27s
+Rendered 1474/1500, time remaining: 27s
+Rendered 1475/1500, time remaining: 26s
+Rendered 1475/1500, time remaining: 26s
+Rendered 1476/1500, time remaining: 25s
+Rendered 1476/1500, time remaining: 25s
+Rendered 1477/1500, time remaining: 24s
+Rendered 1477/1500, time remaining: 24s
+Rendered 1478/1500, time remaining: 23s
+Rendered 1478/1500, time remaining: 23s
+Rendered 1479/1500, time remaining: 22s
+Rendered 1479/1500, time remaining: 22s
+Rendered 1480/1500, time remaining: 21s
+Rendered 1480/1500, time remaining: 21s
+Rendered 1481/1500, time remaining: 20s
+Rendered 1481/1500, time remaining: 20s
+Rendered 1482/1500, time remaining: 19s
+Rendered 1482/1500, time remaining: 19s
+Rendered 1483/1500, time remaining: 18s
+Rendered 1483/1500, time remaining: 18s
+Rendered 1484/1500, time remaining: 17s
+Rendered 1484/1500, time remaining: 17s
+Rendered 1485/1500, time remaining: 16s
+Rendered 1485/1500, time remaining: 16s
+Rendered 1486/1500, time remaining: 15s
+Rendered 1486/1500, time remaining: 15s
+Rendered 1487/1500, time remaining: 13s
+Rendered 1487/1500, time remaining: 13s
+Rendered 1488/1500, time remaining: 12s
+Rendered 1489/1500, time remaining: 11s
+Rendered 1489/1500, time remaining: 11s
+Rendered 1490/1500, time remaining: 10s
+Rendered 1490/1500, time remaining: 10s
+Rendered 1491/1500, time remaining: 9s
+Rendered 1491/1500, time remaining: 9s
+Rendered 1492/1500, time remaining: 8s
+Rendered 1492/1500, time remaining: 8s
+Rendered 1493/1500, time remaining: 7s
+Rendered 1493/1500, time remaining: 7s
+Rendered 1494/1500, time remaining: 6s
+Rendered 1494/1500, time remaining: 6s
+Rendered 1495/1500, time remaining: 5s
+Rendered 1495/1500, time remaining: 5s
+Rendered 1496/1500, time remaining: 4s
+Rendered 1496/1500, time remaining: 4s
+Rendered 1497/1500, time remaining: 3s
+Rendered 1498/1500, time remaining: 2s
+Rendered 1498/1500, time remaining: 2s
+Rendered 1499/1500, time remaining: 1s
+Rendered 1499/1500, time remaining: 1s
+Stitched 1179/1500
+Stitched 1200/1500
+Stitched 1500/1500
+[34m+                    out/streetmap-test-preview.mp4[39m [90m4.1 MB[39m

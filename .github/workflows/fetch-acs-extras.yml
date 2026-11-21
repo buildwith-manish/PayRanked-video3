@@ -1,0 +1,51 @@
+# Fetches the extra Census numbers for the affordability video (renter household income, 1- and 2-bedroom rent, rent burden)
+# for the 10 PayRanked metros from the official ACS 1-year 2024 API, and commits them to src/data/acs_extras.json on this branch.
+# Run it from Actions -> "Fetch ACS extras" -> Run workflow. An optional repo secret CENSUS_API_KEY avoids rate limits.
+name: Fetch ACS extras
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: 'ACS 1-year data year (2024 writes src/data/acs_extras.json, other years write src/data/acs_extras_<year>.json)'
+        default: '2024'
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch from the Census API
+        env:
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+          ACS_YEAR: ${{ github.event.inputs.year || '2024' }}
+        run: |
+          set +e
+          python3 scripts/fetch_acs_extras.py > run.log 2>&1
+          code=$?
+          cat run.log
+          if [ $code -ne 0 ]; then
+            msg=$(head -c 1500 run.log | tr '\n' '|')
+            echo "::error title=Census fetch failed::$msg"
+            exit $code
+          fi
+          echo "::notice title=Census fetch ok::$(head -c 1500 run.log | tr '\n' '|')"
+      - name: Keep a copy as a download
+        uses: actions/upload-artifact@v4
+        with:
+          name: acs_extras
+          path: src/data/acs_extras*.json
+      - name: Commit the data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/acs_extras*.json
+          if git diff --cached --quiet; then
+            echo "No change in the data."
+          else
+            git commit -m "data: ACS ${ACS_YEAR} renter income, 1BR/2BR rent and rent burden for the 10 metros"
+            git push origin HEAD
+          fi

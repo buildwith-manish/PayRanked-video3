@@ -1,0 +1,365 @@
+# Video 3 progress
+
+## Checklist (task IDs)
+The full task table (1a to 11d) is not in the repo (docs/video3-prompts-split.md is absent on this branch), so only 1a to 1d are listed. Add 2a to 11d here once the table is available.
+
+- [x] 1a src/video3/data.ts (commit 31c3d05)
+- [x] 1b scripts/check_video3_figures.ts (ruling on 29 unmatched narrative counts still open, see below)
+- [x] 1c scripts/build_video3_layout.py, src/video3/layout3.json, src/video3/layout3.ts
+- [x] 1d scripts/vo_envelope3.py -> src/video3/vo-envelope3.json (17,840 frames at 30 fps, 594.7 s; the wav is 0.38 s longer than layout3 totalS 594.32); docs/video3-progress.md; docs/video3-context.md v1
+- [x] 2a src/video3/system3.ts, components/GapBar.tsx, components/NeedLine.tsx (compiles; not rendered)
+- [x] 2b components/FreedomCalendar.tsx, components/WeekStrip.tsx (compiles; not rendered; props in video3-context.md)
+- [x] 2c components/DotGrid100.tsx, RankBadge.tsx, CountdownRail.tsx (compiles; not rendered; props in video3-context.md)
+- [x] 2d CityFrame.tsx, Shot3 (scene3.tsx), ExampleScene3.tsx, composition V3-Components (ComponentSheet.tsx, Root.tsx), docs/video3-context.md final pack (compiles; not rendered)
+- [x] 3a src/video3/parts/p2/Chicago.tsx (Chicago, chicagoCues, RememberDateFlag; tsc passes; not rendered)
+- [x] 3b src/video3/parts/p2/Philadelphia.tsx (Philadelphia, philadelphiaCues; tsc passes; not rendered)
+- [x] 3c Houston.tsx, parts/Part2.tsx (composition V3-P2 in Root.tsx), sfx3.ts (part2Cues; audio mix not wired); tsc passes; not rendered
+- [x] 4a src/video3/parts/p3/Washington.tsx (Washington, washingtonCues, washingtonCuesInPart), components/SecondLookPin.tsx (tsc passes; not rendered; crown vertical offset and rank/rail/pin positions are estimates, see Washington.tsx)
+- [x] 4b parts/p3/NewYork.tsx (NewYork, newYorkCues, held final frame via Freeze), parts/Part3.tsx (composition V3-P3 in Root.tsx), sfx3.ts part3Cues; washingtonCues refactored to Cue[] (beats in washingtonBeats). tsc passes; not rendered
+- [x] 5a parts/p4/Interruption.tsx (v3_12, interruptionCues), ClearingCounter.tsx, presence.tsx (earlier commit 9e93c98), View1.tsx (v3_13, view1Cues, view1Beats; commit 2211484). tsc passes; not rendered. Not yet mounted in any Part composition.
+- [x] 5b parts/p4/View2.tsx (v3_14, View2, view2Cues, view2Beats; tsc passes; not rendered; not mounted in a Part yet)
+- [x] 5c parts/p4/View3.tsx (v3_15, View3, view3Cues, view3Beats; tsc passes; not rendered; not mounted in a Part yet; opening beat cued on "rent" because "third" is a chars estimate)
+- [x] 5d parts/p4/View4.tsx (v3_16), Closing.tsx (v3_17), parts/Part4.tsx (composition V3-P4 in Root.tsx), sfx3.ts part4Cues + HERO_BEATS_P4; tsc passes; not rendered. Counter is mounted per scene (same spot, matching values), not as one instance at part level.
+- [x] 6a parts/p5/Scoreboard.tsx (v3_18, Scoreboard, scoreboardCues, scoreboardBeats; tsc passes; not rendered; not mounted in a Part yet)
+- [x] 6b parts/p5/Dallas.tsx (v3_19, Dallas, dallasCues, dallasBeats; tsc passes; not rendered; not mounted in a Part yet)
+- [x] 6c parts/p5/Atlanta.tsx (v3_20, Atlanta, atlantaCues, ATLANTA_HOLD_FROM), parts/p5/OldOrderList.tsx (shared with Part 6's first frame: render it with `settled`), parts/Part5.tsx (composition V3-P5 in Root.tsx), sfx3.ts part5Cues + HERO_BEATS_P5; tsc passes; not rendered. Held frame is short (see Atlanta.tsx).
+- [x] 7a components/RankFlip.tsx (RankFlip, FlipChip, CHIP, rankFlipCues), parts/p6/Order.tsx (v3_21, Order, orderCues, orderBeats; first frame = Part 5's last frame). OldOrderList now draws via FlipChip; Atlanta draws its list OUTSIDE Shot3 (no drift) so the two frames match. tsc passes; not rendered; Order not mounted in a Part yet.
+- [ ] 3d, 4c-4d, 7b to 11d: not listed (table missing)
+
+## Task 1a: src/video3/data.ts
+Already on the branch (commit 31c3d05). Not changed.
+
+## Task 1b: scripts/check_video3_figures.ts
+Run: `npx tsx scripts/check_video3_figures.ts` (exit 0 = all matched, 1 = mismatch, 2 = unmatched figures).
+Result on public/voiceover/lines.csv: 153 spoken figures found, 124 matched to a data.ts field,
+0 mismatches (no value matches only another city's field), 29 UNMATCHED. Waiting for a ruling (below).
+Neither the script text nor the data was changed to make it pass.
+
+### Unmatched (no data.ts field; all are narrative counts or idioms, none is a dollar, percent or date)
+  v3_01: 1 [count]  "a typical rent on one paycheck . none"
+  v3_03: 1 [count]  "the household instead of one paycheck . one"
+  v3_03: 1 [count]  "of one paycheck . one of those views"
+  v3_05: 3 [count]  "three things to know"
+  v3_05: 1 [count]  "know . this is one earner against the"
+  v3_05: 3 [count]  ". i'll test all three ."
+  v3_10: 2 [ordinal]  ". it gets a second look in a"
+  v3_12: 1 [count]  "is this fair ? one wage against the"
+  v3_12: 2 [count]  "overstate the problem for two earner households ."
+  v3_12: 4 [count]  "let's look at it four other ways ."
+  v3_13: 1 [ordinal]  "first , ask the"
+  v3_13: 2 [count]  "sixty seven percent , two in three ."
+  v3_13: 3 [count]  "percent , two in three . even in"
+  v3_14: 2 [ordinal]  "second , use the"
+  v3_14: 1 [count]  "renter households instead of one worker . in"
+  v3_15: 3 [ordinal]  "third , rent a"
+  v3_15: 1 [count]  "in chicago the typical one bedroom is one"
+  v3_15: 1 [count]  "helps , but not one city clears the"
+  v3_16: 4 [ordinal]  "fourth , split the"
+  v3_16: 2 [count]  ", split the rent two ways . now"
+  v3_18: 5 [count]  "halfway . five cities down ,"
+  v3_18: 1 [count]  "down , and every one is short :"
+  v3_18: 5 [count]  "york . the next five are worse ."
+  v3_18: 1 [count]  "are worse . every one is more than"
+  v3_18: 1 [count]  ". and the last one is more than"
+  v3_18: 1 [ordinal]  "more than double the first five ."
+  v3_18: 5 [count]  "than double the first five ."
+  v3_24: 2 [days]  "that is more than two full working days"
+  v3_30: 1 [count]  "? none . not one . the closest"
+
+### Not checked at all (claims made in words, not numbers)
+- v3_18 "more than double the first five" (Miami 37,400 vs largest first-five gap 15,850: true by hand, no field).
+- v3_22 "Only Los Angeles and Miami stay where they were" (unchangedRankCities exists in data.ts; script does not compare it).
+- v3_13 "two in three" for Miami 66.8 %; v3_27 "Los Angeles and Washington both pay more" rent.
+- v3_01 "In none of these ten cities" (facts.citiesThatAffordOnOnePaycheck = 0).
+
+### Next step
+Decide how to treat the 29 unmatched counts, then add that rule to the script. Options: (a) ignore the word "one" as a pronoun and
+first/second/third/fourth as enumerators; (b) add data.ts fields for the real claims (five cities per half, "two full working days"
+= hoursOfFortyHourWeek / 8). Do not start Task 2 before that.
+
+## Task 1c: layout3 (done)
+scripts/build_video3_layout.py -> src/video3/layout3.json; src/video3/layout3.ts reads it (clips, sections, parts, partFrames, localStart/localEnd, cue, cueSource, cueFrame, cueFrameInPart).
+Part frames sum to the full voiceover (35,660 render frames = 594.32 s x 60). Re-run the python script if timings.csv or video3-words.json change.
+Next: Task 1a/1b open question (29 unmatched narrative counts in check_video3_figures.ts) still waits for a ruling.
+
+## Task 7b: Flip, Close, Part6 (done)
+Files: src/video3/parts/p6/Flip.tsx (v3_22), src/video3/parts/p6/Close.tsx (v3_23), src/video3/parts/Part6.tsx, composition "V3-P6" in Root.tsx, part6Cues + HERO_BEATS_P6 in sfx3.ts, priceLevel added to data.ts.
+tsc --noEmit: first run found 2 type errors in Flip.tsx (string vs MetroName), fixed with `const o4: string[] = to`; second run printed no errors (exit code not captured, shell error in my echo).
+Not verified: anything visual (chip overlaps mid-step, arrow position, 36-frame move length, card sizes in Close), audio sync, hold length at the end of Close.
+Check by eye in V3-P6: v3_22 words "climbs" / "falls" / "slips" / "only" / "stay" (chips move on the word, +5 / -5 / -2 arrows, LA and Miami highlighted); v3_23 words "cheap" / "hard" / "need" / "both" (cards, "+" , final image) and the held last frame.
+Next: Task 8a (not started).
+
+## Task 8a: Phoenix (v3_24) (done)
+src/video3/parts/p7/Phoenix.tsx exports Phoenix, phoenixCues (part-relative, not yet added to a part cue list: Part7.tsx / sfx3.ts come later), phoenixBeats, PHOENIX_FRAMES.
+Cue notes: first "two" in the clip is inside "twenty-two thousand", so the days beat uses two nth 2. "June sixth" has no word timing (alignment ends at "day", ~10 design frames before clip end): the calendar flag lands on "day", clamped inside the clip.
+Intensity: DEEP_RED on badge, week fill, calendar; Shot3 drift 1.1; punches at number, short, "two". GapBar and CityFrame gap card have no colour prop, so those reds are unchanged.
+tsc --noEmit: no errors. Not verified: all visuals, punch strength, caption widths, WeekStrip size in the hero slot.
+
+## Task 8b: LosAngeles (v3_25), Part7 (done)
+Files: src/video3/parts/p7/LosAngeles.tsx (exports LosAngeles, losAngelesCues, losAngelesBeats, LA_FRAMES), src/video3/parts/Part7.tsx ("V3-P7" in Root.tsx), part7Cues + HERO_BEATS_P7 in sfx3.ts. Phoenix now exports DEEP_RED.
+Alignment findings (words in layout3.json): in v3_25 the first "Los Angeles" is aligned as "loss endless", so the name beat = "two" + MOTION.slamFrames; "June sixth" (Phoenix's date) is aligned at the START of v3_25 (frames 0-20) and "June twentieth" (LA's date) is spoken after the clip's last timed word, so it falls into the start of Miami's clip. Both calendar flags therefore land at the end of their clip, not on the spoken date. Part 8 (Miami) should show/echo "June twentieth" in its first frames if it wants the flag on the voice.
+Hold: LosAngeles freezes its last frame (Freeze) from FLAG_AT + enterFrames. Remotion's Freeze is relative to the nearest Sequence only, so the freeze Sequences must be siblings directly under a Sequence from 0. Close.tsx (7b) had Freeze nested under the clip Sequence (wrong frame): fixed the same way.
+tsc --noEmit: no errors. Not verified: everything visual (tower geometry, dot grid size, captions, hold), audio sync.
+Next: Task 9a (Miami) not started.
+
+## Task 9a: MiamiOpen (v3_26) (done)
+src/video3/parts/p8/MiamiOpen.tsx exports MiamiOpen, miamiOpenCues (part-relative, not yet in a Part 8 cue list), miamiOpenBeats, MIAMI_OPEN_FRAMES (990 design frames). Part8.tsx / "V3-P8" not created yet.
+Six hero beats: number-one slam (1.4 x hero size), full GapBar + "biggest gap of the ten", coverage gauge, rent-share bar with the 30% line, shared WeekStrip (Mon-Wed lit) + monthly line, FreedomCalendar + "more than half the year is gone". Intensity above Phoenix/LA: drift 1.4, six punches, red flash on "short".
+Notes: "June twentieth" (LA's date) is aligned at the start of this clip (frames 0-20); nothing here cues on it. Part 1 (cold open) is not built, so the WeekStrip look uses the props documented in the context pack (highlight Mon-Wed, hoursOfFortyHourWeek); if Part 1 ends up with other props (label, width), align them.
+tsc --noEmit: no errors. Runtime check of all cue words via tsx: beats ascend 50 -> 911. Not verified: anything visual (gauge/bar sizes, captions, flash strength), audio sync.
+
+## Task 9b: MiamiRent (v3_27) (done)
+src/video3/parts/p8/MiamiRent.tsx exports MiamiRent, miamiRentCues (part-relative, not yet in a Part 8 cue list), miamiRentBeats, MIAMI_RENT_FRAMES (567 design frames). Part8.tsx / "V3-P8" not created yet.
+Scatter of all ten cities (x = rentMonthly, y = wageYearly), positions from data.ts; no CityFrame (the stat cards would re-enter at the clip start), CountdownRail kept at 1 with no glide, Shot3 enter none / drift 1.2, punches at "more", "lowest", "combination". "Los Angeles and Washington" are labelled from facts.highestRentCities in that order (matches the spoken order). All cue words resolve at runtime (beats 34 -> 542).
+tsc --noEmit: no errors. Not verified: anything visual. Label collisions between neighbouring dots (Miami, LA and Washington share a narrow rent range, 2151 to 2170 a month) are the main risk: check the labels "Los Angeles", "Washington" and "Miami" do not overlap.
+
+## Task 9c: MiamiHourly (v3_28), MiamiWhatItTakes (v3_29) (done)
+src/video3/parts/p8/MiamiHourly.tsx exports MiamiHourly, miamiHourlyCues, miamiHourlyBeats, MIAMI_HOURLY_FRAMES (315); src/video3/parts/p8/MiamiWhatItTakes.tsx exports MiamiWhatItTakes, whatItTakesCues, whatItTakesBeats, WHAT_IT_TAKES_FRAMES (550). Part8.tsx / "V3-P8" not created yet; cues are part-relative.
+v3_28: two bars on one scale (hourlyNeeded, hourlyActual) with rolling $ counters, red gap segment (needed - actual) at "nine" (the clip ends ~27 frames later). "in hourly terms" is mis-aligned ("early turns"): kicker rides on the first word "in". v3_29: Chicago and Miami cards, rentMustFallPct / payMustRisePct on one shared scale (Miami's pay rise = full bar), closing line on "bigger" ("budget" is mis-aligned as "anybody"; "so" at the clip end belongs to the next clip). No CityFrame in either (rail at 1, no glide), Shot3 drift 1.2.
+tsc --noEmit: no errors; all cue words resolve at runtime and ascend. Not verified: anything visual (bar lengths, counter widths, card fit), audio sync.
+
+## Task 9d: Part8 (done)
+src/video3/parts/Part8.tsx ("V3-P8" in Root.tsx, PART8_FRAMES = 4844 render frames = 2422 design). Mounts MiamiOpen (v3_26, 0), MiamiRent (v3_27, 990), MiamiHourly (v3_28, 1557), MiamiWhatItTakes (v3_29, 1872) in design frames from the part start; each scene places itself. part8Cues + HERO_BEATS_P8 in sfx3.ts (61 cues, hero beats at 50, 108, 1383, 1532, 1845, 2335).
+Camera: scenes 2-4 have no transition and their Shot3 drift restarts at each boundary; Part8's BoundaryKick adds a 5 % push that settles over ~6 design frames at 990 / 1557 / 1872 (+ a whoosh each, boundaryCues). Hold: the last scene is frozen for its final MOTION.enterFrames design frames (Freeze with `active`, directly under the Sequence from 0 so the frame is the part frame).
+tsc --noEmit: no errors. Not verified: anything visual: whether the kick masks the drift reset, whether it fights the scenes' own punches, the freeze at the end, the whoosh balance.
+Next: Part 9 not started. Part 9 must open on the frozen last frame of Part 8 (v3_29 final image: Chicago and Miami cards + "A bigger change than any budget can make"), or cut.
+
+## Task 10a: Recap (v3_30), SplitRent (v3_31) (done)
+Files: src/video3/parts/p9/Recap.tsx (exports Recap, recapBeats, recapCues, RECAP_FRAMES = 523 design frames), src/video3/parts/p9/SplitRent.tsx (exports SplitRent, splitRentBeats, splitRentCues, SPLIT_RENT_FRAMES = 353). Cues are part-relative (localStart added); Part9.tsx / "V3-P9" / part9Cues not created yet. Each scene places itself with Sequence from localStartReal.
+v3_30: ten rows in countdown order (earned bar, amber need tick, red gap, cross, shortBy) appear between "cities" and "own"; zero (citiesThatAffordOnOnePaycheck) slams on "none", pulses on "not" / "one"; "Closest" card on "closest", count on first "short"; "Furthest" card on "miami", count on second "short". "furthest" is a chars estimate, so it is not used.
+v3_31: two panels (split rent surplus vs rent alone gap) over the same ten cities; split pills fill from "every", count on "clears"; right panel on the second "rent"; zero on "none"; "problem" / "depends" / "pay" lines. "real" is a chars estimate, so it is not used. "none" resolves as a prefix match in both clips.
+tsc --noEmit: no errors (one earlier run caught an invalid SFX name, fixed). Cue words resolved at runtime via tsx. Not verified: anything visual or audible.
+Open for Part 9: v3_30 starts clean (enter none); Part 9 must still open on the frozen last frame of Part 8 (or cut), which this task does not do. No end hold in SplitRent: the Part 9 composition decides it.
+Next: Task 10b (not started).
+
+## Task 10b: Rule (v3_32), Worked (v3_33) (done)
+Files: src/video3/parts/p9/Rule.tsx (exports Rule, ruleBeats, ruleCues, RULE_FRAMES = 183), src/video3/parts/p9/Worked.tsx (exports Worked, workedBeats, workedCues, WORKED_FRAMES = 887), src/video3/components/FormulaCard.tsx. Cues are part-relative; Part9.tsx / "V3-P9" / part9Cues still not created. Each scene places itself with Sequence from localStartReal.
+FOR 11b: no Part 1 formula component exists on this branch (no parts/p1), so FormulaCard was built here: `<FormulaCard at terms=[{text, at, kind 'term'|'op'|'result', label?, color?, slam?}] note?={{text, at, color?}} width? size? accent? exitAt? style? />`. Position: relative; the caller wraps it in a Sequence. Reuse it for any Part 1 formula, or replace it, but keep one.
+v3_32: "your rent x 40 = pay needed" with the note "keeps rent at the 30% line" (NEEDED_PAY_MULTIPLE, RULE_LABEL). "multiply" is a chars estimate, so the operator rides on "multiplied".
+v3_33: six-row Dallas ledger (rent, x40 -> pay needed, typical wage, yearly rent, share of pay with a bar and the 30% line, x365 -> freedom day). Figures checked against the script at runtime: $1,744, $69,760, $51,440, $20,928, 40.7%, May 29 (rent x 40, rent x 12, round1, dayOfYearLabel). Closing caption on "day", "Now do yours" on "now" (~25 frames before the clip ends). The x365 step is applied to the share as spoken; the on-screen value is the date.
+tsc --noEmit: no errors. Cue words resolved and ascend at runtime. Not verified: anything visual or audible.
+Next: Task 10c (not started).
+
+## Task 10c: Advice (v3_34), EndCard (v3_35), Part9 (done)
+Files: src/video3/parts/p9/Advice.tsx (Advice, adviceBeats, adviceCues, ADVICE_FRAMES = 455), src/video3/parts/p9/EndCard.tsx (EndCard, endCardBeats, endCardCues, END_TAIL_FRAMES = 36, ENDCARD_FRAMES = 342), src/video3/parts/Part9.tsx (Part9, PART9_FRAMES = 5486 render frames, PART9_BOUNDARIES, FADE_FRAMES = 18), composition "V3-P9" in Root.tsx, part9Cues + HERO_BEATS_P9 in sfx3.ts (68 cues, 8 hero beats). Recap now enters with the whip (the hand-over from Part 8's frozen frame), not "none".
+IMPORTANT for assembly: V3-P9 is 72 render frames (36 design frames = 1.2 s) LONGER than partFrames(9) = 5414. The voiceover ends ~0.4 s after "video", too soon for a fade, so EndCard keeps running through a tail and Part9 fades to navy over the last 18 design frames (starts ~0.7 s after "video" ends). Whatever stitches the parts by partFrames(n) must add this tail after Part 9's audio (the wav is 0.38 s longer than layout3 anyway).
+Advice: kicker + three lines (don't compare rents or prices alone, struck through on "own"; compare rent against what people there earn; ask whether you'd be paying it alone), then the closing sentence alone on "same". "rent" (2nd compare) and "alone" are mis-aligned ("rant", "a lot on"): highlights ride on "against" and "paying".
+EndCard: avatar (profile.png) + CHANNEL_HANDLE (imported from video2/short/EndCard), chips "your city" + "your rent", "rent freedom day" lit on "freedom", "How far your dollar goes in each city" on "dollar", last-video card (public/thumbnail-video2.jpg, a placeholder from video 2) on "full", rim pulse on "video"; watermark (watermark/payranked-watermark.png) top right. TODO before publishing: real thumbnail + handle.
+Part9: Background brand 0 (the watermark is the EndCard's own Img); BoundaryKick at the five cuts (523, 876, 1059, 1946, 2401) with whooshes in part9Cues.
+tsc --noEmit: no errors. Cue words and lengths resolved at runtime. Not verified: anything visual or audible.
+Next: Task 11a (not started). The audio mix is still not wired for any part.
+
+## Task 11a: ColdOpen (v3_01 to v3_03) (done)
+Prerequisite check before starting: 3c, 4b, 5d, 6c, 7b, 8b, 9d, 10c are all marked done (the old checklist line "3d, 4c-4d, 7b to 11d: not listed" is stale; the 7b, 8b, 9d, 10c sections say done).
+File: src/video3/parts/p1/ColdOpen.tsx. Exports ColdOpen (three self-placing Sequences inside a BoundaryKick), coldOpenCues (25 part-relative cues, 3 hero beats at 203, 340, 1082), coldOpenBeats1/2/3, COLD_OPEN_FRAMES (1117 design frames = v3_01 to v3_03), COLD_OPEN_BOUNDARIES (362, 726). Part1.tsx / "V3-P1" not created yet (v3_04, v3_05 still to build); Part 1 starts at v3_01, so cues are already part-relative.
+v3_01: ten dots (countdown order) appear on "ten"/"cities", fail one by one (grey -> red + cross) from "afford" to "paycheck"; then NOTHING is added until the second "None." (aligned as "non", prefix match; cue('none', 2)); the zero (citiesThatAffordOnOnePaycheck of cityCount) slams, the dot row glides down; on "miami" the zero leaves, Miami (facts.biggestGapCity) is lit and shortBy counts "thirty" -> "dollar", caption "short" on "short".
+v3_02: shared WeekStrip (Miami hoursOfFortyHourWeek, highlight Monday-Wednesday, width 1400, fill "monday" -> "wednesday"+enter, label on "rent"), "working only for the rent", chips food / transport / everything else on their words.
+v3_03: four cards on "city" / "someone" / "smaller" / "household" (every city, rent with someone, rent smaller, household), a scan highlight from "one" to "flips", the result chip ("0 of 10") flips to "?" on "flips". Which view flips the result is not shown. The audio names every city + three views; the Part 4 "renters themselves" view (v3_13) has no words in this teaser, so it is not shown.
+No end hold or fade: v3_04 follows in Part 1.
+tsc --noEmit: no errors. Cue words resolved and ascend at runtime. Not verified: anything visual or audible (the silence feel, dot row spacing, week strip size at width 1400, card glyphs, the flip).
+Next: Task 11b (not started): Part 1's remaining clips (v3_04, v3_05), the Part 1 composition, and the formula card note (FormulaCard exists, see Task 10b).
+
+
+## Task 11b: Rule (v3_04), Things (v3_05), Part1, V3-Full (done, except the intro question)
+Files: src/video3/parts/p1/Rule.tsx (exports RuleFormula = the SHARED formula component, RuleFormulaBeats, Rule, ruleP1Beats, ruleP1FormulaBeats, ruleP1Cues, RULE_P1_FRAMES = 525), src/video3/parts/p1/Things.tsx (Things, thingsBeats, thingsCues, THINGS_FRAMES = 356), src/video3/parts/Part1.tsx (Part1, PART1_FRAMES = 3996 render frames, PART1_BOUNDARIES), src/video3/Full3.tsx (Full3, V3_FULL_FRAMES, V3_AUDIO_FRAMES), compositions "V3-P1" and "V3-Full" in Root.tsx.
+RuleFormula: absolute inset 0, adapted from video 2's MethodFormula (pods, pulse, operator circle, chip). Two optional rows (yearly rent / 0.3, monthly rent x 40); a single row is centred, so Part 9 can mount it with only the row-2 beats. 0.3 and 40 come from RENT_SHARE_RULE / NEEDED_PAY_MULTIPLE. p9/Rule.tsx still uses FormulaCard (not edited); switching it to RuleFormula is optional.
+Things: three cards on "earner" / "tax" / "guideline", all three light on "test". Cards stay to the end of the clip (no exit).
+V3-Full: Sequences at toReal(partStartFrame(n)), Parts 1 to 8 cut to partFrames(n), Part 9 runs PART9_FRAMES. V3_FULL_FRAMES = 35732 = 35,660 (voiceover) + 72 (Part 9's end-card tail), NOT 594.32 s x 60 = 35,659: the tail is needed for the final fade. No intro and no audio in the master yet.
+Cue words (all word matches, none chars): rule, thirty, yearly (2nd), divided, three, or, monthly, times, forty, screen; three, earner, tax, guideline, test.
+Checks: cue words resolved at runtime via tsx; `npx tsc --noEmit` printed no errors after `npm ci` (the first run, before the install, only reported a missing react: not a real result). Not verified: anything visual or audible (pod text widths, row positions 430 / 700 px, chip and circle sizes, card fit in Things, the kicks at the two new cuts), audio sync.
+Open: (1) existing intro: ask the user how to add it to V3-Full (offset, length). (2) part1Cues / HERO_BEATS_P1 are not in sfx3.ts (ruleP1Cues, thingsCues, coldOpenCues exist in their files); audio mix is not wired for any part.
+Next: Task 11c (not started).
+
+## Task 11c: Video3Audio, wired into V3-Full (done)
+Files: src/video3/Video3Audio.tsx (Video3Audio {end}, MUSIC_SECONDS, MUSIC_XFADE_S), src/video3/duck3.ts (voEnv3, sfxDuck3, musicSection3, musicGain3), sfx3.ts (new part1Cues, HERO_BEATS_P1, VIDEO3_CUES = all nine parts at partStartFrame(n), HERO_BEATS_V3), Full3.tsx mounts <Video3Audio end={V3_FULL_FRAMES} />.
+Mix: voice = public/voiceover/voiceover.wav, one track from frame 0 at AUDIO.voLevel (no trim, no shift; voiceover timing untouched). Music = public/music.mp3 ducked by src/video3/vo-envelope3.json, dipped at the 33 hero beats, in over 1.5 s, out over the last 5 s. SFX = 559 cues, each ducked by the voice (hero less), same start rule as src/audio/Sfx.tsx.
+duck.ts and Sfx.tsx are tied to video 2 (own envelope, HERO_BEATS_V2, VIDEO2_FRAMES) and are not edited; duck3.ts repeats the formulas with the same AUDIO settings from src/audio/config.ts.
+music.mp3 is 551.5 s but V3-Full is about 595.5 s: a second copy of the music starts 4 s before the first ends and the two crossfade (restarts from the top of the file). Replace the file with a full-length bed if the seam is audible.
+Part 1 had no cue list: part1Cues = coldOpenCues + ruleP1Cues + thingsCues + a whoosh at v3_04 and v3_05.
+Checks: `npx tsc --noEmit` no errors; at runtime 559 cues, all sfx names in the manifest and their wavs in public/sfx, none negative, last cue at design frame 17818. Not verified: anything audible (levels, ducking depth, music seam, SFX sync, cue balance), and whether Remotion preview plays a 594 s wav smoothly.
+Not done: no separate audio-only composition for CI (Video2Audio pattern), no intro audio (intro still not in V3-Full).
+
+## Task P3a: GapBar, NeedLine, RankBadge, CountdownRail rebuilt to docs/video3-design-rules.md
+- tsc passes; not rendered. New optional props only: GapBar `fullWidth`, `pulse`; NeedLine `labelBelow`; RankBadge `shake`; CountdownRail `corner` (default on when style.position is 'absolute').
+- Judgment call: rail numerals are 28 px unlit (the floor) and 36 px lit, so ten nodes fit the 560 x 64 strip.
+- Next step: render the scenes listed in the P3a reply and fix any layout that moved; callers that pass `top` to CountdownRail are now overridden by the strip.
+
+## Task P3b: CityFrame, WeekStrip, FreedomCalendar, DotGrid100 rebuilt to docs/video3-design-rules.md
+- tsc passes; not rendered. New optional props only: CityFrame `chips` (`{at, text, color?}[]`, one at a time) and `chipHold`; new export CITY_HERO_SHARE.
+- CITY_FRAME changed: headerTop 54, headerH 96, heroTop 156, heroH 722 (was 542; slot is 60.2 % of the frame), statsTop 886, statsH 108. Stats are one glass strip, not four cards.
+- Judgment calls: header name 96 px but the header is only 96 px high and gaps are 6-8 px (that is what 60 % costs); chip slot width depends on the city name length (about 305 px for Philadelphia).
+- Next step: render the scenes listed in the P3b reply; scenes that pin things at fixed y inside the hero slot (Washington, View-style layouts) may need a nudge.
+
+## Task M1a: hex grid (src/video3/map/hexgrid.json, scripts/build_hex_us.ts)
+- Run: `npx tsx scripts/build_hex_us.ts` (dev-time only; d3-geo, topojson-client and us-atlas are already in package.json as dependencies, left as they are).
+- 377 pointy-top cells, size 19.45 (centre to corner) on a 1000-wide plane, geoAlbers (not geoAlbersUsa, no AK/HI inset). data.ts: Metro gains `lat`, `lon` (table METRO_COORDS). hexgrid.json: { meta, cells: [{q,r,x,y}], cities: [{cityId (= MetroName), cellIndex}] }, cells row-major top to bottom.
+- tsc passes. Not rendered; the outline was only checked as an ASCII plot.
+- Next step: M1b (draw the grid), if it is in the task list.
+
+## Task M1b: src/video3/map/HexMap.tsx (+ HexMapTest.tsx, composition V3-Map-Test)
+- tsc passes. NOT rendered, not even one frame: the scene (instancing, ripple, camera framing, glow plane, ribbons) has never been seen.
+- Props `{focus: MetroName | 'all', at, dur, cues?: {ripple, need, earned, gap}}`. Orthographic isometric camera (yaw 45, elevation 35.264), one directional + one hemisphere light, Lambert, no shadows / env map / bloom.
+- Draw calls: 6 for a city focus, 7 for 'all' (HEXMAP_DRAW_CALLS). Render with the existing config (ANGLE GL, scale 2): `npx remotion render V3-Map-Test out/map-test.mp4 --gl=angle`.
+- V3-Map-Test squeezes the real cues by TEST_WARP = 0.12 (clips are 16 s long); that is a test shortcut only.
+- Next step: render V3-Map-Test at scale 1 and check: tiles visible, columns visible, ripple, ring, red glow, ribbons, and that the 'all' framing fits the frame; then tune the numbers at the top of HexMap.tsx (CITY_VIEW_H, COLUMN_MAX, RIPPLE).
+
+## Task M1c: map cutaways (Chicago, Miami) (partly done)
+Files: src/video3/map/MapCutaway.tsx (hard-cut overlay: backdrop + HexMap in a Sequence, cues given in the scene timeline), wired in parts/p2/Chicago.tsx (focus Chicago) and parts/p8/MiamiOpen.tsx (focus Miami, then the 'all' view for the last 4 s of the opener). Scene content and timing untouched; the overlays sit after the scene inside its Sequence.
+Windows (design frames in the scene timeline): Chicago 42.6 to 162.6 (v3_06 only the rent figure is spoken inside it: ring on "rent", green on "one", red on "thousand"; need / earns / short come at 197 / 320 / 475, outside any 4 s window). Miami 77.4 to 197.4 (ring at the default, green on "short", red on "thirty"). All view 870 to 990.
+tsc --noEmit printed no errors (exit code not captured). Not verified: anything visual (framing, rise, hold, cut feel); the 'all' window has little room (columns start about 3 frames apart, ribbons may not finish).
+Check by eye: V3-P2 at v3_06 +1.4 s to +5.4 s; V3-P8 at 2.6 s to 6.6 s and at the last 4 s of v3_26 (the 'all' view hides "More than half the year is gone...").
+Next step: the other eight cities, one per commit: add `<MapCutaway focus=<city> start={w(<city name word>)} len={120} cues={{ripple, need, earned, gap}} />` after the Shot3 of each city scene (Philadelphia, Houston, Washington, New York, Dallas, Atlanta, Phoenix, Los Angeles), picking cue words that are spoken inside the 4 s window; check cueSource is not 'chars'.
+
+## Task P4: Part 1 rebuilt (v3_01 to v3_05) (done)
+Files: parts/p1/ColdOpen.tsx (Hook, Week, Teaser), parts/p1/Rule.tsx (RuleFormula rewritten, same props / beats), parts/p1/Things.tsx. Part1.tsx unchanged. No cue word, export or timing changed; sfx: one tick per failing dot in v3_01.
+v3_01: near-black (#04060B, fades to navy over the last 12 frames), ten unlabelled dots, one small impact each (pop + ring), one huge number at a time: the zero (TYPE.hero x 2) on "None", then minus Miami's shortfall (TYPE.hero x 1.2). No captions, no city names.
+v3_02: week strip across the full safe width (SAFE.right - SAFE.left), hours as one big number (TYPE.hero x 1.5) counting with the fill, only the three "what is left" chips remain.
+v3_03: four cards (width from SAFE), one lit at a time (latest named, then the scan "one" -> "flips"), titles of <= 3 words; the "0 of 10 -> ?" chip is gone.
+v3_04: TYPE.number (132 px) terms, one at a time, two lines (`yearly rent / monthly rent`, op, 0.3 / 40, then `= pay needed`); one equation on screen, row 1 leaves at "or". The "affordable" pill is now "rent under 30% of income".
+v3_05: three cards 1400 x 520, one at a time; each leaves when the next arrives; "we test all 3" replaces the last on "test" (the all-three-lit beat is gone).
+tsc --noEmit printed no errors. Not verified: anything visual (text widths at 132 px, "Rent with someone" wrapping, the black-to-navy cut, hours number vs fill timing, whether the zero at 440 px clips).
+
+## Task P5: Part 2 scenes rebuilt (Chicago, Philadelphia, Houston) (done)
+Files: parts/p2/Chicago.tsx, Philadelphia.tsx, Houston.tsx. Part2.tsx unchanged. M1c cutaway in Chicago kept as is.
+Chicago: rank slam alone, then ONE full-width GapBar (fullWidth) + "smallest gap" pill; v3_07 the calendar alone, it fades as "remember" lands, then the RememberDateFlag (moved out of the top-right corner, where it sat under the rail, to a big centred card in the hero zone) is the second beat.
+Philadelphia: full-variant (thicker) GapBar 1400 wide, centred, Chicago ghost label in its own row above the bar (GapBar's own layout); three delta chips (wage "lower", rent "higher", gap "adds") one at a time in the lower slot, each leaving just before the next; the days delta is now the calendar's flagSub ("+3 days vs Chicago"), calendar in the same slot after the chips. Rail: hero content sits wholly inside the hero box under the rail strip. Footer: CityFrame's source line is TYPE3.footer = 28 px already; nothing in the scene draws a smaller one.
+Houston: two large cards (rent / wage, TYPE.number figures) with a thick rope; wage card now on "wage" (was "second"), knot dragged on "second" (was "still"); the buying-power chip is small (36 px) in the hero's top-right corner; the tug visual recedes when the calendar enters (sfx moved to match).
+tsc --noEmit printed no errors. Not verified: anything visual. I had no screenshot, so I could not confirm what overlapped the rail in Philadelphia; I only made sure no scene element sits in or above the rail strip. Check: Philadelphia hero height (bar group ~350 px + lower slot from y 400 of 722), Houston card widths (740 each, 1480 total) and rope/knot position, Chicago flag size.
+
+## Task P6: Part 3 scenes rebuilt (Washington, New York) (done)
+Files: parts/p3/Washington.tsx, parts/p3/NewYork.tsx. Part3.tsx unchanged. SecondLookPin.tsx untouched (style overrides only).
+Washington: bar now CITY_FRAME.width wide; the crown is 200 px (was 84), drops onto the bar's LEFT end on "best" with one overshoot + rotation, then one glint, and never loops; label "Best wage of 10" beside it. It is on the left, not at the bar's end, because the need label sits at the right end and would collide. SECOND_LOOK_POS now puts the pin small (28 px) in the footer strip, right-aligned (the strip is 34 px high, so the pin overhangs it by a few px). NewYork imports the same position.
+New York: two compact calendars stacked, each full width (1728 px, flag date 64 px), name + rent tag above each (48 / 40 px), chips (36 px) under them; they fade out as the dot grid arrives (was: they drifted left and receded). DotGrid100 10x10 at 480 px, centred in the hero, count label under it counting from "percent", caption (40 px) under that on "half".
+tsc --noEmit printed no errors. Not verified: anything visual. Check: crown size / position vs the earned figure, whether grid + label + caption (about 700 px) fit the 722 px hero, calendar stack height (about 560 px) and chip row, pin overhang in the footer, whether View1 (Part 4) looks right if it uses the same pin position.
+
+## Task P7: Part 4 rebuilt (v3_12 to v3_17) (done)
+Files: parts/p4/viewKit.tsx (new: VIEW_ACCENT, ViewStrip, HeroBox, Phase, GhostList, SourceLine, HERO_BOX), Interruption.tsx, View1-4.tsx, Closing.tsx, ClearingCounter.tsx (new `variant="center"`). Part4.tsx and presence.tsx unchanged; no cue word, export name, beat key or timing changed (sfx lists only gained a few glitch / hero entries).
+Interruption: dark cut + white flash + dropout frames + coloured slice bars + RGB-split "WAIT." (amp 80), Aberration peak 30; dark cut fades out at "wage" (the calm); "four other ways" now big and centred with chips numbered in each view's accent.
+Views: strip at the top (big view number tile, "View n of 4", four pips, title), accents sky / violet / pink / lime (none is a meaning colour). One hero fills HERO_BOX; the other cities are the ghost list on the right (28 px, 50 % opacity, lit row = current hero). View 3 / 4 accents changed (pink / lime).
+Closing: counter slams in large and central on "depends" and counts from the one-paycheck value to the split-rent value; lines above and below in fixed-height slots.
+tsc --noEmit: no errors (run once, after npm ci). Not verified: anything visual or audible.
+Next step: render V3-P4 and check the items in the P7 reply; then the next task.
+
+## Task P8: Part 5 scenes rebuilt (Scoreboard, Dallas, Atlanta) (done)
+Files: parts/p5/Scoreboard.tsx, Dallas.tsx, Atlanta.tsx. Part5.tsx, OldOrderList.tsx unchanged; no export name, beat key or cue word changed (ATLANTA_HOLD_FROM / hold logic untouched).
+Scoreboard: one table of FIVE rows (rank chip | city | bar on one shared scale | short per year | per month). First five slide in: Chicago ON "chicago", New York ON "york", the three between are NOT spoken and are spaced between those two words. Dark turn at "next": brightness 0.65, red radial tint, rank chips amber -> red, first five recede, "The next five are worse." Second five slide in over the first (first four spaced "every" -> "eighteen", Miami ON "last"); the 18,000 / double / first-five markers are kept.
+Dallas: phase C is two big bars side by side on one scale, figure above each (TYPE.number); the Texas caption and the wage pairs are removed. One addition: a one-word label ("raise" / "bill") under each bar on its spoken word, remove if "nothing else" is meant strictly.
+Atlanta: rank card is the main event: old rank (#videoTwoBuyingPowerRank, green) and new rank (#newRankByGap, red) as huge numerals side by side (size min(TYPE.hero x 1.8, 400)); the new one arrives through a 16-frame glitch (RGB split, sliced jitter) plus a full-frame burst (flash, dropouts, colour bars) and Aberration peak 30 on "paycheck"; the freedom date after it uses the FULL calendar (width CITY_FRAME.width - 160).
+tsc --noEmit: no errors (second run, after fixing one missing import). Not verified: anything visual or audible.
+
+## Task P9: Part 6 rebuilt (v3_21 to v3_23) (done)
+Files: components/RankFlip.tsx, parts/p6/Flip.tsx, parts/p6/Close.tsx. Part6.tsx, Order.tsx unchanged (Order and OldOrderList pick up the new CHIP geometry by import).
+- CHIP: top 140, rowH 88, width 900, height 78 (was 270 / 70 / 620 / 56): ten rows run y 140 to 1010. Rank numeral 56 px, name 48 px. OldOrderList (Part 5's last frame) uses the same CHIP, so frame 0 of Part 6 still equals Part 5's last frame in chip positions.
+- RankFlip: motion trail (three fading ghost boxes, 3 / 6 / 9 frames behind, only while a chip moves); delta arrows are now big pills (`▲ +5`, `▼ −5`, `▼ −2`, `–`), pop with overshoot, 66 px high, to the right of the chip.
+- Flip: every move 30 frames (FLIP_MOVE), step 4 followers 3 frames apart; the Flip scene no longer fades out. Last chip lands at design frame 389.7 of 452, so the final order is held FLIP_HOLD_FRAMES = 62.3 frames (2.08 s) with all ranks readable. LA and Miami: no lift, no pulse, slow soft white glow (peak 0.45) and a grey dash pill.
+- Close: two full-height halves (price level, typical pay) wipe in over the final order in 14 frames; price level at TYPE.hero, pay at TYPE.number + 36; "+" disc on the divider; "You need both numbers." at the bottom. Holds from both + 18 (13 frames) as before. Exports and beat keys unchanged.
+tsc --noEmit: no errors (run once). Not verified: anything visual or audible.
+Risks: (1) Atlanta's held frame in Part 5 may overlap the bigger chip list (Atlanta content was placed for the old 620 px list); check the Part 5 to Part 6 cut. (2) OldOrderKicker sits at SAFE.top + 20 and the first chip at y 140; check they do not touch. (3) The pill at x 1444 and the last chip row bottom at 1010 vs the source footer (FOOTER.top 998) in Part 5. (4) Chips in transit overlap neighbours by design; z-order is movers on top.
+Next: render V3-P6 and check by eye, then the next task.
+
+## Task P10: Part 7 rebuilt (Phoenix v3_24, Los Angeles v3_25) (done)
+Files: parts/p7/Phoenix.tsx, parts/p7/LosAngeles.tsx. Part7.tsx unchanged. No export, beat key or cue word changed; new export MAP_LA (LosAngeles).
+- DEEP_RED is now #C8101F (was #E0202E); Miami's scenes import it too, so their reds deepen with it.
+- Phoenix phase C is a full-frame overlay (WeekOverlay, above CityFrame, below the rail): WeekStrip 1600 px wide, Mon + Tue highlighted (the two working days; Wed shows its partial fill dimmed), red radial vignette that deepens from `seventeen` to `two`, linear push 1.0 to 1.1 from `seventeen` to `when`, "2.1 working days / of every week" at TYPE.number on "two", "before food..." on "before".
+- Los Angeles: MapCutaway focus Los Angeles, start need - 10 (frame 256), 110 frames, cut back at 366 so the tower's "highest" light-up (372) is visible. Cues: ripple + earned 258, ring on "need" 266, gap on the 2nd "dollars" 323 (the first "dollars" is "short by ...", before the window). The tower grows from "need" (266) under the cutaway, so its growth is not seen, only the finished tower after the cut back: a deliberate trade.
+- Dot grid is a full-frame overlay (DotOverlay): DotGrid100 720 px, centred, caption at TYPE.label.
+tsc --noEmit: see the P10 reply for the final result. Not verified: anything visual or audible.
+Check by eye (V3-P7): v3_24 design frames 225 to 550 (strip, push, 2.1 days, fade to calendar); v3_25 256 to 366 (map: column tall, ring amber, red on "dollars"), 366 to 380 (tower after the cut), 469 to 609 (dot grid, 720 px plus caption inside the frame).
+
+## Task P11: Part 8 rebuilt, the finale (Miami v3_26 to v3_29) (done)
+Files: parts/p8/finale.tsx (new: SlowPush, FinaleLight), MiamiOpen.tsx, MiamiRent.tsx, MiamiHourly.tsx, MiamiWhatItTakes.tsx. Part8.tsx unchanged. No export name, beat key or cue word changed.
+Finale look (all four scenes): Shot3 drift 0.8 (was 1.4 / 1.2), fewer punches, a linear SlowPush 1.0 to 1.05 over each scene (Part8's BoundaryKick adds +5 % at each cut, so the push may read as continuous across the cuts; check), FinaleLight (three slow drifting screen-blended lights, amber / deep red / cool) behind the content.
+- MiamiOpen: Miami map cutaway 77 to 197 (unchanged), then the ALL-TEN view straight after, 197 to 312 (ends on the frame the dial starts, "covers"). The old end-of-scene 'all' window is gone. The GapBar phase (hero beat 2) is now fully under the map, so the red flash is drawn again above the cutaways at "short", and "The biggest gap of the ten" is drawn above the map from "biggest" to "covers". Beat 3 is a 270 degree dial (720 px, numeral TYPE.hero, amber end marker, "needed: $X") as a full-frame overlay; beat 5 is the shared WeekStrip at the full safe width (1728 px) in a full-frame overlay with the monthly line at TYPE.name.
+- MiamiRent: dots 26 px (Miami 26 to 42, pulses), every city labelled (TYPE.caption, right of the dot, left of it near the right edge, labels pushed apart vertically 40 px), plot box 330 to 860, a red glow in the bottom-right "worst corner: high rent, low pay" (high rent is right, low pay is bottom; Miami is the lowest pay but only third-highest rent, so it sits near, not in, the extreme corner).
+- MiamiHourly: bars replaced by two panels (860 x 560) each with an odometer (TYPE.hero, four digit wheels rolling continuously: needed, then earned), the red "an hour short" line at TYPE.number below.
+- MiamiWhatItTakes: two cards 830 x 620; each card has ONE hero stat (the rent cut, "-43%" / "-16%", TYPE.hero) and the pay rise as a smaller second line (TYPE.stat), because the voice says both. If "one stat each" is meant strictly, drop the `or pay +X%` line (and keep the clip's second pair of words unused).
+tsc --noEmit: no errors. Not verified: anything visual or audible. Specifically unchecked: whether the all-ten hex view shows Miami's tallest red cap (HexMap not edited), the label de-collision in MiamiRent, the odometer wheel clipping and width at 220 px, the dial arc, and whether FinaleLight is too strong or costly to render.
+
+## Task P12: Part 9 (PARTLY done, stopped at the budget line)
+Done (tsc --noEmit: no errors; not rendered):
+- Recap.tsx (v3_30): the ten rows are replaced by ten 112 px dots in countdown order (grey -> red + white cross, same row timing), then the zero (TYPE.hero x 1.7) on "none", which leaves just before "closest"; "Closest" (Chicago) and "Furthest" (Miami) are named at TYPE.number with the shortfall at TYPE.figure counting on each "short"; the matching dot rings. Exports and beat keys unchanged.
+- Rule.tsx (v3_32): FormulaCard now width = SAFE.right - SAFE.left (1728) at size TYPE.figure (104). Unchecked: whether five terms at 104 px fit in one row of 1728 px (FormulaCard may wrap).
+- Worked.tsx (v3_33): six-row ledger replaced by ONE step on screen at a time (step dots, label at TYPE.title, chip x40 / x365 at TYPE.number, number at TYPE.hero), each step exits as the next arrives; the share step keeps its bar and the 30% line (label 40 px). Closing caption and "Now do yours" kept (TYPE.name / TYPE.title). Beat keys unchanged.
+NOT done: Advice.tsx (v3_34: at most three short lines, large; today a kicker + three lines + closing line, so check the count and sizes) and EndCard.tsx (v3_35: large comment prompt, previous-video card inside a safe area, nothing under 36 px; today it uses TYPE.footnote-sized text in places, chips, watermark). SplitRent.tsx (v3_31) and Part9.tsx were not touched (not in the task's bullet list; Part9 needs no change unless a scene's frame count changes, and none did).
+Next step: read Advice.tsx and EndCard.tsx only, set every font to >= 36 px (TYPE.label 40 is the smallest step above footnote 26 / caption 30), keep beat keys, then one tsc and push.
+
+## Task P13: Background3, camera, counters, light (PARTLY done)
+Files: src/video3/components/Background3.tsx (new), src/video3/system3.ts (additions at the end + CARD override), Part1 to Part9.tsx (registration only: `<Background3 part={n} reveals={HERO_BEATS_Pn}>`). No timing or text changed. tsc --noEmit: no errors (run once). Not rendered.
+Done:
+- Background3 wraps video 2's Background (drift switched OFF: its own scale ran 1 -> 1.04 over a whole part, over the 1.5 % limit) and adds a gradient mesh in the part's accent tint (PART_TINT3, also the key light colour), a fixed soft vignette (BACKDROP3.vignette) and a moving grain (tiled SVG noise shifting every second design frame, opacity BACKDROP3.grain.opacity, overlay blend).
+- Camera: slow continuous drift on the content, 0 to 1.5 % (DRIFT3, 20 s sine), plus a push per reveal (REVEAL_PUSH3: +2 %, 3 frames up, decays over 10) on the part's hero beats (HERO_BEATS_Pn, part-relative design frames). Both are on the part's content as one wrapper; Shot3's own drift and Part 8 / 9 BoundaryKick are unchanged and add on top.
+- Tabular numerals: a scoped rule `.v3-nums *` (tabular-nums + tnum + lnum) on everything inside a part. Scenes that set NUM3 already did.
+- Glass cards: `CARD` exported from system3 now adds a 1 px highlight ring (box-shadow) and a brighter rim; every scene that imports CARD from system3 gets it. Scenes that import CARD from video2/system are unchanged.
+Not done (needs edits outside the task's files):
+- Counter easing: `countEase3` (out-quart, no overshoot so a figure never passes its real value) is defined in system3 but NOT applied: the counters use local `ramp` / Easing.out(cubic) helpers in many scene files and in GapBar, DotGrid100, CityFrame. Next step: replace those in the components first (GapBar, CityFrame, DotGrid100), then the scenes.
+- Glow behind the red gap in every scene: `gapGlow3` (existing) and the new `gapHaloStyle3` are not wired into GapBar / the scenes' gap segments. Next step: GapBar (one place covers most city scenes), then Scoreboard, Recap, Hourly.
+Check by eye: mesh strength vs content readability, grain visibility (should be subtle), the push on hero beats (stacked with Shot3 punches it may be too much), the 1 px card edge, and that the Part 6 first frame still matches Part 5's last frame (both parts now drift on their own clocks: the content scale differs at the cut; Part 6 starts at drift 0, Part 5 ends at some drift value).
+
+## Task M2b: SignalMap (src/video3/map/SignalMap.tsx) (done, not rendered)
+Files: SignalMap.tsx (SignalMap, SignalMapSequence, DOCK_RECT3), SignalMapTest.tsx (composition "V3-SignalMap-Test" in Root.tsx, 435 design frames), src/video3/map/dots_dense.json (5,000 dots; added to scripts/build_dot_us.ts), public/env/signal-studio.hdr (procedural, scripts/build_signal_env.ts). Hex files untouched; no import from src/three or MetroMap.
+Chain: MSAA half-float scene -> DOF (BokehPass, alpha patched) -> bloom (HDR threshold 1.05 = selective) -> ACES + sRGB -> final pass (CA, vignette, grain, dither, alpha rebuild). Floor reflection is BAKED (mirrored glow copies under a glossy floor + env map), not a Reflector.
+Poses were tuned only by projecting the ten beams in node (no GL): hero keeps every beam top >= 165 px and base <= 885 px; finale fits beams, map corners and both rank rows inside 363-1537 x 153-967 px. Look is unchecked.
+Part registration (one SignalMapSequence per Part, outside the Sequences) is NOT done: not in this task.
+
+## Task M2e: motion blur for the map layer (SignalMapBlur) (done, not rendered)
+File: src/video3/map/SignalMapBlur.tsx (exports MapMotionBlur, SignalMapBlur, SignalMapSequenceBlur, SIGNAL_SAMPLES_PREVIEW = 4, SIGNAL_SAMPLES_FINAL = 16, SIGNAL_SAMPLES_MAX = 32, SIGNAL_FINAL). SignalMap.tsx, remotion.config.ts and SignalMapTest.tsx untouched; nothing mounts SignalMapBlur yet (swap `SignalMap` -> `SignalMapBlur`, or `SignalMapSequence` -> `SignalMapSequenceBlur`, where it is mounted).
+- CameraMotionBlur (true shutter, re-renders the children at sub-frame times), not Trail (lagging ghosts). 180 degree shutter = half a RENDER frame = 1/120 s = a quarter of a design frame, so the blur is subtle by design.
+- Library quirk fixed: its samples sit in (f + 0.5, f + 1]; an inner Freeze (Aligned) shifts them to (f - 0.5, f], clamped at 0.
+- `samples` prop: default 4 (preview), 16 when the final flag is set; 1 = no wrapper. The flag the bundle can read is REMOTION_V3_FINAL=1 (Remotion only exposes REMOTION_* env vars to the browser, config must not change). Bare V3_FINAL=1 only works under node.
+- Determinism: SignalMap has no Math.random / Date.now / useFrame (grep); sample times are a pure function of the render frame (node check of a mirror of the library formula: identical on repeat, never after the displayed frame). Grain seed is floor(design frame) % 997 and is the same for all samples of one frame.
+RISKS (not testable here): (1) every sample is its own ThreeCanvas = its own WebGL context, DOF + bloom chain, MSAA half-float buffer and HDR load; Chromium keeps about 16 live contexts per page, so 16 is at the edge and 32 will lose contexts. (2) Each sample is composited at opacity 1/N in 8 bits (plus-lighter): rounding error grows with N and may band the dark gradients / bloom. (3) The label card is inside SignalMap, so it is sampled N times too. Extra render time: roughly N x the map layer's cost per frame (about 16 x at final, 4 x in preview), plus N x GPU memory at scale 2; not measured.
+Next step: render one 2 s clip of V3-SignalMap-Test with REMOTION_V3_FINAL=1 and samples 16, then 8; watch for lost contexts, banding, render time per frame. If it fails, accumulate sub-frame renders inside ONE canvas (inside SignalMap's composer loop) instead of N canvases.
+
+## Task M2c: dock + hero moments (done, not rendered)
+Files: src/video3/system3.ts (RAIL3 is now the DOCK zone 420 x 260 top-right, same export name; DOCK3 alias; RAIL_STRIP3 = the old 560 x 64 strip; SHOW_COUNTDOWN_RAIL3 = false; HERO_ZONE3 unchanged), components/CountdownRail.tsx (imports RAIL_STRIP3, returns null while the flag is false; file and props kept), map/MapDock.tsx (new: MapDock, dockSteps, HERO_CITIES, CITY_SCENE, cityNameAt), map/MapCutaway.tsx (MAP_CUTAWAYS_ENABLED = false: returns null; HexMap files and the scenes' MapCutaway lines untouched), Part2 to Part8 (`<MapDock part={n} />` after Background3, inside Grade; no scene file edited).
+- MapDock = SignalMapSequenceBlur (samples 1 = no blur) in dock mode; litCities from countdown order; earlier Parts' cities are up at frame 0 of each Part (step at -1000), so nothing regrows at a Part start. Parts 4 and 6 have no city scene: resting dock only.
+- Hero moment: step starts HERO_LEAD_FRAMES = 16 before the spoken name (cue(), first non-'chars' word), eases in over 24, holds 54, docks over 24: 78 design frames = 2.6 s from the step start. Los Angeles: its name is mis-aligned ("loss endless"), so it rides on "two" + MOTION.slamFrames.
+- Commits: infra + Chicago + Miami, then one commit per city (HERO_CITIES list). tsc ran once, before the first commit: no errors.
+Not verified: anything visual. Risks: (1) the dock rectangle (x 1404 to 1824, y 54 to 314) lies over the top-right of every scene's hero slot (heroes that reach there are covered; clearOfStrips3 now flags it); (2) hero mode is drawn over the scene's first 2.6 s, covering the rank slam / header; (3) with the cutaways off, MiamiOpen's extra red flash and "biggest gap" overlay (added because the map covered those beats) now draw over the bare scene; LosAngeles' tower now shows its growth; (4) the map's label card avoids RAIL3 (now the dock) but was placed for the old strip; (5) two ThreeCanvas per frame never overlap, but each Part mounts one more WebGL context than before.
+
+## Task M2d: finale expansion (done, not rendered)
+Files: src/video3/map/MapDock.tsx (FINALE_HOLD_FRAMES = 96, FINALE_TOTAL_FRAMES, finaleWindow(n); dockSteps(n) appends a 'finale' step then a 'dock' step for Parts 8 and 9), src/video3/parts/Part9.tsx (MapDock part 9 mounted in a Sequence over the Recap only, 0 to PART9_BOUNDARIES[0]). SignalMap, Part8 and every scene untouched; no timing changed.
+- Part 8 (opener v3_26): finale eases out at part design frame 168 (5.60 s), fully expanded 192 to 288 (3.2 s), back in the dock by 312 (10.40 s) = the spoken "covers", where the coverage dial starts. Miami's hero moment is settled at 139.4, so the two never overlap.
+- Part 9 (Recap v3_30): finale eases out on "None" (183.6 = 6.12 s), fully expanded about 0.9 s (to "closest" minus the ease), back in the dock by "closest" (258.3 = 8.61 s). The dock lives only until the cut into SplitRent (frame 523).
+- litCities = all ten in finale; the ribbons (video 2 rank to new rank) are SignalMap's own.
+tsc --noEmit: no errors (one run). Not verified: anything visual. Risks: (1) the finale is drawn over the scene (Part 8: the end of the gap count at "dollars" 178.8, "biggest gap of the ten" 210 to 243, "a typical Miami worker" 272 to 312; Part 9: the zero slam on "None" and its pulses on "not" / "one") unless the map's background is transparent enough to show them; (2) the finale pose was only checked by projection in M2b; (3) the dock now also appears over Recap's first 183 frames and last 265 frames (top-right, x 1404 to 1824, y 54 to 314): check it against the ten dots / Closest and Furthest cards; (4) Part 9 starts with the dock showing all ten, matching Part 8's held frame.
+
+## Fix pass after the weak/static review (done, not rendered)
+1. Gap glow: GapBar and the city scenes already used gapGlow3; the flat gap fills were Worked (share bar), MiamiOpen (rent-share bar), Scoreboard (both row bars): now gapGlow3.
+2. Part 9: Advice shows three lines only (kicker removed from view; its beat key and sfx kept), one centred stack; EndCard labels 30 -> 40 px (TYPE3.label) and the last-video card moved up (top 580 -> 536) so card + caption row + the 3 % pulse stay inside SAFE.bottom. SplitRent untouched.
+3. MiamiRent: greedy label placement (LABELS now exported); node check: 0 label/label or label/dot overlaps at 40 px labels. Dallas and Atlanta labels sit 96 px off their dots (no leader lines): check they still read.
+4. Part 4: HeroBox breathes (scale 0 to 1.2 % over 20 s, 5 px float): all four views.
+Not changed: counter easing (the 27 local Easing.out(cubic) helpers: a mass swap to countEase3 is taste, no overshoot problem); held frames measured: Atlanta frozen tail 0, Flip final order 2.08 s, Part 8 freeze 0.6 s (all fine). Longest beat-free stretches in Part 9: Advice 82 frames (from 105), Worked 103 (from 759), EndCard 77 (from 174), only Shot3 drift moves there: left as is. Hero/dock layer: unfixable without a render.
+tsc --noEmit: no errors (one run). Not verified: anything visual.
+
+## Task D1: hex and SignalMap 3D map removed (done, tsc only, not rendered)
+- Deleted: src/video3/map/ (HexMap, HexMapTest, MapCutaway, MapDock, SignalMap, SignalMapBlur, SignalMapTest, dots_coarse/dots_dense/dots_fine/hexgrid json), scripts/build_hex_us.ts, build_dot_us.ts, build_signal_env.ts. Root.tsx: V3-Map-Test and V3-SignalMap-Test removed.
+- Edited: Parts 2-9 (MapDock mounts), p2/Chicago, p7/LosAngeles, p8/MiamiOpen (MapCutaway + MAP_* constants), CountdownRail (visible again; SHOW_COUNTDOWN_RAIL3 flag removed), system3.ts (flag and comments only; RAIL3 / DOCK3 / RAIL_STRIP3 zones unchanged).
+- Earlier sections above that describe the map are history only. Backup tag: backup-before-map-removal-v3 on f015c14.
+
+## Task RAIL: CountdownRail rebuilt (equal gaps, connectors, ring); country-map dock moved below the rail strip
+- tsc passes; nothing rendered. CountdownRail: 10 circles of 40 px (active 64 px, ringed), equal gap 14-24 px (15 px at the default 560 px strip), 3 px connectors (muted upcoming, role colour passed). When `prev` is given the connector to `current` draws over RAIL_DRAW_FRAMES = 18 on EASE3.enter while that circle scales up and the old one scales down (total length constant).
+- system3.ts: DOCK3 no longer equals RAIL3; it is the same 420 x 260 box but starts at RAIL_STRIP3.bottom + 16 (y 134). RAIL3 is unchanged (CityFrame chip slot uses it). The street-map zoom in every city scene now starts from the lower dock (StreetMap's DOCK_FROM follows).
+- Next step: render a still pair around Philadelphia's rail beat and check circle sizes, gaps and the lower dock.
+
+## Task MAPBRIGHT: street-map background brighter (done)
+New export STREETMAP_DIM3 in system3.ts = {opacity: 0.34, roads: 0.7} (old 0.25 / 0.55 were a local DIM const in map/StreetMap.tsx, now imported from system3). Opacity +36 %, motorway/trunk factor 0.55 -> 0.7. Every city scene gets the dim map through CityMapLayer -> StreetMap `dim`, so all ten use it (Chicago, Philadelphia, Houston, Washington, New York, Dallas, Atlanta, Phoenix, Los Angeles, Miami opener). No glow, blur or layer added or changed.
+Chicago only: its MapTexture wrapper multiplied the dim map by 0.85 after the cut (effective 0.21, dimmer than the others); that factor is now 1 so Chicago matches. The 0.55 factor during the zoom (before the cut) is unchanged.
+tsc --noEmit printed no errors. Not verified: anything visual.
+Check by eye: Chicago (v3_06) 4.3 s on, just after the cut to the dim map (zoom at 1.4 s + 2.9 s), with the gap bar and need label on top; and the Miami opener (v3_26) from 5.5 s (zoom at 2.6 s + 2.9 s), the last city of the countdown. Look at the thin tertiary lines and the highways against the bar, figures and footer line.
+
+## Task THINGS: Part 1 "three things" scene (v3_05) redesigned (done)
+File: src/video3/parts/p1/Things.tsx only. Exports (Things, thingsBeats, THINGS_FRAMES, thingsCues) unchanged; beats still ride on cueFrame words three / earner / tax / guideline / test.
+Overlap fix: each card's exit starts MOTION3.exitFrames (10) BEFORE the next card's spoken word, so it is fully gone when the next enters (before, exit and entry started on the same frame). Card 3 leaves 18 frames before "test".
+Cards: cardStyle3 (CARD3), SVG icon ring (earner / tax / guideline), number badge, headline 88 px, supporting line 44 px; 30% from RENT_SHARE_RULE.
+Closing beat: three icons settle into a row (from "test" - 8, stagger 4), a check draws on each (ON "test", then every 6 frames), then a text-free preview (pay bar, 30% line, glowing gap) from "test" + 14. Only ~31 frames exist after "test", so it is fast.
+tsc --noEmit: no errors (one run). Not verified: anything visual.
+
+## Task CITYINTRO (Chicago done; other cities not)
+- Cause of the empty bar (screenshot, Chicago): GapBar's faint full-width rail had no fade tied to `at`, and Chicago mounts the GapBar from frame 0. Fixed in GapBar.tsx: the rail now fades in at `at` (affects every scene with a GapBar; scenes that mount it at its `at` are unchanged).
+- New components/CityIntroNumber.tsx (200 px, NUM3, EASE3.count, out over MOTION3.exitFrames at `outAt`). Wired in Chicago only: rentMonthly from the rank beat; leaves at the city-name word (the map zoom start).
+- Other cities (Philadelphia, Houston, NY, Dallas, Atlanta, Phoenix, LA, Miami, Washington): the voice says "Short by $X" after the city name, not the rent, and their first beat has a RankBadge. Not wired: needs a decision on the figure.
+- Check: rank-beat to city-name frames of v3_06; the number counts before the voice says the rent (it is shown earlier than spoken).
+
+## Task EARNBAR (done, not rendered)
+GapBar.tsx: new opt-in `flat` prop (default false, so every other GapBar is unchanged); exports EARN_GROW_FRAMES = 33, NEED_MARKER_W = 6, SHORT_FILL_ALPHA = 0.35. In flat mode: solid green earned bar grows from $0 over 33 frames on EASE3.enter with its figure counting in step (NUM3); need marker exactly bar height, 6 px wide, no overhang, drops in at needAt (default one enter before `at`); gap = flat red 35 % between green end and marker, with the counting shortfall figure + word; no glow, no pulse, no hatch. Chicago.tsx (p2) is the only scene using it: needAt = "worker" (308.4 frames, 10.28 s), earned bar on "earns" (320.1, 10.67 s), gap on "short" (475.5, 15.85 s). docs/video3-design-rules.md section 3 and checklist: glow rule replaced (gapGlow3 kept, unused by flat). To roll out: add `flat` (and needAt before `at`) to the other city scenes' GapBar. tsc: no errors (one run). Not verified: anything visual.

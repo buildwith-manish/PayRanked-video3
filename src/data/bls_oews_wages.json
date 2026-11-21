@@ -1,0 +1,85 @@
+{
+  "source": "BLS OEWS via api.bls.gov, series OEUM<CBSA>0000000000000013 (annual median, all occupations)",
+  "metros": {
+    "Houston": {
+      "cbsa": 26420,
+      "series": "OEUM002642000000000000013",
+      "series_hourly": "OEUM002642000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 49410,
+      "median_hourly_2025_x100": 2376
+    },
+    "Atlanta": {
+      "cbsa": 12060,
+      "series": "OEUM001206000000000000013",
+      "series_hourly": "OEUM001206000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 51170,
+      "median_hourly_2025_x100": 2460
+    },
+    "Philadelphia": {
+      "cbsa": 37980,
+      "series": "OEUM003798000000000000013",
+      "series_hourly": "OEUM003798000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 54310,
+      "median_hourly_2025_x100": 2611
+    },
+    "Dallas": {
+      "cbsa": 19100,
+      "series": "OEUM001910000000000000013",
+      "series_hourly": "OEUM001910000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 51440,
+      "median_hourly_2025_x100": 2473
+    },
+    "Phoenix": {
+      "cbsa": 38060,
+      "series": "OEUM003806000000000000013",
+      "series_hourly": "OEUM003806000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 51380,
+      "median_hourly_2025_x100": 2470
+    },
+    "Chicago": {
+      "cbsa": 16980,
+      "series": "OEUM001698000000000000013",
+      "series_hourly": "OEUM001698000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 54720,
+      "median_hourly_2025_x100": 2631
+    },
+    "Washington": {
+      "cbsa": 47900,
+      "series": "OEUM004790000000000000013",
+      "series_hourly": "OEUM004790000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 71060,
+      "median_hourly_2025_x100": 3416
+    },
+    "New York": {
+      "cbsa": 35620,
+      "series": "OEUM003562000000000000013",
+      "series_hourly": "OEUM003562000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 61430,
+      "median_hourly_2025_x100": 2953
+    },
+    "Los Angeles": {
+      "cbsa": 31080,
+      "series": "OEUM003108000000000000013",
+      "series_hourly": "OEUM003108000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 55850,
+      "median_hourly_2025_x100": 2685
+    },
+    "Miami": {
+      "cbsa": 33100,
+      "series": "OEUM003310000000000000013",
+      "series_hourly": "OEUM003310000000000000008",
+      "median_annual_2024": null,
+      "median_annual_2025": 48640,
+      "median_hourly_2025_x100": 2339
+    }
+  }
+}

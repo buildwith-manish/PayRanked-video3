@@ -1,0 +1,69 @@
+import React from 'react';
+import {Audio, Sequence, staticFile} from 'remotion';
+import {AUDIO} from './config';
+import {Cue} from './cues';
+import {musicGain, sfxDuck} from './duck';
+import manifest from './manifest.json';
+import voManifestRaw from './voiceover-manifest.json';
+
+/** Video 2 voice clips: `startFrame` is the master-timeline frame (30 fps design clock) of the clip's file start. */
+type VoClip = {id: string; file: string; startFrame: number; duration: number};
+const voManifest = voManifestRaw as VoClip[];
+import {DESIGN_FPS, FPS, K, toReal} from '../clock';
+
+export const SfxTrack: React.FC<{cues: Cue[]; offset: number}> = ({cues, offset}) => {
+  if (!AUDIO.sfx) return null;
+  return (
+    <>
+      {cues.map((c, i) => {
+        const m = manifest[c.sfx];
+        const start = Math.round((c.at / DESIGN_FPS - m.peak) * FPS);
+        const trim = Math.max(0, -start);
+        const from = Math.max(0, start);
+        const dur = Math.ceil(m.dur * FPS) - trim + 1;
+        const gain = Math.min(1, c.gain * AUDIO.sfxLevel);
+        return (
+          <Sequence key={`${i}-${c.sfx}-${c.at}`} from={from} durationInFrames={dur} layout="none" name={`sfx ${c.sfx}`}>
+            <Audio src={staticFile(`sfx/${c.sfx}.wav`)} startFrom={trim} volume={(f) => gain * sfxDuck(offset + (from + f) / K, c.hero)} />
+          </Sequence>
+        );
+      })}
+    </>
+  );
+};
+
+/**
+ * Voice-over and music bed.
+ * Simplified: VO clips play at full volume (AUDIO.voLevel = 1.0).
+ * Music ducks based on the VO envelope from the concatenated mp3.
+ */
+export const MasterAudio: React.FC<{offset?: number}> = ({offset = 0}) => {
+  return (
+    <>
+      {/* Voice-over: individual clips at exact visual beats */}
+      {AUDIO.vo && voManifest.map((clip) => {
+        // With an offset (a Short that starts part-way into the long video) clips that ended before the offset are skipped,
+        // and one that straddles it starts part-way in. With offset 0 this is exactly the old behaviour.
+        const startD = clip.startFrame - offset;
+        if (startD + clip.duration * DESIGN_FPS <= 0) return null;
+        const trim = startD < 0 ? toReal(-startD) : 0;
+        const fromFrame = Math.max(0, toReal(startD));
+        const durFrames = toReal(Math.round(clip.duration * DESIGN_FPS)) + 10 - trim; // +10 frames buffer
+        return (
+          <Sequence key={clip.id} from={fromFrame} durationInFrames={durFrames} layout="none" name={`vo ${clip.id}`}>
+            <Audio src={staticFile(clip.file)} startFrom={trim} volume={AUDIO.voLevel} />
+          </Sequence>
+        );
+      })}
+
+      {/* Music bed: full length, ducked by the VO envelope */}
+      {AUDIO.music && (
+        <Audio
+          src={staticFile('music.mp3')}
+          startFrom={toReal(offset)}
+          volume={(f) => musicGain(offset + f / K)}
+        />
+      )}
+    </>
+  );
+};

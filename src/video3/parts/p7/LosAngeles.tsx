@@ -1,0 +1,194 @@
+/**
+ * Clip v3_25, number two: "Number two. Los Angeles. Short by $30,950. To rent here on the rule, you need $86,800 a year. That is the
+ * highest salary needed of all ten cities. And 30.1 percent of Los Angeles renters pay more than half their income on rent.
+ * Rent freedom day: June 20."
+ * Same frame as every countdown city (CityFrame) with CountdownRail (2, gliding from 3). Every figure from data.ts (byName, metros);
+ * every timing from cue() on v3_25. Hero phases:
+ *   A number..name   RankBadge "NUMBER 2" alone (slam, deep red)
+ *   B name..need     Los Angeles GapBar (compact), red gap fills at "short" (punch)
+ *   C need..and      NeededTower: ten bars of neededPay on one scale, Los Angeles the tallest (facts.highestNeededPayCity), grows at "need";
+ *                    at "highest" it lights and the label "highest of all ten" appears (punch)
+ *   D and..rent      FULL-FRAME DotGrid100 overlay (DotOverlay, 720 px, centred) for shareRentersOver50, dots light at "percent"; caption under it
+ *   E rent..end      FreedomCalendar (compact) from the second "rent"; the flag lands at the end of the clip. The date itself ("June twentieth")
+ *                    is spoken AFTER the clip's last timed word, so the flag cannot sit on the spoken date. The last frame is held (Freeze) for the cut
+ *                    into Miami.
+ * Alignment quirks: the first "Los Angeles" is aligned as "loss endless", so the name beat is derived from "two" + MOTION.slamFrames.
+ * "June sixth" (end of Phoenix) is aligned at the start of this clip (frames 0 to about 20).
+ * Intensity as in Phoenix: DEEP_RED, Shot3 drift 1.1, punches at number, short, highest, percent.
+ * Not rendered. Tower geometry, caption widths and the hold are unchecked by eye.
+ */
+import React from 'react';
+import {Easing, Freeze, interpolate, Sequence} from 'remotion';
+import {Cue, SfxName} from '../../../audio/cues';
+import {toReal, useDesignFrame} from '../../../clock';
+import {CountdownRail} from '../../components/CountdownRail';
+import {CityMapCredit, CityMapLayer} from '../../map/CityMapLayer';
+import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
+import {DotGrid100} from '../../components/DotGrid100';
+import {FreedomCalendar} from '../../components/FreedomCalendar';
+import {GapBar} from '../../components/GapBar';
+import {RankBadge} from '../../components/RankBadge';
+import {byName, facts, metros, round0, round1} from '../../data';
+import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
+import {Shot3} from '../../scene3';
+import {FONT, MOTION, ROLE3, SAFE, TYPE, usd} from '../../system3';
+import {Presence, ramp} from '../p4/presence';
+import {DEEP_RED} from './Phoenix';
+
+const ID = 'v3_25';
+const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
+
+export const LA_FRAMES = localEnd(ID) - localStart(ID);
+const city = byName['Los Angeles'];
+
+export const losAngelesBeats = {
+  number: w('number'),
+  name: w('two') + MOTION.slamFrames + 8, // "Los Angeles" is mis-aligned in this clip, so it follows the slam with crisp hold
+  short: w('short'),
+  need: w('need'),
+  highest: w('highest'),
+  percent: w('percent'),
+  half: w('half'),
+  and: w('thirty', 2), // "and thirty point one percent": the figure itself
+  rent: w('rent', 2), // "on rent." (the third "rent" opens "Rent freedom day")
+} as const;
+const b = losAngelesBeats;
+/** The flag lands as late as the clip allows (the date is spoken after the last timed word). */
+const FLAG_AT = LA_FRAMES - MOTION.enterFrames - 4;
+const HOLD_FROM = Math.min(LA_FRAMES - 1, FLAG_AT + MOTION.enterFrames);
+
+const CAL_W = 900;
+const DOT_SIZE = 720;
+const TOWER_H = Math.min(CITY_FRAME.heroH - 180, 440);
+const BAR_W = 70;
+const BAR_GAP = 26;
+const sorted = [...metros].sort((a, z) => a.neededPay - z.neededPay);
+const MAX_NEED = sorted[sorted.length - 1].neededPay;
+
+const NeededTower: React.FC = () => {
+  const f = useDesignFrame();
+  const lit = ramp(f, b.highest, MOTION.enterFrames);
+  return (
+    <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: BAR_GAP, paddingBottom: 56}}>
+      {sorted.map((m, i) => {
+        const isLa = m.name === facts.highestNeededPayCity;
+        const start = b.need + i * MOTION.stagger;
+        const grow = interpolate(f, [start, start + MOTION.countFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+        const h = (m.neededPay / MAX_NEED) * TOWER_H * grow;
+        return (
+          <div key={m.name} style={{position: 'relative', width: BAR_W, height: h}}>
+            <div style={{position: 'absolute', inset: 0, borderRadius: '8px 8px 0 0', background: isLa ? ROLE3.need : `${ROLE3.ghost}66`, boxShadow: isLa && lit > 0.01 ? `0 0 ${50 * lit}px ${ROLE3.need}99` : 'none'}} />
+            {isLa && (
+              <div style={{position: 'absolute', left: -80, right: -80, top: -(TYPE.figure + 18), textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.figure, color: ROLE3.need, opacity: grow, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+                {usd(round0(m.neededPay * grow))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <Presence at={b.highest} dy={8} style={{position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', fontFamily: FONT.text, fontSize: TYPE.caption + 2, fontWeight: 700, letterSpacing: 3, color: ROLE3.need, textTransform: 'uppercase'}}>
+        Salary needed: Los Angeles is the highest of all {facts.cityCount}
+      </Presence>
+    </div>
+  );
+};
+
+/** Phase D as a FULL-FRAME overlay: DotGrid100 large and centred (720 px), caption under it. Above CityFrame, below the rail. */
+const DotOverlay: React.FC = () => (
+  <Presence at={b.and} outAt={b.rent} dy={0} style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 50%, rgba(200,16,31,0.28) 0%, rgba(4,6,12,0.95) 70%)'}}>
+    <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28}}>
+      <DotGrid100 n={city.shareRentersOver50} at={b.percent} size={DOT_SIZE} color={DEEP_RED} suffix="in 100 renters" />
+      <Presence at={b.half} dy={8}>
+        <div style={{fontFamily: FONT.text, fontSize: TYPE.label, fontWeight: 600, color: '#E8EEF7', textAlign: 'center'}}>
+          {round1(city.shareRentersOver50)}% pay more than half their income on rent
+        </div>
+      </Presence>
+    </div>
+  </Presence>
+);
+
+const Scene: React.FC = () => (
+  <>
+  <Shot3 frames={LA_FRAMES} enter="whip" exit="none" drift={1.1} punchAts={[b.number, b.short, b.highest, b.percent]}>
+    <CityMapLayer metro={city} zoomAt={b.name} dimAt={b.short - MOTION.enterFrames} />
+    <CityFrame
+      metro={city}
+      at={b.number}
+      statAt={{rent: b.name, needed: b.short - MOTION.enterFrames, actual: b.name + MOTION.stagger * 2, gap: b.short}}
+      source="Sources: Census ACS 2025 (rent, rent burden), BLS OEWS May 2025 (wages)"
+      hero={
+        <div style={{position: 'absolute', inset: 0}}>
+          {/* A */}
+          <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+            <RankBadge number={city.countdownNumber} at={b.number} color={DEEP_RED} dur={Math.max(MOTION.slamFrames + 6, b.name - b.number - MOTION.exitFrames)} />
+          </div>
+          {/* B */}
+          <Presence at={b.name} outAt={b.need} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+            <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={b.name} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
+          </Presence>
+          {/* C */}
+          <Presence at={b.need} outAt={b.and} dy={0} style={{position: 'absolute', inset: 0}}>
+            <NeededTower />
+          </Presence>
+          {/* E */}
+          <Presence at={b.rent} dy={10} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+            <FreedomCalendar variant="compact" width={CAL_W} freedomDay={city.freedomDay} at={b.rent} dur={FLAG_AT - b.rent} endAt={b.rent} flagAt={FLAG_AT} color={DEEP_RED} />
+          </Presence>
+        </div>
+      }
+    />
+    <DotOverlay />
+    <CityMapCredit zoomAt={b.name} />
+    <CountdownRail
+      current={city.countdownNumber}
+      prev={city.countdownNumber + 1}
+      at={b.number}
+      style={{position: 'absolute', right: 1920 - SAFE.right, top: CITY_FRAME.heroTop - 60}}
+    />
+  </Shot3>
+  </>
+);
+
+/**
+ * Two sibling Sequences (not nested): Remotion's Freeze sets the frame relative to the NEAREST Sequence only, so nesting it under the
+ * clip Sequence would freeze at the wrong frame. This component must sit directly in a Sequence that starts at 0 (Part7 does).
+ */
+export const LosAngeles: React.FC = () => {
+  const start = localStartReal(ID);
+  const clipReal = localEndReal(ID) - start;
+  const holdReal = Math.round(toReal(HOLD_FROM));
+  const frozen = holdReal < clipReal;
+  return (
+    <>
+      <Sequence from={start} durationInFrames={frozen ? holdReal : clipReal}>
+        <Scene />
+      </Sequence>
+      {frozen && (
+        <Sequence from={start + holdReal} durationInFrames={clipReal - holdReal}>
+          <Freeze frame={holdReal}>
+            <Scene />
+          </Freeze>
+        </Sequence>
+      )}
+    </>
+  );
+};
+
+/* SFX cues: design frames from the START OF THE PART (localStart + beat). */
+const o = localStart(ID);
+const out: Cue[] = [];
+const add = (sfx: SfxName, at: number, gain = 0.5, hero = false) => out.push({sfx, at: o + at, gain, hero});
+add('whoosh_m', b.number, 0.45);
+add('hit_med', b.number, 0.6); // rank slam
+add('pop', b.name, 0.3);
+add('chip_0', b.name + MOTION.enterFrames, 0.35);
+add('hit_big', b.short, 0.7, true);
+add('whoosh_m', b.need, 0.35);
+add('tick_0', b.need, 0.3);
+add('hit_med', b.highest, 0.6); // the tower is the highest
+add('pop', b.and, 0.3);
+add('tick_1', b.percent, 0.3);
+add('hit_med', b.half, 0.5);
+add('chip_0', b.rent, 0.4);
+add('tick_2', FLAG_AT, 0.3);
+export const losAngelesCues: Cue[] = out.sort((a, c) => a.at - c.at);

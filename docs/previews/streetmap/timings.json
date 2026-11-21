@@ -1,0 +1,7 @@
+{
+ "workers": 2,
+ "wallSeconds": 0.185,
+ "meanSecondsPerFrame": 0,
+ "maxSecondsPerFrame": 0,
+ "frames": []
+}

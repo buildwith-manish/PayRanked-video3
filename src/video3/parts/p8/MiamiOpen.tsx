@@ -1,0 +1,234 @@
+/**
+ * Clip v3_26, number one: "Number one. Miami. Short by $37,400. The biggest gap of the ten. A typical Miami worker covers only 57 percent
+ * of the salary needed. Rent takes 53.1 percent of their pay. That is the Monday-to-Wednesday week from the start. In monthly terms, rent
+ * is $935 a month more than thirty percent of that wage pays for. Rent freedom day: July 13. More than half the year is gone before the
+ * rent is paid."
+ * The biggest scene of the countdown: CityFrame + CountdownRail (1, gliding from 2), a bigger rank slam (1.4 x TYPE.hero), the FULL GapBar,
+ * Shot3 drift 1.4 (Phoenix / Los Angeles use 1.1) with six punches, and a red flash on "short". Every figure from data.ts (byName, RENT_SHARE_RULE);
+ * every timing from cue() on v3_26. Hero beats:
+ *   1 number..miami     RankBadge "NUMBER 1" alone (slam, deep red, large)
+ *   2 miami..covers     Miami GapBar (full): red gap fills at "short" (punch + flash); "The biggest gap of the ten" at "biggest" (punch)
+ *   3 covers..rent      CoverageGauge: the worker covers coveragePct of the needed salary (fills to "percent", punch)
+ *   4 rent..monday      RentShare: bar filled to rentShareOfPay, the 30% line (RENT_SHARE_RULE) next to it (fills to the second "percent")
+ *   5 monday..freedom   WeekStrip (shared component, hoursOfFortyHourWeek, Monday-Wednesday lit, as in Part 1's cold open: Part 1 is not built
+ *                       yet, so "same look" = the props documented for it); "monthly": the monthly gap line
+ *   6 freedom..end      FreedomCalendar (full): scrubber to the flag at "july"; "More than half the year is gone..." at "more" (punch at "half")
+ * Alignment: "June twentieth" (Los Angeles's date) is aligned at the start of this clip (frames 0 to about 20); nothing here is cued on it.
+ * Not rendered. Gauge and bar sizes, caption widths and the strength of the punches / flash are unchecked by eye.
+ */
+import React from 'react';
+import {Easing, interpolate, Sequence} from 'remotion';
+import {Cue, SfxName} from '../../../audio/cues';
+import {useDesignFrame} from '../../../clock';
+import {CountdownRail} from '../../components/CountdownRail';
+import {CityMapCredit, CityMapLayer} from '../../map/CityMapLayer';
+import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
+import {FreedomCalendar} from '../../components/FreedomCalendar';
+import {GapBar} from '../../components/GapBar';
+import {NeedLine} from '../../components/NeedLine';
+import {RankBadge} from '../../components/RankBadge';
+import {WeekStrip} from '../../components/WeekStrip';
+import {byName, DAYS_IN_YEAR, RENT_SHARE_RULE, round0, round1} from '../../data';
+import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
+import {Shot3} from '../../scene3';
+import {FONT, MOTION, ROLE3, gapGlow3, RULE_LABEL, SAFE, TYPE, usd, xFor} from '../../system3';
+import {Presence, ramp} from '../p4/presence';
+import {DEEP_RED} from '../p7/Phoenix';
+import {FinaleLight, SlowPush} from './finale';
+
+const ID = 'v3_26';
+const w = (word: string, nth = 1) => cueFrame(ID, word, nth);
+
+export const miamiOpenBeats = {
+  number: w('number'),
+  miami: w('miami', 1),
+  short: w('short'),
+  biggest: w('biggest'),
+  covers: w('covers'),
+  coverPct: w('percent', 1),
+  rent: w('rent', 1),
+  rentPct: w('percent', 2),
+  monday: w('monday'),
+  week: w('week'),
+  monthly: w('monthly'),
+  freedom: w('freedom'),
+  july: w('july'),
+  more: w('more', 2), // "More than half the year" (the first "more" is "more than thirty percent")
+  half: w('half'),
+} as const;
+const b = miamiOpenBeats;
+
+export const MIAMI_OPEN_FRAMES = localEnd(ID) - localStart(ID);
+
+const city = byName['Miami'];
+const TRACK_W = Math.min(CITY_FRAME.width - 200, 1300);
+const TRACK_H = 70;
+const countTo = (f: number, at: number, dur: number) =>
+  interpolate(f, [at, at + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+const centered: React.CSSProperties = {position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'};
+
+/** Beat 3: a big dial (270 degree arc, 720 px): fills to coveragePct, the amber end marks the salary needed. */
+const DIAL = 720;
+const DIAL_R = 300;
+const DIAL_STROKE = 60;
+const polar = (deg: number) => {
+  const r = (deg * Math.PI) / 180;
+  return {x: DIAL / 2 + DIAL_R * Math.cos(r), y: DIAL / 2 + DIAL_R * Math.sin(r)};
+};
+const arc = (a0: number, a1: number) => {
+  const p0 = polar(a0);
+  const p1 = polar(a1);
+  return `M ${p0.x} ${p0.y} A ${DIAL_R} ${DIAL_R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${p1.x} ${p1.y}`;
+};
+const DIAL_START = 135; // bottom left; the dial sweeps 270 degrees clockwise to 45 (bottom right)
+const DIAL_SWEEP = 270;
+
+const CoverageDial: React.FC = () => {
+  const f = useDesignFrame();
+  const p = countTo(f, b.covers, b.coverPct - b.covers);
+  const shown = city.coveragePct * p;
+  const end = polar(DIAL_START + DIAL_SWEEP);
+  return (
+    <div style={{...centered, gap: 0}}>
+      <div style={{position: 'relative', width: DIAL, height: DIAL}}>
+        <svg width={DIAL} height={DIAL} viewBox={`0 0 ${DIAL} ${DIAL}`} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
+          <path d={arc(DIAL_START, DIAL_START + DIAL_SWEEP)} fill="none" stroke={`${ROLE3.ghost}44`} strokeWidth={DIAL_STROKE} strokeLinecap="round" />
+          {shown > 0.2 && <path d={arc(DIAL_START, DIAL_START + (DIAL_SWEEP * shown) / 100)} fill="none" stroke={ROLE3.earn} strokeWidth={DIAL_STROKE} strokeLinecap="round" style={{filter: `drop-shadow(0 0 22px ${ROLE3.earn}88)`}} />}
+          <circle cx={end.x} cy={end.y} r={DIAL_STROKE / 2 + 8} fill="none" stroke={ROLE3.need} strokeWidth={6} />
+        </svg>
+        <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6}}>
+          <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero, lineHeight: 1, color: ROLE3.earn, fontVariantNumeric: 'tabular-nums'}}>{round0(shown)}%</div>
+          <div style={{fontFamily: FONT.text, fontSize: TYPE.label, fontWeight: 700, letterSpacing: 2, color: ROLE3.ghost, textTransform: 'uppercase'}}>of the salary needed</div>
+        </div>
+        <div style={{position: 'absolute', left: 0, right: 0, bottom: 4, textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.label, color: ROLE3.need}}>needed: {usd(round0(city.neededPay))}</div>
+      </div>
+    </div>
+  );
+};
+
+/** Full-frame overlay used by beats 3 and 5 (above CityFrame, below the rail): scrim + the piece. */
+const Overlay: React.FC<{at: number; outAt: number; children: React.ReactNode}> = ({at, outAt, children}) => (
+  <Presence at={at} outAt={outAt} dy={0} style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 50%, rgba(8,12,24,0.9) 0%, rgba(4,6,12,0.96) 75%)'}}>
+    {children}
+  </Presence>
+);
+
+/** Beat 4: a track of the whole paycheck; rent fills to rentShareOfPay, the 30% line marks the rule. */
+const RentShare: React.FC = () => {
+  const f = useDesignFrame();
+  const p = countTo(f, b.rent, b.rentPct - b.rent);
+  const shown = city.rentShareOfPay * p;
+  return (
+    <div style={{...centered, gap: 26}}>
+      <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.hero * 0.9, lineHeight: 1, color: DEEP_RED, fontVariantNumeric: 'tabular-nums'}}>{round1(shown)}%</div>
+      <div style={{position: 'relative', width: TRACK_W, height: TRACK_H}}>
+        <div style={{position: 'absolute', inset: 0, borderRadius: 14, background: `${ROLE3.ghost}33`, border: `2px solid ${ROLE3.ghost}`}} />
+        <div style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: `${shown}%`, borderRadius: 12, ...gapGlow3(DEEP_RED, 0.8)}} />
+        <NeedLine x={xFor(RENT_SHARE_RULE * 100, 100, TRACK_W)} top={-30} height={TRACK_H + 60} at={b.rent + MOTION.enterFrames} label={RULE_LABEL} />
+      </div>
+      <div style={{fontFamily: FONT.text, fontSize: TYPE.caption + 2, fontWeight: 700, letterSpacing: 2, color: ROLE3.ghost, textTransform: 'uppercase'}}>of a typical Miami paycheck goes to rent</div>
+    </div>
+  );
+};
+
+const RedFlash: React.FC = () => {
+  const f = useDesignFrame();
+  const o = f < b.short ? 0 : 0.32 * (1 - ramp(f, b.short, 14));
+  return <div style={{position: 'absolute', inset: 0, background: DEEP_RED, opacity: o, pointerEvents: 'none', mixBlendMode: 'screen'}} />;
+};
+
+const Scene: React.FC = () => (
+  <>
+  <SlowPush frames={MIAMI_OPEN_FRAMES}>
+  <Shot3 frames={MIAMI_OPEN_FRAMES} enter="whip" exit="none" drift={0.8} punchAts={[b.number, b.short, b.half]}>
+    <CityMapLayer metro={city} zoomAt={b.miami} dimAt={b.short - MOTION.enterFrames} />
+    <FinaleLight />
+    <CityFrame
+      metro={city}
+      at={b.number}
+      statAt={{rent: b.miami, needed: b.short - MOTION.enterFrames, actual: b.miami + MOTION.stagger * 2, gap: b.short}}
+      source="Sources: Census ACS 2025 (rent), BLS OEWS May 2025 (wages)"
+      hero={
+        <div style={{position: 'absolute', inset: 0}}>
+          {/* 1 */}
+          <div style={{...centered, flexDirection: 'row'}}>
+            <RankBadge number={city.countdownNumber} at={b.number} size={TYPE.hero * 1.4} color={DEEP_RED} dur={Math.max(MOTION.slamFrames + 6, b.miami - b.number - MOTION.exitFrames)} />
+          </div>
+          {/* 2 */}
+          <Presence at={b.miami} outAt={b.covers} style={centered}>
+            <GapBar earned={city.wageYearly} needed={city.neededPay} at={b.miami} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
+            <Presence at={b.biggest} dy={10} style={{marginTop: 34}}>
+              <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.title, color: DEEP_RED, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 2}}>The biggest gap of the ten</div>
+            </Presence>
+          </Presence>
+          {/* 4 */}
+          <Presence at={b.rent} outAt={b.monday} dy={0} style={{position: 'absolute', inset: 0}}>
+            <RentShare />
+          </Presence>
+          {/* 6 */}
+          <Presence at={b.freedom} dy={10} style={centered}>
+            <FreedomCalendar freedomDay={city.freedomDay} at={b.freedom} dur={b.july - b.freedom} endAt={b.freedom} flagAt={b.july} color={DEEP_RED} width={Math.min(CITY_FRAME.width, 1500)} />
+            <Presence at={b.more} dy={10} style={{marginTop: 40}}>
+              <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.title - 8, color: '#E8EEF7', textAlign: 'center'}}>
+                More than half the year is gone before the rent is paid
+              </div>
+            </Presence>
+          </Presence>
+        </div>
+      }
+    />
+    <Overlay at={b.covers} outAt={b.rent}>
+      <CoverageDial />
+    </Overlay>
+    <Overlay at={b.monday} outAt={b.freedom}>
+      <div style={{...centered, gap: 40}}>
+        <WeekStrip hours={city.hoursOfFortyHourWeek} at={b.monday} dur={b.week - b.monday} highlight={[0, 1, 2]} color={DEEP_RED} width={SAFE.right - SAFE.left} />
+        <Presence at={b.monthly} dy={10}>
+          <div style={{fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.name, color: '#E8EEF7', textAlign: 'center'}}>
+            {usd(round0(city.monthlyGap))} a month more than {round0(RENT_SHARE_RULE * 100)}% of that wage pays for
+          </div>
+        </Presence>
+      </div>
+    </Overlay>
+    <CityMapCredit zoomAt={b.miami} />
+    <CountdownRail
+      current={city.countdownNumber}
+      prev={city.countdownNumber + 1}
+      at={b.number}
+      style={{position: 'absolute', right: 1920 - SAFE.right, top: CITY_FRAME.heroTop - 60}}
+    />
+    <RedFlash />
+  </Shot3>
+  </SlowPush>
+  </>
+);
+
+export const MiamiOpen: React.FC = () => (
+  <Sequence from={localStartReal(ID)} durationInFrames={localEndReal(ID) - localStartReal(ID)}>
+    <Scene />
+  </Sequence>
+);
+
+/* SFX cues: design frames from the START OF THE PART (localStart + beat). */
+const o = localStart(ID);
+const out: Cue[] = [];
+const add = (sfx: SfxName, at: number, gain = 0.5, hero = false) => out.push({sfx, at: o + at, gain, hero});
+add('whoosh_m', b.number, 0.5);
+add('hit_big', b.number, 0.7, true); // the number-one slam
+add('pop', b.miami, 0.3);
+add('chip_0', b.short - MOTION.enterFrames, 0.35);
+add('hit_big', b.short, 0.8, true); // the biggest gap
+add('hit_med', b.biggest, 0.5);
+add('whoosh_m', b.covers, 0.35);
+add('tick_0', b.covers, 0.3);
+add('hit_med', b.coverPct, 0.55);
+add('whoosh_m', b.rent, 0.35);
+add('tick_1', b.rent, 0.3);
+add('hit_med', b.rentPct, 0.55);
+add('pop', b.monday, 0.35);
+add('tick_2', b.monday, 0.3);
+add('chip_1', b.monthly, 0.35);
+add('chip_0', b.freedom, 0.4);
+add('tick_0', b.july, 0.3);
+add('hit_med', b.half, 0.6);
+export const miamiOpenCues: Cue[] = out.sort((a, c) => a.at - c.at);
