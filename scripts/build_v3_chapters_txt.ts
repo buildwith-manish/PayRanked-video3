@@ -14,7 +14,7 @@ import {writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {DESIGN_FPS} from '../src/clock';
 import {part, partStartFrame, totalSeconds} from '../src/video3/layout3';
-import {CHAPTERS, CHAPTER_TIMING, chapterStartFrame, chapterStartS} from '../src/video3/chapters';
+import {CHAPTERS, CHAPTER_TIMING, YOUTUBE_INTRO, chapterStartFrame, chapterStartS} from '../src/video3/chapters';
 
 const LAST_FRAMES = 90; // a chapter must not start inside the last 90 design frames of its part
 const mss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -22,6 +22,17 @@ const mss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 let fail = 0;
 let warn = 0;
 const lines: string[] = [];
+
+// YouTube needs the first chapter at 0:00: when chapter 1 starts later, a YouTube-only intro line covers the start (not drawn in the video).
+if (chapterStartFrame(CHAPTERS[0]) > 0) {
+  lines.push(`${mss(0)} ${YOUTUBE_INTRO}`);
+  const len0 = chapterStartS(CHAPTERS[0]);
+  console.log(`info YouTube-only 0:00 "${YOUTUBE_INTRO}" runs ${len0.toFixed(1)} s, then chapter 1`);
+  if (len0 < 10) {
+    warn++;
+    console.warn(`WARN the 0:00 "${YOUTUBE_INTRO}" line is ${len0.toFixed(1)} s long: YouTube needs at least 10 s`);
+  }
+}
 
 CHAPTERS.forEach((c, i) => {
   const start = chapterStartFrame(c);

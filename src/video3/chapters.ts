@@ -23,13 +23,19 @@ export interface Chapter {
 }
 
 export const CHAPTERS: readonly Chapter[] = [
-  {n: 1, title: 'The rule', part: 1},
+  {n: 1, title: 'The rule', part: 1, cue: {clip: 'v3_04', word: 'rule'}},                       // "Here is the rule." (the cold open v3_01 to v3_03 comes before it)
   {n: 2, title: 'The first five cities', part: 2, cue: {clip: 'v3_06', word: 'number'}},          // "Number ten. Chicago."
   {n: 3, title: 'Four ways to fix it', part: 4, cue: {clip: 'v3_12', word: 'wait'}},              // "Wait. Is this fair?"
   {n: 4, title: 'The next five', part: 5, cue: {clip: 'v3_18', word: 'next'}},                    // "The next five are worse."
   {n: 5, title: 'Number one: Miami', part: 8, cue: {clip: 'v3_26', word: 'number'}},              // "Number one. Miami."
   {n: 6, title: 'What to do about it', part: 9},
 ];
+
+/**
+ * YouTube only (docs/youtube-chapters.txt): YouTube ignores the list unless the first chapter is 0:00, and chapter 1 starts at the rule
+ * (v3_04), after the cold open. This line covers the cold open; it is NOT drawn in the video (no overlay, no notch, no SFX).
+ */
+export const YOUTUBE_INTRO = 'The hook';
 
 /** Overlay timing, design frames from the chapter start. Everything is gone at `total`. */
 export const CHAPTER_TIMING = {

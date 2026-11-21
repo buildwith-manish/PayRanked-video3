@@ -530,3 +530,10 @@ Not verified: anything visual.
 - SFX: per chapter whoosh_m 0.25 at the sweep start and chip_0 0.25 when the title lands (start + 26); not hero.
 - Estimates: the title top uses a baseline of 0.84 em from the top of the line box (not measured); gradient size 1500 x about 250 px; title widths are not measured ("The first five cities" is the longest).
 - Not verified: anything visual.
+
+## Task CHAPTERS-2: chapter 1 moved to the rule (done, tsc only, not rendered)
+- Chapter 1 "The rule" now lands on the word "rule" in v3_04 (part 1 + 1141.3 design frames = 0:38), not on frame 0: the cold open (v3_01 to v3_03) comes before the rule is explained. The overlay, notch and SFX for chapter 1 move with it; frame 0 has no overlay.
+- YouTube needs the first chapter at 0:00, so docs/youtube-chapters.txt gets a YouTube-only first line "0:00 The hook" (YOUTUBE_INTRO in chapters.ts; 38.0 s long). It is NOT drawn in the video (no overlay, no notch, no sfx). Rename it by editing YOUTUBE_INTRO and re-running `npx tsx scripts/build_v3_chapters_txt.ts`.
+- Re-checked: `npx tsx scripts/check_v3_chapters.ts` output identical to the first run (diff empty); all starts inside their part and more than 90 frames from its end (chapter 1 has 857); chapter lengths 28.9 / 110 / 122 / 126 / 79 / 90 s plus the 38 s hook; `npx tsc --noEmit` no errors.
+- Check by eye: V3-Full frames 1141 design (about 2283 render) to +60 design frames, over the rule formula scene.
+- Not verified: anything visual.
