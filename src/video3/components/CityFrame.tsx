@@ -29,7 +29,7 @@ export interface CityFrameProps {
   metro: Metro;
   /** Design frame when the header (badge + name) enters. */
   at: number;
-  /** Per-stat entrance frames. Default: staggered after the header, in the order rent, needed, actual, gap. */
+  /** Per-stat entrance frames (a scene passes the cue of the word that says each one). Default: STAT_STAGGER (7) frames apart after the header, in the order rent, needed, actual, gap. */
   statAt?: Partial<CityFrameStatAt>;
   /** Design frames each stat's figure takes to count. Default MOTION.countFrames. */
   dur?: number;
@@ -101,15 +101,21 @@ const FOOT_CLEAR = 8;                                      // gap between the st
 const CHIP_RIGHT = RAIL3.left - 24;
 const CARD_GAP = 16;                                       // between the four stat cards
 
+/** Entrance of a stat card: slides up this far while it fades in. */
+const STAT_SLIDE = 24;
+/** Frames between the four cards when a scene does not cue them (rent, needed, earned, short, in that order): 6 to 8. */
+const STAT_STAGGER = 7;
+
 /** One stat = one glass card of its own (no shared strip behind it, so nothing empty shows before its word). The card is invisible until
- *  `at`, then slides up 20 px and fades in while its figure counts. `hit` (the gap card) lands with a small overshoot instead of a glide. */
+ *  `at`, then slides up STAT_SLIDE px on a spring (EASE3.snap: crisp, 4 % overshoot) over MOTION.enterFrames and fades in while its figure
+ *  counts up inside it. `hit` (the gap card) lands with a bigger overshoot (EASE3.hit) and a small scale-up. */
 const Stat: React.FC<{label: string; value: number; at: number; dur: number; color: string; prefix?: string; width: number; left: number; hit?: boolean}> = ({label, value, at, dur, color, prefix = '', width, left, hit = false}) => {
   const f = useDesignFrame();
-  const p = tween(f, at, MOTION.enterFrames, hit ? EASE3.hit : glide);
+  const p = tween(f, at, MOTION.enterFrames, hit ? EASE3.hit : EASE3.snap);
   const op = tween(f, at, 8, glide);
   if (f < at - 1) return null;
   return (
-    <div style={{position: 'absolute', left, top: 0, width, height: CITY_FRAME.statsH, boxSizing: 'border-box', padding: '4px 24px 2px', opacity: op, transform: `translateY(${(1 - p) * 20}px) scale(${hit ? 0.94 + 0.06 * p : 1})`, fontFamily: FONT3.label, ...cardStyle3(hit ? color : undefined)}}>
+    <div style={{position: 'absolute', left, top: 0, width, height: CITY_FRAME.statsH, boxSizing: 'border-box', padding: '4px 24px 2px', opacity: op, transform: `translateY(${(1 - p) * STAT_SLIDE}px) scale(${hit ? 0.94 + 0.06 * p : 1})`, fontFamily: FONT3.label, ...cardStyle3(hit ? color : undefined)}}>
       <div style={{height: 34, fontWeight: 700, fontSize: TYPE3.labelMin, lineHeight: 0.95, color: LABEL_COLOR, whiteSpace: 'nowrap'}}>{label}</div>
       <div style={{height: TYPE3.support, marginTop: 0, lineHeight: 0.98, whiteSpace: 'nowrap', ...NUM3}}>
         <CountMoney from={0} to={value} at={at} dur={dur} color={color} size={TYPE3.support} prefix={prefix} />
@@ -158,7 +164,7 @@ export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MO
   const veilK = veilOut * (1 - veilBack); // 0 shown .. 1 hidden
   const t0 = at + MOTION.enterFrames;
   const when: CityFrameStatAt = {
-    rent: t0, needed: t0 + MOTION.stagger * 3, actual: t0 + MOTION.stagger * 6, gap: t0 + MOTION.stagger * 9, ...statAt,
+    rent: t0, needed: t0 + STAT_STAGGER, actual: t0 + STAT_STAGGER * 2, gap: t0 + STAT_STAGGER * 3, ...statAt,
   };
   const clear = metro.wageYearly >= metro.neededPay;
   const w = {rent: 'rent / yr', needed: 'needed', actual: 'earned', gap: clear ? 'surplus' : 'short', ...words};

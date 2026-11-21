@@ -561,3 +561,7 @@ Not verified: anything visual.
 - Check: the voice envelope of the rebuilt file (scripts/vo_envelope3.py logic) vs the committed src/video3/vo-envelope3.json: mean absolute difference 0.23 on the 0 to 100 scale at zero shift (a plain join of the clips was 3 to 4 frames late, 0.13 s, from v3_02 on); worst single clip 0.68. vo-envelope3.json was NOT regenerated or changed. The wav is 0.07 s longer than layout3 totalS 594.32 (the last clip keeps its tail), the original was 0.38 s longer.
 - If a local public/voiceover/voiceover.wav already exists (the original), git will refuse to overwrite it on pull: move it aside first, or keep yours and ignore this file.
 - Not verified: anything audible (word sync by ear, level); the file is not loudness-normalised (the original was about -25.7 LUFS).
+
+## Task 2: stat cards animate in (CityFrame.tsx; tsc only, not rendered)
+- Each stat card (rent, needed, earned, short) fades in (8 frames) and slides up 24 px (was 20) on a spring (EASE3.snap, 4 % overshoot; the short card keeps EASE3.hit and its small scale-up) over MOTION.enterFrames, and its figure counts up inside it (CountMoney, unchanged). Default stagger when a scene does not cue the cards: 7 frames, in the order rent, needed, earned, short (was 12 frames apart). Scenes that pass `statAt` (every city except Chicago, which uses the quiet scoreboard) keep their word cues unchanged. SecondLookPin and the footer layout are untouched.
+- Not verified: anything visual.
