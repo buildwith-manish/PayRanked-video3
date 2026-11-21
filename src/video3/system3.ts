@@ -165,9 +165,9 @@ export const MOTION3 = {
 } as const;
 /** Camera push amounts (fractions of scale; the values the scenes already use). */
 export const PUSH3 = {
-  drift: 0.7,           // Shot3's default drift (SHOT3_DRIFT in scene3.tsx)
-  boundaryKick: 0.05,   // the 5 % push at a clip cut (BoundaryKick in Parts 1, 8, 9)
-  kickDecayFrames: 6,   // it settles with exp(-f / 6)
+  drift: 0.56,          // Shot3's default drift (SHOT3_DRIFT in scene3.tsx). Gentler camera: was 0.7 (-20 %)
+  boundaryKick: 0.04,   // the 4 % push at a clip cut (BoundaryKick in Parts 1, 8, 9). Gentler camera: was 0.05 (-20 %)
+  kickDecayFrames: 6,   // the kick settles on EASE3.camera over kickDecayFrames * 3 = 18 frames (it was exp(-f / 6))
   holdPush: 0.05,       // slow push-in over a held shot (video 2's map hold)
 } as const;
 

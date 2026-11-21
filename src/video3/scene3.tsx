@@ -10,7 +10,8 @@
  */
 import React from 'react';
 import {SceneCamera, type SceneCameraProps} from '../video2/camera';
+import {PUSH3} from './system3';
 
-export const SHOT3_DRIFT = 0.7;
+export const SHOT3_DRIFT = PUSH3.drift; // 0.56 (was 0.7, gentler camera)
 
 export const Shot3: React.FC<SceneCameraProps> = ({drift = SHOT3_DRIFT, ...rest}) => <SceneCamera drift={drift} {...rest} />;

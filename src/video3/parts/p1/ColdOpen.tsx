@@ -295,7 +295,7 @@ const Teaser: React.FC = () => {
 /* ---------------------------------------------------------------------------------------------- the cold open */
 export const COLD_OPEN_BOUNDARIES = [ID2, ID3].map((id) => localStart(id));
 const KICK = PUSH3.boundaryKick;
-const KICK_DECAY = PUSH3.kickDecayFrames;
+const KICK_SETTLE = PUSH3.kickDecayFrames * 3; // gone after about 18 design frames (was exp(-f / 6))
 COLD_OPEN_BOUNDARIES.forEach((at) => cues.push({sfx: 'whoosh_m', at, gain: 0.3}));
 /** Part-relative SFX cues for v3_01 to v3_03 (Part 1 starts at v3_01). Not yet in a Part 1 cue list. */
 export const coldOpenCues: Cue[] = cues.sort((x, y) => x.at - y.at);
@@ -303,7 +303,7 @@ export const COLD_OPEN_FRAMES = localEnd(ID3) - localStart(ID1);
 
 const Kick: React.FC<{children: React.ReactNode}> = ({children}) => {
   const f = useDesignFrame();
-  const k = COLD_OPEN_BOUNDARIES.reduce((s, at) => (f >= at ? s + KICK * Math.exp(-(f - at) / KICK_DECAY) : s), 0);
+  const k = COLD_OPEN_BOUNDARIES.reduce((s, at) => (f >= at ? s + KICK * (1 - EASE3.camera(Math.min(1, (f - at) / KICK_SETTLE))) : s), 0); // EASE3.camera back to 1
   return <div style={{position: 'absolute', inset: 0, transform: `scale(${1 + k})`, transformOrigin: '50% 50%'}}>{children}</div>;
 };
 

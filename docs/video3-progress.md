@@ -760,3 +760,18 @@ Result (src/video3/parts/Part9.tsx, p9/*, new p9/ios9.tsx; tsc passes once; fram
 - Shared files, NOT edited, need a change: (1) FormulaCard still has its old look (CARD, Clash weights, 30 px label, out-cubic); Rule.tsx now draws the same formula with a local `FormulaGlass`, so Part 1 would still show the old card if it uses FormulaCard. (2) p4/presence.tsx and RankFlip family unchanged (not used here). (3) `CHANNEL_HANDLE` lives in video 2's short EndCard (imported, not edited).
 - Known gaps: the panel stack (header 118 + ten 46 px rows) and the "problem is real" block below it (top 836) are by arithmetic; the Worked card (1400 x 600) and the tallest step (share bar) are by arithmetic; the Recap extremes at top 420 / 690 assume card heights of about 235 px; `corner-shape` support in Remotion's Chrome unchecked; the calm spring's feel (response 0.6 of the duration) is by arithmetic.
 - Not verified: anything visual.
+
+## iOS step 14: gentler camera and sound (no timing changes; tsc passes once; frame check matches docs/ios-baseline-frames.txt before and after; nothing rendered)
+No cue frame, cue word, clip, export, frame count or hero flag changed. Values changed (old -> new):
+- **src/video3/system3.ts, PUSH3:** `drift` 0.7 -> 0.56 (-20 %); `boundaryKick` 0.05 -> 0.04 (-20 %). `kickDecayFrames` stays 6 (now only sets the 18-frame settle, see below).
+- **src/video3/scene3.tsx:** `SHOT3_DRIFT` 0.7 -> `PUSH3.drift` (0.56), so Shot3's default follows the token. (Shared file; one line, needed for the drift change to take effect.)
+- **Camera easing (EASE3.camera):** the boundary kick in Part 1 (Part1.tsx) and the cold open (p1/ColdOpen.tsx) settled on `exp(-f / 6)`; both now use `KICK * (1 - EASE3.camera(min(1, (f - at) / 18)))`, same as Parts 8 and 9 (done in steps 12 and 13). Same boundaries, same start frames, about 18 frames to settle. SlowPush (p8/finale.tsx) and the WeekOverlay push were already on EASE3.camera.
+- **src/video3/sfx3.ts:** new `GENTLE = 0.8`; every cue whose sfx starts with `whoosh` or `hit` is played at 0.8 x its written gain, applied to all nine `partNCues` lists (so the scene files' own `add(...)` gains and the whooshes written in sfx3 are both covered; 127 of 554 cues). Resulting gains (old -> new):
+  - hit_big: 0.5 -> 0.4, 0.55 -> 0.44, 0.6 -> 0.48, 0.65 -> 0.52, 0.7 -> 0.56, 0.8 -> 0.64, 1 -> 0.8
+  - hit_med: 0.4 -> 0.32, 0.45 -> 0.36, 0.5 -> 0.4, 0.55 -> 0.44, 0.6 -> 0.48
+  - hit_small: 0.35 -> 0.28
+  - whoosh_m: 0.3 -> 0.24, 0.35 -> 0.28, 0.4 -> 0.32, 0.45 -> 0.36, 0.5 -> 0.4 (the literal 0.3 / 0.45 in sfx3.ts's boundary and whip lists are unchanged in the source; the scale makes them 0.24 / 0.36)
+  - whoosh_s: 0.25 -> 0.2, 0.3 -> 0.24; whoosh_xs: 0.4 -> 0.32
+  - tick, chip, pop, shimmer, swish and the rest: unchanged.
+- Not changed, noted: per-scene `drift` overrides still multiply Shot3's camera (Phoenix and Los Angeles 1.1, Miami scenes 0.8; they are separate values in p7 / p8 files, not PUSH3); `drift` itself is applied inside video 2's SceneCamera (not edited), so its own curve is unchanged. Say if those overrides should drop by 20 % too (0.88, 0.64).
+- Not verified: anything visual or audible.

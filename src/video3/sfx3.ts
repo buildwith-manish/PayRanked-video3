@@ -6,6 +6,10 @@
  * The audio mix is NOT wired to this yet.
  */
 import {Cue} from '../audio/cues';
+
+/** Gentler sound: every whoosh and hit cue is played at 80 % of its written gain (-20 %). Frames, sfx names and hero flags are untouched. */
+const GENTLE = 0.8;
+const gentle = (cs: Cue[]): Cue[] => cs.map((c) => (/^(whoosh|hit)/.test(c.sfx) ? {...c, gain: Math.round(c.gain * GENTLE * 1000) / 1000} : c));
 import {localStart, partStartFrame} from './layout3';
 import {coldOpenCues} from './parts/p1/ColdOpen';
 import {ruleP1Cues} from './parts/p1/Rule';
@@ -42,14 +46,14 @@ import {endCardCues} from './parts/p9/EndCard';
 
 /** Part 1 (clips v3_01 to v3_05): the cold open's own cues, Rule, Things, and a whoosh at the two cuts Part1's BoundaryKick adds (v3_04, v3_05). */
 const boundaryCues1: Cue[] = ['v3_04', 'v3_05'].map((id) => ({sfx: 'whoosh_m', at: localStart(id), gain: 0.3}));
-export const part1Cues: Cue[] = [...coldOpenCues, ...ruleP1Cues, ...thingsCues, ...boundaryCues1].sort((a, b) => a.at - b.at);
+export const part1Cues: Cue[] = gentle([...coldOpenCues, ...ruleP1Cues, ...thingsCues, ...boundaryCues1].sort((a, b) => a.at - b.at));
 export const HERO_BEATS_P1: number[] = part1Cues.filter((c) => c.hero).map((c) => c.at);
 
 /** The whip into each scene of part 2: one whoosh at the scene's first frame. */
 const whips: Cue[] = ['v3_06', 'v3_08', 'v3_09'].map((id) => ({sfx: 'whoosh_m', at: localStart(id), gain: 0.45}));
 
 /** Part 2 cue list (Chicago, Philadelphia, Houston), sorted, part-relative. */
-export const part2Cues: Cue[] = [...whips, ...chicagoCues, ...philadelphiaCues, ...houstonCues].sort((a, b) => a.at - b.at);
+export const part2Cues: Cue[] = gentle([...whips, ...chicagoCues, ...philadelphiaCues, ...houstonCues].sort((a, b) => a.at - b.at));
 
 /** Part-relative frames where the music dips (hero hits). */
 export const HERO_BEATS_P2: number[] = part2Cues.filter((c) => c.hero).map((c) => c.at);
@@ -58,7 +62,7 @@ export const HERO_BEATS_P2: number[] = part2Cues.filter((c) => c.hero).map((c) =
 const whips3: Cue[] = ['v3_10', 'v3_11'].map((id) => ({sfx: 'whoosh_m', at: localStart(id), gain: 0.45}));
 
 /** Part 3 cue list (Washington, New York), sorted, part-relative. */
-export const part3Cues: Cue[] = [...whips3, ...washingtonCues, ...newYorkCues].sort((a, b) => a.at - b.at);
+export const part3Cues: Cue[] = gentle([...whips3, ...washingtonCues, ...newYorkCues].sort((a, b) => a.at - b.at));
 
 /** Part-relative frames where the music dips (hero hits). */
 export const HERO_BEATS_P3: number[] = part3Cues.filter((c) => c.hero).map((c) => c.at);
@@ -67,25 +71,25 @@ export const HERO_BEATS_P3: number[] = part3Cues.filter((c) => c.hero).map((c) =
  * Part 4 cue list (Interruption, Views 1 to 4, Closing), sorted, part-relative. No separate whip list: each view's own cues already
  * carry its whoosh (at its first spoken beat) and the counter sounds, and Interruption and Closing have no whip.
  */
-export const part4Cues: Cue[] = [...interruptionCues, ...view1Cues, ...view2Cues, ...view3Cues, ...view4Cues, ...closingCues].sort((a, b) => a.at - b.at);
+export const part4Cues: Cue[] = gentle([...interruptionCues, ...view1Cues, ...view2Cues, ...view3Cues, ...view4Cues, ...closingCues].sort((a, b) => a.at - b.at));
 
 /** Part-relative frames where the music dips (hero hits). */
 export const HERO_BEATS_P4: number[] = part4Cues.filter((c) => c.hero).map((c) => c.at);
 
 /** Part 5 cue list (Scoreboard, Dallas, Atlanta), sorted, part-relative. Each scene's cues already carry its whoosh. */
-export const part5Cues: Cue[] = [...scoreboardCues, ...dallasCues, ...atlantaCues].sort((a, b) => a.at - b.at);
+export const part5Cues: Cue[] = gentle([...scoreboardCues, ...dallasCues, ...atlantaCues].sort((a, b) => a.at - b.at));
 
 /** Part-relative frames where the music dips (hero hits). */
 export const HERO_BEATS_P5: number[] = part5Cues.filter((c) => c.hero).map((c) => c.at);
 
 /** Part 6 cue list (Order, Flip, Close), sorted, part-relative. */
-export const part6Cues: Cue[] = [...orderCues, ...flipCues, ...closeCues].sort((a, b) => a.at - b.at);
+export const part6Cues: Cue[] = gentle([...orderCues, ...flipCues, ...closeCues].sort((a, b) => a.at - b.at));
 
 /** Part-relative frames where the music dips (hero hits). */
 export const HERO_BEATS_P6: number[] = part6Cues.filter((c) => c.hero).map((c) => c.at);
 
 /** Part 7 cue list (Phoenix, Los Angeles), sorted, part-relative. */
-export const part7Cues: Cue[] = [...phoenixCues, ...losAngelesCues].sort((a, b) => a.at - b.at);
+export const part7Cues: Cue[] = gentle([...phoenixCues, ...losAngelesCues].sort((a, b) => a.at - b.at));
 
 /** Part-relative frames where the music dips (hero hits). */
 export const HERO_BEATS_P7: number[] = part7Cues.filter((c) => c.hero).map((c) => c.at);
@@ -94,7 +98,7 @@ export const HERO_BEATS_P7: number[] = part7Cues.filter((c) => c.hero).map((c) =
 const boundaryCues: Cue[] = ['v3_27', 'v3_28', 'v3_29'].map((id) => ({sfx: 'whoosh_m', at: localStart(id), gain: 0.3}));
 
 /** Part 8 cue list (MiamiOpen, MiamiRent, MiamiHourly, MiamiWhatItTakes + boundary whooshes), sorted, part-relative. */
-export const part8Cues: Cue[] = [...miamiOpenCues, ...miamiRentCues, ...miamiHourlyCues, ...whatItTakesCues, ...boundaryCues].sort((a, b) => a.at - b.at);
+export const part8Cues: Cue[] = gentle([...miamiOpenCues, ...miamiRentCues, ...miamiHourlyCues, ...whatItTakesCues, ...boundaryCues].sort((a, b) => a.at - b.at));
 
 /** Part-relative frames where the music dips (hero hits). */
 export const HERO_BEATS_P8: number[] = part8Cues.filter((c) => c.hero).map((c) => c.at);
@@ -102,7 +106,7 @@ export const HERO_BEATS_P8: number[] = part8Cues.filter((c) => c.hero).map((c) =
 /** Part 9 (clips v3_30 to v3_35). Recap enters with the whip (whoosh at the part start); a whoosh at each of the five cuts (Part9's BoundaryKick). */
 const whip9: Cue[] = [{sfx: 'whoosh_m', at: 0, gain: 0.3}];
 const boundaryCues9: Cue[] = ['v3_31', 'v3_32', 'v3_33', 'v3_34', 'v3_35'].map((id) => ({sfx: 'whoosh_m', at: localStart(id), gain: 0.3}));
-export const part9Cues: Cue[] = [...whip9, ...recapCues, ...splitRentCues, ...ruleCues, ...workedCues, ...adviceCues, ...endCardCues, ...boundaryCues9].sort((a, b) => a.at - b.at);
+export const part9Cues: Cue[] = gentle([...whip9, ...recapCues, ...splitRentCues, ...ruleCues, ...workedCues, ...adviceCues, ...endCardCues, ...boundaryCues9].sort((a, b) => a.at - b.at));
 /** Hero beats of Part 9 (music dips here, duck.ts). */
 export const HERO_BEATS_P9: number[] = part9Cues.filter((c) => c.hero).map((c) => c.at);
 
