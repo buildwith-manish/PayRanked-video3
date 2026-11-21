@@ -47,7 +47,7 @@ export interface RuleFormulaBeats {
   times?: number;
   multiple?: number;
   pay2?: number;
-  /** stage-1 income bar: the track brightens and "income" appears (housing); the rent share fills (under). Both optional. */
+  /** stage-1 income bar: the rent share fills on `under`; the bar and its "income" label enter one enter-length before that (`housing` is no longer used for the bar). Both optional. */
   housing?: number;
   under?: number;
   /** both result pods glow from here */
@@ -200,7 +200,8 @@ export const RuleFormula: React.FC<{beats: RuleFormulaBeats; pushFrames?: number
   const stage1 = b.kicker !== undefined && b.headline !== undefined && b.yearlyRent !== undefined && b.housing !== undefined && b.under !== undefined;
   return (
     <div style={{position: 'absolute', inset: 0, pointerEvents: 'none', transform: `scale(${push})`, transformOrigin: '50% 50%'}}>
-      {stage1 && <ShareBar track={0} housingAt={b.housing!} fillAt={b.under!} outAt={b.yearlyRent! - 14} />}
+      {/* the bar is drawn only when it is needed: it enters one enter-length before the rent share fills ("rent stays under"), not from the clip start */}
+      {stage1 && <ShareBar track={b.under! - MOTION.enterFrames} housingAt={b.under! - MOTION.enterFrames} fillAt={b.under!} outAt={b.yearlyRent! - 14} />}
       {b.kicker !== undefined && <KickerPill at={b.kicker} text="the rule" />}
       {b.headline !== undefined && <RulePill at={b.headline} value={round0(RENT_SHARE_RULE * 100)} />}
       {row1 && <Equation rentAt={b.yearlyRent!} opAt={b.divide!} numAt={b.share!} resAt={b.pay!} rent="yearly rent" caps={['what you pay in a year', '30% share', 'pay you need']} op={'\u00F7'} num={String(RENT_SHARE_RULE)} glow={row2 ? 0 : glow} outAt={row1Out} />}

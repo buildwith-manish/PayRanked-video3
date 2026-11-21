@@ -548,3 +548,9 @@ Not verified: anything visual.
 - Checks: frame check output identical to the first run (diff empty); all starts inside their part, more than 90 frames from its end (smallest margin 857); `npx tsc --noEmit` no errors.
 - Check by eye: chapter 3 at design frame 5381 (+60), over the interruption's calm after the cut; the tail behind the line; text readability over bright scenes.
 - Not verified: anything visual.
+
+## Task RULE-BAR: empty income bar shown from the clip start in v3_04 (done, tsc only, not rendered)
+- File: src/video3/parts/p1/Rule.tsx (ShareBar mount in RuleFormula). Cause: the bar track was mounted at clip frame 0 (`track={0}`) and sat empty for about 4 s until the rent share filled on "under" (frame 127.5). It now enters one MOTION.enterFrames before the fill (`under - enterFrames`, about the word "rent"), with its "income" label; the fill, its exit (`yearlyRent - 14`) and every cue word are unchanged. The `housing` beat is still in ruleP1FormulaBeats but the bar no longer uses it.
+- Frame check output identical to the first run; `npx tsc --noEmit` no errors.
+- Check by eye: V3-Full from design frame 1117 (clip start) to 1117 + 130: no bar before "rent"; the bar appears, then fills on "under".
+- Not verified: anything visual.
