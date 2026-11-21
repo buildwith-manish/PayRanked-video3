@@ -570,3 +570,9 @@ Not verified: anything visual.
 - Cause: the NeedLine label (36 px, above the dashed line: 30 + 36 + 18 = 84 px above the track) sat inside the box of the 198 px "53.1%" figure, which was only 26 px above the track.
 - Fix: the figure gets extra margin-bottom so its box ends 24 px above the label box (RULE_LABEL_CLEAR = 30 + 36 + 18 + 24 - 26 = 82 px). Vertical clearance, so it holds for any width of the figure. The centred column grows by 82 px (hero slot is 722 px high), so the figure moves up about 41 px and the track down about 41 px. Colours, timing, the label position and the NeedLine geometry are unchanged.
 - Not verified: anything visual.
+
+## Task 4: MiamiHourly cards inside SAFE, figure no longer clipped (MiamiHourly.tsx; tsc only, not rendered)
+- Cards: PANEL_W 860 -> 840 (SAFE width 1728 minus a 48 px gap, halved), PANEL_LEFT = SAFE.left (96), so the margins are 96 / 96 (were 76 / 76, and the right card ended at x 1844, past SAFE.right 1824). Gap stays 48 (>= 40).
+- Figure: DIGIT 220 (TYPE.hero, outside the TYPE3 hero range 120 to 200) -> 191 px, computed as the largest hero-range size that leaves 40 px (>= 32) inside the card on each side: "$dd.cc" is 3.947 em wide with 0.74 em wheels, so 753 px in the 834 px inside the border. Wheel width 0.6 em -> 0.74 em: Clash Display has no tabular digits and its widest digit ("0") is 0.733 em, so the old 0.6 em wheel clipped the sides of 0, 4 and 5 (this is the clipped "$23.39").
+- Odometer logic (odometer.ts, wheel offsets in digit heights x LINE) unchanged, so every wheel still rests exactly on its digit; the "$16.24 an hour short" line is unchanged and centred on the frame.
+- Not verified: anything visual.

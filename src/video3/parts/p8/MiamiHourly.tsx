@@ -18,7 +18,7 @@ import {CountdownRail} from '../../components/CountdownRail';
 import {byName} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {CARD, FONT, MOTION, ROLE3, RULE_LABEL, SAFE, TYPE} from '../../system3';
+import {CARD, FONT, MOTION, ROLE3, RULE_LABEL, SAFE, TYPE, heroSize3} from '../../system3';
 import {Presence, ramp} from '../p4/presence';
 import {DEEP_RED} from '../p7/Phoenix';
 import {FinaleLight, SlowPush} from './finale';
@@ -48,17 +48,27 @@ const money = (v: number) => `$${v.toFixed(2)}`;
 const grow = (f: number, at: number, dur: number) =>
   interpolate(f, [at, at + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
 
-const DIGIT = TYPE.hero; // 220 px: two huge odometers
-const LINE = DIGIT * 1.05;
-const PANEL_W = 860;
-const PANEL_H = 560;
+/**
+ * Two panels, equal side margins (SAFE.left / SAFE.right), PANEL_GAP (>= 40) between them. A panel is 840 px wide (3 px border), so the
+ * figure must leave PANEL_PAD (>= 32) px inside it on both sides. Clash Display has no tabular digits: the widest digit ("0") is 0.733 em,
+ * so a wheel is 0.74 em wide (it was 0.6 em, which clipped the sides of 0, 4, 5 ...). "$dd.cc" is "$" 0.682 em + "." 0.305 em + 4 wheels
+ * (measured from the font file at weight 700), OD_EM = 3.947 em; DIGIT is the largest size in the hero range (120 to 200) that fits.
+ */
 const PANEL_GAP = 48;
+const PANEL_W = (SAFE.right - SAFE.left - PANEL_GAP) / 2; // 840
+const PANEL_LEFT = SAFE.left;
+const PANEL_BORDER = 3;
+const PANEL_PAD = 40;
+const WHEEL_EM = 0.74;
+const OD_EM = 0.682 + 0.305 + 4 * WHEEL_EM;
+const DIGIT = heroSize3(Math.floor((PANEL_W - 2 * PANEL_BORDER - 2 * PANEL_PAD) / OD_EM)); // 191 px (was TYPE.hero 220)
+const LINE = DIGIT * 1.05;
+const PANEL_H = 560;
 const PANEL_TOP = 200;
-const PANEL_LEFT = (1920 - (PANEL_W * 2 + PANEL_GAP)) / 2;
 
 /** One odometer wheel: the digit stack 0..9,0 slides by `pos` (digit heights; see odometer.ts). */
 const Wheel: React.FC<{pos: number; color: string}> = ({pos, color}) => (
-  <div style={{width: DIGIT * 0.6, height: LINE, overflow: 'hidden', position: 'relative'}}>
+  <div style={{width: DIGIT * WHEEL_EM, height: LINE, overflow: 'hidden', position: 'relative'}}>
     <div style={{position: 'absolute', left: 0, right: 0, top: 0, transform: `translateY(${-pos * LINE}px)`}}>
       {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n, i) => (
         <div key={i} style={{height: LINE, lineHeight: `${LINE}px`, textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: DIGIT, color}}>{n}</div>
