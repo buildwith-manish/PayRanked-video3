@@ -796,3 +796,26 @@ Only the `drift` prop of the Shot3 in each scene changed; no cue, frame, clip or
 - p8/MiamiOpen.tsx 0.8 -> 0.64; p8/MiamiRent.tsx 0.8 -> 0.64; p8/MiamiHourly.tsx 0.8 -> 0.64; p8/MiamiWhatItTakes.tsx 0.8 -> 0.64
 Same ratio to the default as before (Shot3 default is now 0.56): Phoenix / Los Angeles 1.57x, Miami 1.14x. If Miami feels too calm on the "Number one. Miami." slam and zoom, raise only its four values to about 0.72 (judge by eye). Nothing else in the repo passes an explicit `drift`.
 - Not verified: anything visual.
+
+## iOS step 17: final audit (read-only; no source file changed)
+- `npx tsx scripts/check_v3_chapters.ts` diffed against docs/ios-baseline-frames.txt: identical before and after. `npx tsc --noEmit` run once: passes (exit 0).
+- Searched src/video3 for leftovers by grep (literal patterns only; values computed in variables are not caught). Nothing fixed: every hit is in a shared file or would touch a visual, so all are listed here.
+- **Hand-written easings (not EASE3 / spring3):**
+  - `Easing.out(Easing.cubic)`: components/FormulaCard.tsx, components/RankFlip.tsx (also its own `Easing.bezier` with overshoot), components/SecondLookPin.tsx (enter; its exit has no easing), parts/p4/presence.tsx, View1, View2, View3, ClearingCounter, Interruption (slam).
+  - `Math.pow(1 - t, 3)` (cubic-out): parts/p5/Scoreboard.tsx (the "dark turn", kept on purpose, see step 11 note there).
+  - `Math.pow(k / n, 1.6)` (tick spacing, not a visual ease): p2 Chicago, Philadelphia, Houston; p3 NewYork, Washington.
+  - `Math.exp(-k / n)` decays: components/RankBadge.tsx (shake 3.5, flash 7), components/Background3.tsx (reveal push), p8/ios8.tsx (shake), p8/MiamiRent.tsx (pulse), p5/Atlanta.tsx (fade, decay), p4/Interruption.tsx (decay, amp, split). duck3.ts (audio ducking, not visual).
+- **Hard-coded radii:** 37 literal `borderRadius: <n>` / `radius: <n>` lines across 21 files. Most per file: components/RankFlip.tsx 4, components/GapBar.tsx 4, p9/Worked.tsx 3, p4/View1.tsx 3, p1/Things.tsx 3, components/FreedomCalendar.tsx 3. Others have 1 or 2 (SecondLookPin, viewKit, p9 SplitRent / Recap / EndCard / Advice, p6/Close, p4/View3, p1/Rule, p1/ColdOpen, RentEquation, FormulaCard, EarnGapBar, Chapters, ComponentSheet). The small ones (2 to 6 px bar caps, markers) may be intended; not checked one by one.
+- **Hard-coded shadows:** literal `boxShadow` / `textShadow` / `drop-shadow` strings in 25 files, the most in p1/ColdOpen.tsx 4, components/FreedomCalendar.tsx 4, Chapters.tsx 3. Also in GapBar, RankBadge, RentEquation, CityFrame, Scoreboard and 15 other files. Not checked which of these are the contact-shadow or ring forms the iOS steps allow.
+- **Labels under 36 px:** components/SecondLookPin.tsx `fontSize: 30` (shared; the CityMapLayer width estimate assumes 28 px text, so changing it needs that estimate updated too). ComponentSheet.tsx has an 18 px bar label (review sheet only, not in V3-Full). Also still in use: `TYPE.caption`, `TYPE.footnote` and `TYPE.source` from video 2 (their pixel values are not checked here; footnote and source are 26 px per the design rules): components/FormulaCard.tsx, p5/OldOrderList.tsx, p4/ClearingCounter.tsx, p4/viewKit.tsx.
+- **Outside SAFE:** no literal left / right / bottom values outside the margins were found in a full-frame position. Not checkable by grep: sizes and positions computed in variables, and the negative offsets below, which are inside other boxes and need a render. p7/LosAngeles.tsx `left: -80, right: -80` on the highest-wage numeral; p1/Things.tsx badges at `left: -14, top: -14` and `right: -10, bottom: -10`; p9/EndCard.tsx "Last video" badge at `left: 18, top: 18` (inside the thumbnail frame, so probably fine).
+- Shared files that need a change (not edited here): SecondLookPin (30 px, out-cubic), FormulaCard, RankFlip, p4/presence.tsx and the p4 views, ClearingCounter.
+- Not verified: anything visual.
+
+### Frames to compare by eye against video-3 (V3-Full render frames, 60 fps)
+Picked by arithmetic from the part start frames in docs/ios-baseline-frames.txt (the middle of each part), not matched to a particular scene; nudge them to the busiest moment.
+1. Early: frame 600 (10 s, Part 1, cold open).
+2. Part 2: frame 6196 (render start 3996 + 2200).
+3. Part 5: frame 19020 (render start 16920 + 2100).
+4. Part 8: frame 27802 (render start 25402 + 2400).
+5. Part 9: frame 32946 (render start 30246 + 2700).
