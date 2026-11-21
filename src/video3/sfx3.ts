@@ -7,7 +7,6 @@
  */
 import {Cue} from '../audio/cues';
 import {localStart, partStartFrame} from './layout3';
-import {CHAPTERS, CHAPTER_SFX_GAIN, CHAPTER_TITLE_LAND, chapterStartFrame} from './chapters';
 import {coldOpenCues} from './parts/p1/ColdOpen';
 import {ruleP1Cues} from './parts/p1/Rule';
 import {thingsCues} from './parts/p1/Things';
@@ -112,20 +111,8 @@ export const HERO_BEATS_P9: number[] = part9Cues.filter((c) => c.hero).map((c) =
  * part-relative `at` + partStartFrame(n). Used by Video3Audio and duck3.
  */
 const PART_CUES: Cue[][] = [part1Cues, part2Cues, part3Cues, part4Cues, part5Cues, part6Cues, part7Cues, part8Cues, part9Cues];
-/**
- * Chapter overlay (Chapters.tsx), already on the MASTER timeline: a soft whoosh_m at the sweep start and a chip_0 when the title lands.
- * Quiet (0.25), not hero, so the voice ducks them like every other cue.
- */
-export const chapterCues: Cue[] = CHAPTERS.flatMap((c) => {
-  const s = chapterStartFrame(c);
-  return [
-    {sfx: 'whoosh_m', at: s, gain: CHAPTER_SFX_GAIN},
-    {sfx: 'chip_0', at: s + CHAPTER_TITLE_LAND, gain: CHAPTER_SFX_GAIN},
-  ] as Cue[];
-});
 export const VIDEO3_CUES: Cue[] = [
   ...PART_CUES.flatMap((cs, i) => cs.map((c) => ({...c, at: c.at + partStartFrame(i + 1)}))),
-  ...chapterCues,
 ].sort((a, b) => a.at - b.at);
 /** Master-timeline frames of the hero hits (the music dips here). */
 export const HERO_BEATS_V3: number[] = VIDEO3_CUES.filter((c) => c.hero).map((c) => c.at);

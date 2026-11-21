@@ -21,7 +21,6 @@ import {Part7} from './parts/Part7';
 import {Part8} from './parts/Part8';
 import {Part9, PART9_FRAMES} from './parts/Part9';
 import {Video3Audio} from './Video3Audio';
-import {Chapters} from './Chapters';
 
 /** Voiceover length in render frames (594.32 s x 60). */
 export const V3_AUDIO_FRAMES = Math.round(totalSeconds * FPS);
@@ -41,7 +40,5 @@ export const Full3: React.FC = () => (
         <P />
       </Sequence>
     ))}
-    {/* Chapters: zero-duration overlay on the MASTER timeline, drawn above every part (adds no frame, moves nothing) */}
-    <Chapters />
   </>
 );
