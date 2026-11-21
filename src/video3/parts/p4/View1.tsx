@@ -59,6 +59,9 @@ const dc = underHalf[0]; // the only city under half (narration says Washington;
 
 const BIG = Math.min(TYPE.hero, 200);
 const BAR_H = 110;
+const LINE_OVER = 16;                          // the dashed half line sticks out above and below the bar by this much
+const LABEL_ROW = 72;                          // room above the bar for the line's 36 px label (label top = -LINE_OVER - 54)
+const LINE_CLEAR = 28;                         // room below the bar for the line's end
 const T = {at: (i: number) => b.nine + ((b.half - b.nine) * i) / (rows.length - 1)};
 
 const count = (f: number, at: number) =>
@@ -73,9 +76,11 @@ const ShareHero: React.FC<{name: string; value: number; at: number; countAt: num
     <>
       <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.title, color: '#E8EEF7', lineHeight: 1}}>{name}</div>
       <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: BIG, lineHeight: 1, color, fontVariantNumeric: 'tabular-nums'}}>{round0(value * k)}%</div>
-      <div style={{position: 'relative', width: W, height: BAR_H, borderRadius: 20, background: 'rgba(255,255,255,0.07)'}}>
+      {/* the half line overshoots the bar by LINE_OVER px; its label sits in its own row (the top margin), so it never touches the big
+          number above or the caption below (margins = label row / overshoot clearance) */}
+      <div style={{position: 'relative', width: W, height: BAR_H, marginTop: LABEL_ROW, marginBottom: LINE_CLEAR, borderRadius: 20, background: 'rgba(255,255,255,0.07)'}}>
         <div style={{position: 'absolute', left: 0, top: 0, height: BAR_H, width: xFor(value, PERCENT_MAX, W) * k, borderRadius: 20, background: color, boxShadow: `0 0 40px ${color}88`}} />
-        <NeedLine x={xFor(HALF, PERCENT_MAX, W)} top={-40} height={BAR_H + 80} at={at} label="half of renters" color={ROLE3.need} />
+        <NeedLine x={xFor(HALF, PERCENT_MAX, W)} top={-LINE_OVER} height={BAR_H + 2 * LINE_OVER} at={at} label="half of renters" color={ROLE3.need} />
       </div>
       <div style={{fontFamily: FONT.text, fontSize: TYPE.name, color: ROLE3.ghost}}>{sub}</div>
       {children}
