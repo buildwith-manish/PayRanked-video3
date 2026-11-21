@@ -17,7 +17,8 @@
  * frame is the same OldOrderList with `settled` (ATLANTA_HOLD_FROM, ATLANTA_HOLD_FRAMES). Not rendered; positions are estimates.
  */
 import React from 'react';
-import {Freeze, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
+import {HoldFrame} from '../../components/HoldFrame';
 import {Aberration} from '../../../components/Grade';
 import {Cue, SfxName} from '../../../audio/cues';
 import {toReal, useDesignFrame} from '../../../clock';
@@ -232,9 +233,9 @@ export const Atlanta: React.FC = () => {
       </Sequence>
       {frozen && (
         <Sequence from={holdReal} durationInFrames={clipReal - holdReal}>
-          <Freeze frame={holdReal}>
+          <HoldFrame frame={holdReal}>
             <SceneWithList />
-          </Freeze>
+          </HoldFrame>
         </Sequence>
       )}
     </Sequence>

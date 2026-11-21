@@ -8,7 +8,8 @@
  * No camera drift. Not rendered; card sizes and positions are estimates.
  */
 import React from 'react';
-import {Easing, Freeze, interpolate, Sequence} from 'remotion';
+import {Easing, interpolate, Sequence} from 'remotion';
+import {HoldFrame} from '../../components/HoldFrame';
 import {Cue, SfxName} from '../../../audio/cues';
 import {toReal, useDesignFrame} from '../../../clock';
 import {byName, facts, round0, round1} from '../../data';
@@ -137,9 +138,9 @@ export const Close: React.FC = () => {
       </Sequence>
       {frozen && (
         <Sequence from={start + holdReal} durationInFrames={clipReal - holdReal}>
-          <Freeze frame={holdReal}>
+          <HoldFrame frame={holdReal}>
             <Scene />
-          </Freeze>
+          </HoldFrame>
         </Sequence>
       )}
     </>

@@ -6,7 +6,8 @@
  * nothing moving for the last NEWYORK_HOLD_FRAMES design frames, camera drift frozen too.
  */
 import React from 'react';
-import {Easing, Freeze, interpolate, Sequence} from 'remotion';
+import {Easing, interpolate, Sequence} from 'remotion';
+import {HoldFrame} from '../../components/HoldFrame';
 import {Cue, SfxName} from '../../../audio/cues';
 import {toReal, useDesignFrame} from '../../../clock';
 import {byName} from '../../data';
@@ -156,9 +157,9 @@ export const NewYork: React.FC = () => {
       </Sequence>
       {frozen && (
         <Sequence from={holdReal} durationInFrames={clipReal - holdReal}>
-          <Freeze frame={holdReal}>
+          <HoldFrame frame={holdReal}>
             <Scene />
-          </Freeze>
+          </HoldFrame>
         </Sequence>
       )}
     </Sequence>

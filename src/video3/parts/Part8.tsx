@@ -9,7 +9,8 @@
  * Composition "V3-P8" (Root.tsx), duration partFrames(8).
  */
 import React from 'react';
-import {Freeze, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
+import {HoldFrame} from '../components/HoldFrame';
 import {Background3} from '../components/Background3';
 import {HERO_BEATS_P8} from '../sfx3';
 import {Grade} from '../../components/Grade';
@@ -42,9 +43,9 @@ export const Part8: React.FC = () => (
           <MiamiOpen />
           <MiamiRent />
           <MiamiHourly />
-          <Freeze frame={HOLD_REAL} active={(frame) => frame >= HOLD_REAL}>
+          <HoldFrame frame={HOLD_REAL} active={(frame) => frame >= HOLD_REAL}>
             <MiamiWhatItTakes />
-          </Freeze>
+          </HoldFrame>
         </BoundaryKick>
       </Sequence>
     </Background3>

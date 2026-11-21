@@ -18,7 +18,8 @@
  * Not rendered. Tower geometry, caption widths and the hold are unchecked by eye.
  */
 import React from 'react';
-import {Easing, Freeze, interpolate, Sequence} from 'remotion';
+import {Easing, interpolate, Sequence} from 'remotion';
+import {HoldFrame} from '../../components/HoldFrame';
 import {Cue, SfxName} from '../../../audio/cues';
 import {toReal, useDesignFrame} from '../../../clock';
 import {CountdownRail} from '../../components/CountdownRail';
@@ -165,9 +166,9 @@ export const LosAngeles: React.FC = () => {
       </Sequence>
       {frozen && (
         <Sequence from={start + holdReal} durationInFrames={clipReal - holdReal}>
-          <Freeze frame={holdReal}>
+          <HoldFrame frame={holdReal}>
             <Scene />
-          </Freeze>
+          </HoldFrame>
         </Sequence>
       )}
     </>
