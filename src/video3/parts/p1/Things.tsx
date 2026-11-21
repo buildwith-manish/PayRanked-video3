@@ -107,12 +107,63 @@ const PREVIEW_DUR = 14;
 // the preview: decorative proportions of a pay bar against the line (layout only, not data)
 const PREVIEW = {left: 360, width: 1200, top: 700, thick: 64, earnShare: 0.58, lineShare: 0.82} as const;
 
+/** Title words rise one at a time (TITLE_WORD_EVERY frames apart) from a clipped mask; the count scales up in an amber circle badge. */
+const TITLE_WORDS = ['things', 'to', 'know'] as const;
+const TITLE_WORD_EVERY = 6;
+const TITLE_BADGE = 124;
+const TITLE_SETTLED = TITLE_WORDS.length * TITLE_WORD_EVERY + MOTION3.enterFrames; // frames after "three" until the last word has landed
+
+const TitleWord: React.FC<{at: number; children: string}> = ({at, children}) => {
+  const f = useDesignFrame();
+  const p = ramp(f, at, MOTION3.enterFrames, EASE3.settle);
+  return (
+    <span style={{display: 'inline-block', overflow: 'hidden', paddingBottom: 14, marginBottom: -14, verticalAlign: 'bottom'}}>
+      <span style={{display: 'inline-block', transform: `translateY(${(1 - p) * 110}%)`, opacity: Math.min(1, p * 3)}}>{children}</span>
+    </span>
+  );
+};
+
 const Title: React.FC = () => {
   const f = useDesignFrame();
-  const t = ramp(f, b.title, MOTION3.enterFrames);
+  const k = ramp(f, b.title, 16, EASE3.hit); // the badge springs up with a small overshoot
   return (
-    <div style={{position: 'absolute', left: 0, right: 0, top: 150, textAlign: 'center', fontFamily: FONT3.label, fontWeight: 800, fontSize: TYPE.title, lineHeight: 1.05, color: C.text, opacity: t, transform: `translateY(${(1 - t) * 20}px)`}}>
-      {`${cards.length} things to know`}
+    <div style={{position: 'absolute', left: 0, right: 0, top: 150 - 20, height: TITLE_BADGE, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 36, fontFamily: FONT3.label, fontWeight: 800, fontSize: TYPE.title, lineHeight: 1.05, color: C.text, whiteSpace: 'nowrap'}}>
+      <div style={{flex: '0 0 auto', width: TITLE_BADGE, height: TITLE_BADGE, borderRadius: TITLE_BADGE / 2, background: ROLE3.need, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: 800, fontSize: TYPE.title + 24, lineHeight: 1, opacity: Math.min(1, k * 3), transform: `scale(${0.3 + 0.7 * k})`, ...NUM3}}>
+        {cards.length}
+      </div>
+      <div style={{display: 'flex', gap: 24, alignItems: 'flex-end'}}>
+        {TITLE_WORDS.map((word, i) => (
+          <TitleWord key={word} at={b.title + (i + 1) * TITLE_WORD_EVERY}>{word}</TitleWord>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/** Three numbered slots under the title, filled with the scene's own three points (cards), so the screen is not bare while the
+ *  voice goes on. They fade in once the title has settled and leave (MOTION3.exitFrames) before the first card's word. */
+const SLOT_W = 1160;
+const SLOT_H = 112;
+const SLOT_GAP = 26;
+const SLOT_TOP = 330;
+const SLOT_AT = b.title + TITLE_SETTLED + 2;
+
+const Slots: React.FC = () => {
+  const f = useDesignFrame();
+  const out = ramp(f, b.one - MOTION3.exitFrames, MOTION3.exitFrames, EASE3.exit);
+  if (out >= 0.999) return null;
+  return (
+    <div style={{position: 'absolute', left: HERO_ZONE3.left + (HERO_ZONE3.width - SLOT_W) / 2, top: SLOT_TOP, width: SLOT_W}}>
+      {cards.map((c, i) => {
+        const t0 = SLOT_AT + i * MOTION3.staggerFrames;
+        const p = ramp(f, t0, MOTION3.enterFrames, EASE3.enter);
+        return (
+          <div key={c.kind} style={{position: 'absolute', left: 0, top: i * (SLOT_H + SLOT_GAP), width: SLOT_W, height: SLOT_H, boxSizing: 'border-box', padding: '0 32px', display: 'flex', alignItems: 'center', gap: 28, opacity: p * (1 - out), transform: `translateY(${(1 - p) * 20 - out * 16}px)`, ...cardStyle3(c.color)}}>
+            <div style={{flex: '0 0 auto', width: 68, height: 68, borderRadius: 34, background: c.color, color: '#06101F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: 800, fontSize: TYPE3.support - 8, lineHeight: 1, ...NUM3}}>{i + 1}</div>
+            <div style={{fontFamily: FONT3.label, fontWeight: 800, fontSize: 56, lineHeight: 1.1, color: C.text, whiteSpace: 'nowrap'}}>{c.head}</div>
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -201,6 +252,7 @@ const Things3: React.FC = () => {
   return (
     <div style={{position: 'absolute', inset: 0}}>
       <Title />
+      <Slots />
       {cards.map((c, i) => (
         <CardView key={c.kind} c={c} i={i} outAt={outAt(i)} />
       ))}

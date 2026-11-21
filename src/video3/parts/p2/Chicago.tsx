@@ -15,7 +15,7 @@ import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../.
 import {CARD, FONT, MOTION, ROLE3, SAFE, TYPE, usd} from '../../system3';
 import {Shot3} from '../../scene3';
 import {CityFrame, CITY_FRAME} from '../../components/CityFrame';
-import {GapBar} from '../../components/GapBar';
+import {EarnGapBar} from '../../components/EarnGapBar';
 import {CityIntroNumber} from '../../components/CityIntroNumber';
 import {FreedomCalendar} from '../../components/FreedomCalendar';
 import {RentEquation} from '../../components/RentEquation';
@@ -184,7 +184,7 @@ export const Chicago: React.FC = () => {
                     <ActionTitle at={BEAT.earn} dimAt={BEAT.gap} />
                   </div>
                   <div style={{position: 'absolute', inset: 0, paddingTop: 110, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 36}}>
-                    <GapBar earned={city.wageYearly} needed={city.neededPay} at={BEAT.earn} needAt={BEAT.worker} gapAt={BEAT.gap} fullWidth gapHero anchor headroom={0.12} flat />
+                    <EarnGapBar earned={city.wageYearly} needed={city.neededPay} railAt={BEAT.worker} at={BEAT.earn} gapAt={BEAT.gap} />
                     <SmallestPill at={BEAT.smallest} />
                   </div>
                 </div>
