@@ -405,3 +405,10 @@ GapBar.tsx: new opt-in `flat` prop (default false, so every other GapBar is unch
 - LosAngeles: veil out at `and` - 10 (459.5), gone when DotOverlay enters (469.5); back at `rent` (609), as the overlay fades out and the calendar appears. Scrims (0.95 / 0.96), CityMapLayer, CityMapCredit, CountdownRail and the HoldFrame / Sequence structure are untouched. No cue frame changed.
 - Files: components/CityFrame.tsx, components/DotGrid100.tsx, parts/p7/LosAngeles.tsx, parts/p7/Phoenix.tsx. tsc --noEmit: no errors (one run).
 - Not verified: anything visual. Risks: (1) the street map (with its "metro" label) still shows under the scrim, as before; (2) the frame fades back in over 18 frames while the overlay fades out over 10, so a short crossfade; (3) the 560 px grid is smaller than 720; the "29 in 100 renters" width is estimated (about 850 px), not measured.
+
+## Task P9A-FIX: EndCard thumbnail reference, crowded label row, double logo (done, tsc only, not rendered)
+- Thumbnail: option (a). parts/p9/EndCard.tsx already loads `staticFile('thumbnail-video2.jpg')`; that reference is unchanged and public/thumbnail-video2.jpg is NOT touched (still the placeholder until the real image is dropped in under the same name). Stale TODO comment reworded.
+- Crowded label row: "LAST VIDEO" pill moved onto the thumbnail's top-left corner (18 px inset, inside the rim, 28 px+ label size kept); "The full ranking" now has the full 700 px row, nowrap (one line). Thumbnail size and position, card timing and cue words unchanged.
+- Double logo: the top-right corner watermark Img (watermark/payranked-watermark.png) is removed from EndCard; the profile.png avatar + handle (top-left) stays as the single logo. The watermark file itself is untouched (the asset lives in public/watermark/, not public/).
+- The task text listed only fix 1; fixes 2 and 3 above are my choices (pill onto the thumbnail, drop the corner watermark): say if you want the other logo kept instead.
+- File: src/video3/parts/p9/EndCard.tsx. tsc --noEmit: no errors (one run). Not verified: anything visual.

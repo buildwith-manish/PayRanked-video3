@@ -2,7 +2,7 @@
  * Clip v3_35: "Comment your city and your rent, and I'll work out your rent freedom day. And if you want to see how far your dollar
  * goes in each city before rent, the full ranking is in the last video."
  * End card: channel row (profile.png avatar + handle), the comment prompt, the rent freedom day line, and the pointer to the previous
- * video (its thumbnail, public/thumbnail-video2.jpg, labelled "Last video"), with the PayRanked watermark in the corner. Patterns from
+ * video (its thumbnail, public/thumbnail-video2.jpg, labelled "Last video"), with ONE logo on the card (the profile.png avatar; the corner watermark was removed in P9A-FIX so the P does not show twice). Patterns from
  * video 2: the Outro's end screen (dashed next-video slot, channel slot) and the Short end card (profile.png avatar, CHANNEL_HANDLE).
  *   1 "comment"  prompt "Comment" enters;  "city" chip "your city";  "rent" chip "your rent" (amber)
  *   2 "work"     line "and I'll work out your rent freedom day", "freedom" lights the words red
@@ -10,7 +10,7 @@
  *   4 "full"     the last-video card slides in (thumbnail + label "The full ranking"); "video" pulses its rim (the last word)
  * Hold: the scene runs END_TAIL_FRAMES design frames past the clip end (exported) so the last words and a final fade have room; the
  * Part 9 composition adds the same tail and does the fade.
- * TODO before publishing: public/thumbnail-video2.jpg and CHANNEL_HANDLE come from video 2 (the thumbnail is a placeholder there).
+ * public/thumbnail-video2.jpg is referenced here via staticFile and is NOT edited by this repo's tasks: the real thumbnail is dropped in by hand (same file name). CHANNEL_HANDLE comes from video 2.
  * Not rendered: card sizes, thumbnail crop, chip widths and the watermark position are unchecked by eye.
  */
 import React from 'react';
@@ -82,7 +82,6 @@ const Inner: React.FC = () => {
   const ping = Math.max(0, 1 - Math.abs(f - b.video - 4) / 14);
   return (
     <div style={{position: 'absolute', inset: 0}}>
-      <Img src={staticFile('watermark/payranked-watermark.png')} style={{position: 'absolute', right: SAFE.left, top: SAFE.top + 10, width: 120, height: 120, opacity: 0.55 * rowP}} />
       <div style={{position: 'absolute', left: SAFE.left, top: SAFE.top + 14, display: 'flex', alignItems: 'center', gap: 22, opacity: rowP, transform: `translateY(${(1 - rowP) * -12}px)`}}>
         <Img src={staticFile('profile.png')} style={{width: 96, height: 96, borderRadius: 48, objectFit: 'cover', flex: 'none'}} />
         <div style={{fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE.name, color: C.text}}>{CHANNEL_HANDLE}</div>
@@ -108,13 +107,11 @@ const Inner: React.FC = () => {
       </div>
 
       <div style={{position: 'absolute', left: SAFE.right - THUMB_W, top: 536, width: THUMB_W, opacity: cardP, transform: `translateX(${(1 - cardP) * 80}px)`}}>
-        <div style={{borderRadius: CARD.radius, overflow: 'hidden', border: `3px solid ${ROLE3.clear}`, boxShadow: `${CARD.shadow}, 0 0 ${16 + 22 * breathe + 30 * ping}px ${ROLE3.clear}55`, background: CARD.fill, width: THUMB_W, height: THUMB_H, transform: `scale(${1 + 0.03 * ping})`}}>
+        <div style={{borderRadius: CARD.radius, overflow: 'hidden', border: `3px solid ${ROLE3.clear}`, boxShadow: `${CARD.shadow}, 0 0 ${16 + 22 * breathe + 30 * ping}px ${ROLE3.clear}55`, background: CARD.fill, position: 'relative', width: THUMB_W, height: THUMB_H, transform: `scale(${1 + 0.03 * ping})`}}>
           <Img src={staticFile('thumbnail-video2.jpg')} style={{width: THUMB_W, height: THUMB_H, objectFit: 'cover', display: 'block'}} />
+          <div style={{position: 'absolute', left: 18, top: 18, fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE3.label, lineHeight: 1, letterSpacing: '0.16em', color: C.navy3, background: ROLE3.clear, borderRadius: 999, padding: '8px 22px', textTransform: 'uppercase', whiteSpace: 'nowrap'}}>Last video</div>
         </div>
-        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 18}}>
-          <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.name, color: C.text}}>The full ranking</div>
-          <div style={{fontFamily: FONT.text, fontWeight: 800, fontSize: TYPE3.label, letterSpacing: '0.16em', color: C.navy3, background: ROLE3.clear, borderRadius: 999, padding: '8px 22px', textTransform: 'uppercase'}}>Last video</div>
-        </div>
+        <div style={{marginTop: 18, fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.name, color: C.text, whiteSpace: 'nowrap'}}>The full ranking</div>
       </div>
     </div>
   );
