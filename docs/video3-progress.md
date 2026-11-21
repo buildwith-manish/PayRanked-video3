@@ -487,3 +487,9 @@ Not verified: anything visual.
   - All numbers still from data.ts (needed = neededPay / SPLIT, surplus = earned - needed).
 - Check by eye: v3_16 frames about the Chicago bar fill and the Miami bar fill (`miami` to `five`), the frames after `only` (one figure only, "only +$X" clear of the earned label), and a short bar in another scene (Houston or New York).
 - Not verified: anything visual.
+
+## Task SCOREBOARD-OVERLAP: red bars ran under long city names in "Five cities down" (done, tsc only, not rendered)
+- File: src/video3/parts/p5/Scoreboard.tsx (clip v3_18, both halves: the first five and the next five share `COL`). Cause: the bar track started at a fixed 30 % of the width (about 518 px), but "Philadelphia", "Washington", "New York" and "Los Angeles" are wider than that at TYPE.title, so the bars drew across the names.
+- Fix: the track now starts after the longest city name (+32 px) and ends 32 px before the widest figure, so it sits between the two. `COL.track` and `COL.trackW` are computed from the name lengths and `usd(round0(MAX))` (about 0.52 em per name character and 0.66 em per figure character, estimates from the earlier render). The bars keep one shared scale (MAX), so the second five still dwarf the first; they are shorter than before (the track is about 305 px instead of about 550 px). The dashed "more than $18,000", "double the first five" and "first five's biggest" lines use the same `COL`, so they move with the bars. No cue word, beat, figure or export changed.
+- Check by eye: clip v3_18 once the first five are in (Philadelphia and Washington rows: bar clear of the name), then the second five (Los Angeles row, and the dashed line and its "MORE THAN $18,000" label against the "short per year" head). If the bars look too short, the knob is NAME_EM / FIGURE_EM in the file.
+- Not verified: anything visual.

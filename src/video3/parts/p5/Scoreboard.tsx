@@ -80,13 +80,23 @@ const TABLE_HEAD_TOP = SAFE.top + 160;
 const TABLE_TOP = TABLE_HEAD_TOP + 44;
 const COL = {
   city: TOTAL_W * 0.075,
-  track: TOTAL_W * 0.3,
-  trackW: TOTAL_W * 0.32,
+  track: 0, // set below from the longest city name
+  trackW: 0, // set below: what is left between the longest name and the widest figure
   value: TOTAL_W * 0.64,
   valueW: TOTAL_W * 0.19,
   month: TOTAL_W * 0.845,
   monthW: TOTAL_W * 0.155,
 };
+// The bar track sits BETWEEN the city name and the figure so a long name (Philadelphia, Los Angeles) never runs under a bar.
+// Widths are estimates from the earlier render (display font, TYPE.title): about 0.50 em per name character (bold included, 0.52 used),
+// about 0.63 em per figure character (0.66 used). The figure is right-aligned and grows to the LEFT of its column.
+const NAME_EM = 0.52;
+const FIGURE_EM = 0.66;
+const TRACK_GAP = 32;
+const NAME_RIGHT = COL.city + 22 + Math.max(...rows.map((m) => m.name.length)) * TYPE.title * NAME_EM;
+const FIGURE_LEFT = COL.value + COL.valueW - usd(round0(MAX)).length * TYPE.title * FIGURE_EM;
+COL.track = NAME_RIGHT + TRACK_GAP;
+COL.trackW = FIGURE_LEFT - TRACK_GAP - COL.track;
 const SLIDE = 150; // px a row travels while sliding in / out
 
 const countK = (f: number, at: number) =>
