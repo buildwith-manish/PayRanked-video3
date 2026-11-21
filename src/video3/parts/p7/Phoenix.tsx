@@ -97,6 +97,7 @@ const Scene: React.FC = () => (
       at={b.number}
       statAt={{rent: b.phoenix, needed: b.short - MOTION.enterFrames, actual: b.phoenix + MOTION.stagger * 2, gap: b.short}}
       source="Sources: Census ACS 2025 (rent), BLS OEWS May 2025 (wages)"
+      veil={{outAt: b.seventeen - MOTION.exitFrames, backAt: b.when}} // P7-FIX: nothing of the frame ghosts through WeekOverlay's 0.95 scrim; back with the calendar
       hero={
         <div style={{position: 'absolute', inset: 0}}>
           {/* A */}

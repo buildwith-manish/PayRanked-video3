@@ -47,7 +47,7 @@ export const DotGrid100: React.FC<DotGridProps> = ({
   const text = label ?? `${shown} ${suffix ?? `in ${total}`}`;
   const below = labelPlacement === 'below';
   const labelBox: React.CSSProperties = below
-    ? {position: 'absolute', left: 0, top: size + 20, width: size, textAlign: 'center'}
+    ? {position: 'absolute', left: '50%', top: size + 20, width: 'max-content', transform: 'translateX(-50%)', textAlign: 'center'} // centred on the grid even when the text is wider than the grid
     : {position: 'absolute', left: size + 40, top: 0, height: size, display: 'flex', alignItems: 'center'};
   const litFill = `radial-gradient(circle at 35% 30%, ${mix(color, '#ffffff', 0.45)} 0%, ${color} 62%)`;
 

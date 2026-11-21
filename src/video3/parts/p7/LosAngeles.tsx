@@ -8,7 +8,7 @@
  *   B name..need     Los Angeles GapBar (compact), red gap fills at "short" (punch)
  *   C need..and      NeededTower: ten bars of neededPay on one scale, Los Angeles the tallest (facts.highestNeededPayCity), grows at "need";
  *                    at "highest" it lights and the label "highest of all ten" appears (punch)
- *   D and..rent      FULL-FRAME DotGrid100 overlay (DotOverlay, 720 px, centred) for shareRentersOver50, dots light at "percent"; caption under it
+ *   D and..rent      FULL-FRAME DotGrid100 overlay (DotOverlay, size computed from CITY_FRAME / RAIL_STRIP3, see DOT_SIZE) for shareRentersOver50, dots light at "percent"; caption under it
  *   E rent..end      FreedomCalendar (compact) from the second "rent"; the flag lands at the end of the clip. The date itself ("June twentieth")
  *                    is spoken AFTER the clip's last timed word, so the flag cannot sit on the spoken date. The last frame is held (Freeze) for the cut
  *                    into Miami.
@@ -32,7 +32,7 @@ import {RankBadge} from '../../components/RankBadge';
 import {byName, facts, metros, round0, round1} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, MOTION, ROLE3, SAFE, TYPE, usd} from '../../system3';
+import {FONT, MOTION, RAIL_STRIP3, ROLE3, SAFE, TYPE, usd} from '../../system3';
 import {Presence, ramp} from '../p4/presence';
 import {DEEP_RED} from './Phoenix';
 
@@ -59,7 +59,17 @@ const FLAG_AT = LA_FRAMES - MOTION.enterFrames - 4;
 const HOLD_FROM = Math.min(LA_FRAMES - 1, FLAG_AT + MOTION.enterFrames);
 
 const CAL_W = 900;
-const DOT_SIZE = 720;
+// P7-FIX: the dot block (grid + figure + caption) is sized from the layout, not by eye.
+//   vertical: it must END at least DOT_CLEAR above the stats strip top (CITY_FRAME.statsTop) and may start at SAFE.top;
+//   horizontal: the grid is centred, so its half-width stays DOT_CLEAR clear of the rail strip's left edge (the rail sits at the top right).
+// Block height = size + 20 + TYPE.figure + 20 (DotGrid100's own label area) + DOT_GAP + caption line (TYPE.label x 1.25).
+const DOT_CLEAR = 24;
+const DOT_GAP = 28;
+const DOT_CAP_H = Math.ceil(TYPE.label * 1.25);
+const DOT_EXTRA = 20 + TYPE.figure + 20 + DOT_GAP + DOT_CAP_H;
+const DOT_BOTTOM_MAX = CITY_FRAME.statsTop - DOT_CLEAR;
+const DOT_SIZE = Math.floor(Math.min(2 * (RAIL_STRIP3.left - DOT_CLEAR - 960), DOT_BOTTOM_MAX - SAFE.top - DOT_EXTRA) / 10) * 10; // 10 cells, whole px
+const DOT_TOP = Math.round(SAFE.top + (DOT_BOTTOM_MAX - SAFE.top - (DOT_SIZE + DOT_EXTRA)) / 2); // centred in the free band above the stats strip
 const TOWER_H = Math.min(CITY_FRAME.heroH - 180, 440);
 const BAR_W = 70;
 const BAR_GAP = 26;
@@ -94,13 +104,13 @@ const NeededTower: React.FC = () => {
   );
 };
 
-/** Phase D as a FULL-FRAME overlay: DotGrid100 large and centred (720 px), caption under it. Above CityFrame, below the rail. */
+/** Phase D as a FULL-FRAME overlay: DotGrid100 (DOT_SIZE) + figure + caption in one block that ends DOT_CLEAR above the stats strip. Above CityFrame (which is veiled), below the rail. */
 const DotOverlay: React.FC = () => (
   <Presence at={b.and} outAt={b.rent} dy={0} style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 50%, rgba(200,16,31,0.28) 0%, rgba(4,6,12,0.95) 70%)'}}>
-    <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28}}>
+    <div style={{position: 'absolute', left: 0, right: 0, top: DOT_TOP, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: DOT_GAP}}>
       <DotGrid100 n={city.shareRentersOver50} at={b.percent} size={DOT_SIZE} color={DEEP_RED} suffix="in 100 renters" />
       <Presence at={b.half} dy={8}>
-        <div style={{fontFamily: FONT.text, fontSize: TYPE.label, fontWeight: 600, color: '#E8EEF7', textAlign: 'center'}}>
+        <div style={{fontFamily: FONT.text, fontSize: TYPE.label, fontWeight: 600, lineHeight: 1.25, height: DOT_CAP_H, color: '#E8EEF7', textAlign: 'center', whiteSpace: 'nowrap'}}>
           {round1(city.shareRentersOver50)}% pay more than half their income on rent
         </div>
       </Presence>
@@ -117,6 +127,7 @@ const Scene: React.FC = () => (
       at={b.number}
       statAt={{rent: b.name, needed: b.short - MOTION.enterFrames, actual: b.name + MOTION.stagger * 2, gap: b.short}}
       source="Sources: Census ACS 2025 (rent, rent burden), BLS OEWS May 2025 (wages)"
+      veil={{outAt: b.and - MOTION.exitFrames, backAt: b.rent}} // P7-FIX: nothing of the frame ghosts through DotOverlay's 0.95 scrim; back with the calendar
       hero={
         <div style={{position: 'absolute', inset: 0}}>
           {/* A */}

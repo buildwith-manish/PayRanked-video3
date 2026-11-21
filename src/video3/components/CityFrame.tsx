@@ -52,6 +52,12 @@ export interface CityFrameProps {
   /** Frame (design) when the whole frame leaves (fades over MOTION.exitFrames). Omit to stay. */
   exitAt?: number;
   /**
+   * For scenes with a FULL-FRAME overlay above the frame: the whole frame (header, hero, stats, footer) fades to opacity 0 over MOTION.exitFrames
+   * starting at `outAt` (pass the overlay's entrance frame minus MOTION.exitFrames, so nothing is left to ghost through its scrim), and fades back
+   * in over MOTION.enterFrames from `backAt` (pass the frame the scene shows the frame again). Animations inside keep running on their own timing.
+   */
+  veil?: {outAt: number; backAt: number};
+  /**
    * NEW. Delta chips for the secondary slot (header row, between the city name and the rail strip). One shows at a time: each
    * fades out (CHIP3.exitFrames) before the next enters. If two `at`s are too close the later chip waits until the earlier one is gone.
    */
@@ -137,11 +143,14 @@ const scheduleChips = (chips: readonly CityFrameChip[], hold: number) => {
  * tie each stat or chip to the word that says it. Layout is absolute; render it inside the scene's SceneCamera (see scene3.tsx).
  * The rail strip (top-right) stays empty here for the CountdownRail.
  */
-export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MOTION.countFrames, words, hero, source = '', sourceAt, sourceMaxWidth = 940, sourceLines = 1, exitAt, chips, chipHold = CHIP3.holdFrames, scoreboardAt, style}) => {
+export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MOTION.countFrames, words, hero, source = '', sourceAt, sourceMaxWidth = 940, sourceLines = 1, exitAt, veil, chips, chipHold = CHIP3.holdFrames, scoreboardAt, style}) => {
   const f = useDesignFrame();
   const head = tween(f, at, MOTION.enterFrames, EASE3.enter);
   const foot = tween(f, sourceAt ?? at + MOTION.enterFrames, MOTION.enterFrames, glide);
   const exit = exitAt === undefined ? 0 : tween(f, exitAt, MOTION.exitFrames, glide);
+  const veilOut = veil ? tween(f, veil.outAt, MOTION.exitFrames, glide) : 0;
+  const veilBack = veil ? tween(f, veil.backAt, MOTION.enterFrames, glide) : 0;
+  const veilK = veilOut * (1 - veilBack); // 0 shown .. 1 hidden
   const t0 = at + MOTION.enterFrames;
   const when: CityFrameStatAt = {
     rent: t0, needed: t0 + MOTION.stagger * 3, actual: t0 + MOTION.stagger * 6, gap: t0 + MOTION.stagger * 9, ...statAt,
@@ -167,7 +176,7 @@ export const CityFrame: React.FC<CityFrameProps> = ({metro, at, statAt, dur = MO
   const chipColor = live?.chip.color ?? ROLE3.need;
 
   return (
-    <div style={{position: 'absolute', inset: 0, opacity: 1 - exit, ...style}}>
+    <div style={{position: 'absolute', inset: 0, opacity: (1 - exit) * (1 - veilK), ...style}}>
       {/* header: badge + name */}
       <div style={{position: 'absolute', left: SAFE.left, top: CITY_FRAME.headerTop, height: CITY_FRAME.headerH, display: 'flex', alignItems: 'center', gap: 28, opacity: head, transform: `translateX(${(1 - head) * -40}px)`}}>
         <div style={{width: BADGE, height: BADGE, borderRadius: '50%', background: `linear-gradient(180deg, ${mix(ROLE3.need, '#ffffff', 0.3)} 0%, ${ROLE3.need} 55%)`, color: C.navy3, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT3.num, fontWeight: 800, fontSize: 56, lineHeight: 1, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.4), 0 0 40px ${ROLE3.need}66`, ...NUM3}}>{metro.countdownNumber}</div>
