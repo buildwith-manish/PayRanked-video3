@@ -15,10 +15,12 @@
  * Alignment quirks: the first "Los Angeles" is aligned as "loss endless", so the name beat is derived from "two" + MOTION.slamFrames.
  * "June sixth" (end of Phoenix) is aligned at the start of this clip (frames 0 to about 20).
  * Intensity as in Phoenix: DEEP_RED, Shot3 drift 1.1, punches at number, short, highest, percent.
+ * iOS look (step 11): the tower bars are flat squircle tops (no glow), growth on EASE3.count (same stagger and countFrames), the DotOverlay caption is a glass pill of the
+ * same height, the gap bar and the calendar sit on glass plates; entrances on the settle spring (p7/ios7.tsx). No start, end, duration or hold frame moved.
  * Not rendered. Tower geometry, caption widths and the hold are unchecked by eye.
  */
 import React from 'react';
-import {Easing, interpolate, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
 import {HoldFrame} from '../../components/HoldFrame';
 import {Cue, SfxName} from '../../../audio/cues';
 import {toReal, useDesignFrame} from '../../../clock';
@@ -32,8 +34,8 @@ import {RankBadge} from '../../components/RankBadge';
 import {byName, facts, metros, round0, round1} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, MOTION, RAIL_STRIP3, ROLE3, SAFE, TYPE, usd} from '../../system3';
-import {Presence, ramp} from '../p4/presence';
+import {EASE3, FONT3, MOTION, NUM3, RAIL_STRIP3, ROLE3, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3, usd} from '../../system3';
+import {GlassPlate, PILL, Presence, ramp} from './ios7';
 import {DEEP_RED} from './Phoenix';
 
 const ID = 'v3_25';
@@ -84,20 +86,20 @@ const NeededTower: React.FC = () => {
       {sorted.map((m, i) => {
         const isLa = m.name === facts.highestNeededPayCity;
         const start = b.need + i * MOTION.stagger;
-        const grow = interpolate(f, [start, start + MOTION.countFrames], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+        const grow = ramp(f, start, MOTION.countFrames, EASE3.count);
         const h = (m.neededPay / MAX_NEED) * TOWER_H * grow;
         return (
           <div key={m.name} style={{position: 'relative', width: BAR_W, height: h}}>
-            <div style={{position: 'absolute', inset: 0, borderRadius: '8px 8px 0 0', background: isLa ? ROLE3.need : `${ROLE3.ghost}66`, boxShadow: isLa && lit > 0.01 ? `0 0 ${50 * lit}px ${ROLE3.need}99` : 'none'}} />
+            <div style={{position: 'absolute', inset: 0, borderRadius: '8px 8px 0 0', background: isLa ? ROLE3.need : `${ROLE3.ghost}66`, boxShadow: isLa ? `inset 0 1px 0 rgba(255,255,255,0.32), inset 0 0 0 ${3 * lit}px rgba(255,255,255,0.55)` : 'inset 0 1px 0 rgba(255,255,255,0.18)'}} />
             {isLa && (
-              <div style={{position: 'absolute', left: -80, right: -80, top: -(TYPE.figure + 18), textAlign: 'center', fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.figure, color: ROLE3.need, opacity: grow, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+              <div style={{position: 'absolute', left: -80, right: -80, top: -(TYPE.figure + 18), textAlign: 'center', ...NUM3, fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: `${TRACK3.support}em`, fontSize: TYPE.figure, color: ROLE3.need, opacity: grow, whiteSpace: 'nowrap'}}>
                 {usd(round0(m.neededPay * grow))}
               </div>
             )}
           </div>
         );
       })}
-      <Presence at={b.highest} dy={8} style={{position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', fontFamily: FONT.text, fontSize: TYPE.caption + 2, fontWeight: 700, letterSpacing: 3, color: ROLE3.need, textTransform: 'uppercase'}}>
+      <Presence at={b.highest} dy={8} style={{position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', fontFamily: FONT3.label, fontSize: TYPE3.labelMin, fontWeight: WEIGHT3.support, letterSpacing: `${TRACK3.caps}em`, color: ROLE3.need, textTransform: 'uppercase'}}>
         Salary needed: Los Angeles is the highest of all {facts.cityCount}
       </Presence>
     </div>
@@ -110,7 +112,7 @@ const DotOverlay: React.FC = () => (
     <div style={{position: 'absolute', left: 0, right: 0, top: DOT_TOP, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: DOT_GAP}}>
       <DotGrid100 n={city.shareRentersOver50} at={b.percent} size={DOT_SIZE} color={DEEP_RED} suffix="in 100 renters" />
       <Presence at={b.half} dy={8}>
-        <div style={{fontFamily: FONT.text, fontSize: TYPE.label, fontWeight: 600, lineHeight: 1.25, height: DOT_CAP_H, color: '#E8EEF7', textAlign: 'center', whiteSpace: 'nowrap'}}>
+        <div style={{...glassStyle3({level: 1}), ...PILL, fontFamily: FONT3.label, fontSize: TYPE.label, fontWeight: WEIGHT3.support, letterSpacing: `${TRACK3.label}em`, lineHeight: 1.25, height: DOT_CAP_H, padding: '0 44px', display: 'flex', alignItems: 'center', color: '#E8EEF7', textAlign: 'center', whiteSpace: 'nowrap'}}>
           {round1(city.shareRentersOver50)}% pay more than half their income on rent
         </div>
       </Presence>
@@ -136,7 +138,9 @@ const Scene: React.FC = () => (
           </div>
           {/* B */}
           <Presence at={b.name} outAt={b.need} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-            <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={b.name} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
+            <GlassPlate at={b.name} padX={48} padY={32}>
+              <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={b.name} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
+            </GlassPlate>
           </Presence>
           {/* C */}
           <Presence at={b.need} outAt={b.and} dy={0} style={{position: 'absolute', inset: 0}}>
@@ -144,7 +148,9 @@ const Scene: React.FC = () => (
           </Presence>
           {/* E */}
           <Presence at={b.rent} dy={10} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-            <FreedomCalendar variant="compact" width={CAL_W} freedomDay={city.freedomDay} at={b.rent} dur={FLAG_AT - b.rent} endAt={b.rent} flagAt={FLAG_AT} color={DEEP_RED} />
+            <GlassPlate at={b.rent} padX={48} padY={40}>
+              <FreedomCalendar variant="compact" width={CAL_W} freedomDay={city.freedomDay} at={b.rent} dur={FLAG_AT - b.rent} endAt={b.rent} flagAt={FLAG_AT} color={DEEP_RED} />
+            </GlassPlate>
           </Presence>
         </div>
       }

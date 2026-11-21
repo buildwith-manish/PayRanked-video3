@@ -11,10 +11,12 @@
  *   D when..             FreedomCalendar (compact) at "when", flag at "day" ("June sixth" has no word timing; clamped inside the clip)
  * Intensity (raised on purpose): deeper red (DEEP_RED) on the badge, week fill and calendar flag; Shot3 drift 1.1 (default 0.7);
  * extra camera punches on the slam and on "two". GapBar and the CityFrame gap card have no colour prop, so their red is unchanged.
+ * iOS look (step 11): the days figure and the "before food..." line are glass, the gap bar and the calendar sit on glass plates, the overlay push and fade run on
+ * EASE3 (camera / enter / exit), entrances on the settle spring (local helpers in p7/ios7.tsx). No start, end or duration moved.
  * Not rendered. Caption widths, strip size inside the hero slot and the punch strength are unchecked by eye.
  */
 import React from 'react';
-import {interpolate, Sequence} from 'remotion';
+import {Sequence} from 'remotion';
 import {useDesignFrame} from '../../../clock';
 import {Cue, SfxName} from '../../../audio/cues';
 import {CountdownRail} from '../../components/CountdownRail';
@@ -26,8 +28,8 @@ import {RankBadge} from '../../components/RankBadge';
 import {byName, round1, WEEK_HOURS} from '../../data';
 import {cueFrame, localEnd, localEndReal, localStart, localStartReal} from '../../layout3';
 import {Shot3} from '../../scene3';
-import {FONT, MOTION, ROLE3, SAFE, TYPE} from '../../system3';
-import {Presence} from '../p4/presence';
+import {EASE3, FONT3, MOTION, NUM3, ROLE3, SAFE, TRACK3, TYPE, TYPE3, WEIGHT3, glassStyle3} from '../../system3';
+import {GlassPlate, Presence, ramp} from './ios7';
 import {WeekStrip} from '../../components/WeekStrip';
 
 const ID = 'v3_24';
@@ -67,20 +69,20 @@ const PUSH_TO = 1.1;
  */
 const WeekOverlay: React.FC = () => {
   const f = useDesignFrame();
-  const push = interpolate(f, [b.seventeen, b.when], [1, PUSH_TO], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const deep = interpolate(f, [b.seventeen, b.two], [0.25, 0.7], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const push = 1 + (PUSH_TO - 1) * ramp(f, b.seventeen, b.when - b.seventeen, EASE3.camera);
+  const deep = 0.25 + 0.45 * ramp(f, b.seventeen, b.two - b.seventeen, EASE3.enter);
   return (
     <Presence at={b.seventeen} outAt={b.when} dy={0} style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse at 50% 55%, rgba(200,16,31,${0.55 * deep}) 0%, rgba(4,6,12,0.95) 72%)`}}>
       <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 34, transform: `scale(${push})`, transformOrigin: '50% 50%'}}>
         <WeekStrip hours={city.hoursOfFortyHourWeek} at={b.seventeen} dur={b.rent - b.seventeen} labelAt={b.rent} highlight={[0, 1]} color={DEEP_RED} width={STRIP_W} />
-        <Presence at={b.two} dy={12}>
-          <div style={{fontFamily: FONT.num, fontWeight: 800, fontSize: TYPE.number, lineHeight: 1, color: DEEP_RED, textAlign: 'center', textShadow: `0 0 40px ${DEEP_RED}88`}}>
+        <Presence at={b.two} dy={12} scaleFrom={0.97} keep>
+          <div style={{...glassStyle3({level: 3, radius: 'lg', accent: DEEP_RED}), ...NUM3, padding: '24px 56px', fontFamily: FONT3.num, fontWeight: WEIGHT3.hero, letterSpacing: `${TRACK3.hero}em`, fontSize: TYPE.number, lineHeight: 1, color: DEEP_RED, textAlign: 'center'}}>
             {round1(workDays)} working days
-            <span style={{display: 'block', fontSize: TYPE.name, color: '#E8EEF7', marginTop: 10}}>of every week</span>
+            <span style={{display: 'block', fontFamily: FONT3.label, fontWeight: WEIGHT3.label, letterSpacing: `${TRACK3.label}em`, fontSize: TYPE.name, color: '#E8EEF7', marginTop: 10}}>of every week</span>
           </div>
         </Presence>
-        <Presence at={b.before} dy={8}>
-          <div style={{fontFamily: FONT.text, fontSize: TYPE.label, fontWeight: 600, color: ROLE3.ghost, textAlign: 'center'}}>
+        <Presence at={b.before} dy={8} keep>
+          <div style={{...glassStyle3({level: 1, radius: 'md'}), padding: '12px 40px', fontFamily: FONT3.label, fontSize: TYPE3.label, fontWeight: WEIGHT3.label, letterSpacing: `${TRACK3.label}em`, color: ROLE3.ghost, textAlign: 'center'}}>
             before food, transport or anything else
           </div>
         </Presence>
@@ -106,11 +108,15 @@ const Scene: React.FC = () => (
           </div>
           {/* B */}
           <Presence at={b.phoenix} outAt={b.seventeen} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-            <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={b.phoenix} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
+            <GlassPlate at={b.phoenix} padX={48} padY={32}>
+              <GapBar variant="compact" earned={city.wageYearly} needed={city.neededPay} at={b.phoenix} needAt={b.short - MOTION.enterFrames} gapAt={b.short} />
+            </GlassPlate>
           </Presence>
           {/* D */}
           <Presence at={b.when} dy={10} style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-            <FreedomCalendar variant="compact" width={CAL_W} freedomDay={city.freedomDay} at={b.when} endAt={b.when} flagAt={b.june} color={DEEP_RED} />
+            <GlassPlate at={b.when} padX={48} padY={40}>
+              <FreedomCalendar variant="compact" width={CAL_W} freedomDay={city.freedomDay} at={b.when} endAt={b.when} flagAt={b.june} color={DEEP_RED} />
+            </GlassPlate>
           </Presence>
         </div>
       }
