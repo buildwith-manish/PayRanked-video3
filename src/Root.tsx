@@ -30,6 +30,7 @@ import {Part7, PART7_FRAMES} from './video3/parts/Part7';
 import {Part8, PART8_FRAMES} from './video3/parts/Part8';
 import {Part9, PART9_FRAMES} from './video3/parts/Part9';
 import {Full3, V3_FULL_FRAMES} from './video3/Full3';
+import {Video3Audio} from './video3/Video3Audio';
 
 /** Every composition goes through the same filmic grade (bloom, S-curve, split tone, lens dust). */
 const GradedVideo2: React.FC = () => (
@@ -37,6 +38,9 @@ const GradedVideo2: React.FC = () => (
     <Video2 />
   </Grade>
 );
+
+/** Soundtrack of V3-Full with no visuals: what the video 3 CI workflow (render-video3.yml) renders once to a wav. Same Video3Audio that Full3 mounts. */
+const V3AudioOnly: React.FC = () => <Video3Audio end={V3_FULL_FRAMES} />;
 
 export const Root: React.FC = () => (
   <>
@@ -76,6 +80,8 @@ export const Root: React.FC = () => (
     <Composition id="V3-P9" component={Part9} durationInFrames={PART9_FRAMES} width={W} height={H} fps={FPS} />
     {/* Video 3 master: all nine parts at their layout3 offsets (no intro, no audio yet) */}
     <Composition id="V3-Full" component={Full3} durationInFrames={V3_FULL_FRAMES} width={W} height={H} fps={FPS} />
+    {/* Video 3 soundtrack only (320x180, never drawn): voice + music + SFX exactly as inside V3-Full, rendered once by CI as one wav */}
+    <Composition id="V3-Audio" component={V3AudioOnly} durationInFrames={V3_FULL_FRAMES} width={320} height={180} fps={FPS} />
     <Composition id="V3-Components" component={ComponentSheet3} durationInFrames={COMPONENT_SHEET3_FRAMES} width={W} height={H} fps={FPS} />
     {/* Video 3 street map: country-to-city zoom for all ten cities, 4 s each (StreetMap) */}
     <Composition id="V3-StreetMap-Test" component={StreetMapTest} durationInFrames={STREETMAP_TEST_FRAMES} width={W} height={H} fps={FPS} />

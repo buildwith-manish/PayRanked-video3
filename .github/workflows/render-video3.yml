@@ -1,0 +1,291 @@
+name: Render Video 3
+
+# Video 3 (composition V3-Full) rendered as MANY small pieces on a work queue instead of 40 equal slices.
+#
+# Why: with 40 equal slices the whole render waits for the slowest slice (a map / 3D / camera-heavy stretch can take several
+# times longer than a simple one, while the other runners sit idle). Here the video is cut into ~130 small pieces (chunk_frames,
+# default 270 frames = 4.5 s) and only 40 run at a time (max-parallel: 40 = the Pro plan's concurrent-job limit). A runner that
+# finishes a piece takes the next waiting one, so heavy stretches simply keep their runner busy longer while the others work
+# through the rest. The total time is about (all the work / 40) plus one small piece, not (the slowest 825-frame slice).
+#
+# Audio: the pieces are video only (--muted). The soundtrack (V3-Audio = voice + music + SFX exactly as inside V3-Full) is
+# rendered ONCE in the `audio` job, so there are no audio joins at all, and is mixed in at the end at -14 LUFS.
+#
+# Quality: 4K (the 2x scale from remotion.config.ts), 60 fps, motion blur on, h264 crf 16, x264 preset fast, bt709.
+# A failed piece does not stop the others (fail-fast: false); use "Re-run failed jobs" and only the failed pieces render again.
+
+on:
+  workflow_dispatch:
+    inputs:
+      quality:
+        description: 'Quality (4K or 1080p)'
+        required: false
+        default: '4K'
+      chunk_frames:
+        description: 'Frames per piece (270 = 4.5 s, about 130 pieces; smaller = better balance but more setup overhead; max 256 pieces)'
+        required: false
+        default: '270'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      total: ${{ steps.plan.outputs.total }}
+      chunks: ${{ steps.plan.outputs.chunks }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Work out the pieces
+        id: plan
+        run: |
+          # Exact master length in render frames, straight from the code (V3_FULL_FRAMES in src/video3/Full3.tsx), so it cannot go stale.
+          cat > frames.ts <<'TS'
+          import {V3_FULL_FRAMES} from './src/video3/Full3';
+          console.log(V3_FULL_FRAMES);
+          TS
+          TOTAL=$(npx --yes tsx@4.19.2 frames.ts | tail -1)
+          rm -f frames.ts
+          echo "V3-Full = $TOTAL frames ($(python3 -c "print(round($TOTAL/60.0,2))") s)"
+          python3 - "$TOTAL" "${{ inputs.chunk_frames }}" <<'PY'
+          import json, math, os, sys
+          total, chunk = int(sys.argv[1]), int(sys.argv[2])
+          n = math.ceil(total / chunk)
+          if n > 256:                      # a matrix can hold at most 256 jobs
+              n = 256
+          per = math.ceil(total / n)       # near-equal pieces, last one may be shorter
+          pieces = []
+          for i in range(n):
+              a = i * per
+              b = min(a + per - 1, total - 1)
+              if a > total - 1:
+                  break
+              pieces.append({"id": i + 1, "start": a, "end": b})
+          print(f"{len(pieces)} pieces of up to {per} frames")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"total={total}\n")
+              f.write("chunks=" + json.dumps(pieces, separators=(",", ":")) + "\n")
+          PY
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    name: render ${{ matrix.id }} (frames ${{ matrix.start }}-${{ matrix.end }})
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Render piece
+        run: |
+          START=${{ matrix.start }}
+          END=${{ matrix.end }}
+          ID=${{ matrix.id }}
+          QUALITY="${{ inputs.quality }}"
+          mkdir -p out/clips
+
+          SCALE_FLAG=""
+          if [ "$QUALITY" = "1080p" ]; then
+            SCALE_FLAG="--scale=1"
+          fi
+
+          # --concurrency=$(nproc): as many browser tabs as the runner has cores (4 on a public repo, 2 on a private one; Remotion
+          # refuses more than the core count), so this works whichever the repo is.
+          CONC=$(nproc)
+          echo "Piece $ID: frames $START-$END at $QUALITY (x264 fast, crf 16, video only, concurrency $CONC)"
+          T0=$(date +%s)
+          npx remotion render src/index.ts V3-Full "out/clips/chunk-$ID.mp4" \
+            --frames=$START-$END \
+            --codec=h264 --crf=16 \
+            --x264-preset=fast \
+            --color-space=bt709 \
+            --muted \
+            --concurrency=$CONC \
+            --log=error \
+            $SCALE_FLAG
+          T1=$(date +%s)
+
+          # Validate the piece: duration = frames / 60, and not a stub file
+          FRAMES=$(( END - START + 1 ))
+          EXPECTED=$(python3 -c "print(round($FRAMES / 60.0, 3))")
+          ACTUAL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "out/clips/chunk-$ID.mp4" 2>/dev/null || echo 0)
+          SIZE=$(stat -c%s "out/clips/chunk-$ID.mp4" 2>/dev/null || echo 0)
+          echo "Rendered: ${ACTUAL}s (expected ${EXPECTED}s), ${SIZE} bytes, took $(( T1 - T0 )) s"
+          python3 -c "import sys; sys.exit(0 if abs(float('$ACTUAL') - float('$EXPECTED')) < 0.3 and $SIZE > 50000 else 1)" \
+            || { echo "ERROR: piece $ID has the wrong length or is too small"; exit 1; }
+
+          [ -s "$GITHUB_STEP_SUMMARY" ] || printf '| piece | frames | time | speed |\n|---|---|---|---|\n' >> "$GITHUB_STEP_SUMMARY"
+          # One line per piece in the run summary: seconds per frame shows which stretches are heavy (useful for tuning later)
+          python3 -c "print('| %d | %d-%d | %d s | %.2f s/frame |' % ($ID, $START, $END, $T1 - $T0, ($T1 - $T0) / $FRAMES))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload piece
+        uses: actions/upload-artifact@v4
+        with:
+          name: clips-chunk-${{ matrix.id }}
+          path: out/clips/*.mp4
+          retention-days: 7
+          overwrite: true
+
+  audio:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Render the whole soundtrack once (audio only, no video frames)
+        run: |
+          # V3-Audio = the soundtrack of V3-Full with no visuals (same voice, music crossfade, SFX cue sheet and ducking), so it takes minutes.
+          mkdir -p out
+          for attempt in 1 2 3; do
+            if npx remotion render src/index.ts V3-Audio out/audio.wav \
+              --codec=wav \
+              --concurrency=$(nproc) \
+              --timeout=1200000 \
+              --log=error; then
+              break
+            fi
+            if [ "$attempt" = "3" ]; then
+              echo "ERROR: soundtrack render failed 3 times"
+              exit 1
+            fi
+            echo "Soundtrack attempt $attempt failed - retrying..."
+            rm -f out/audio.wav
+            sleep 10
+          done
+
+      - name: Check the soundtrack length
+        run: |
+          EXPECTED=$(python3 -c "print(round(${{ needs.plan.outputs.total }} / 60.0, 3))")
+          ACTUAL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/audio.wav)
+          SIZE=$(stat -c%s out/audio.wav)
+          echo "soundtrack: ${ACTUAL}s (expected ${EXPECTED}s), ${SIZE} bytes"
+          python3 -c "import sys; sys.exit(0 if abs(float('$ACTUAL') - float('$EXPECTED')) < 0.25 and $SIZE > 1000000 else 1)" \
+            || { echo "ERROR: soundtrack length or size is wrong"; exit 1; }
+
+      - name: Upload soundtrack
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-track
+          path: out/audio.wav
+          retention-days: 7
+          overwrite: true
+
+  concat:
+    needs: [plan, render, audio]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Download all pieces
+        uses: actions/download-artifact@v4
+        with:
+          path: all-clips
+          pattern: clips-chunk-*
+          merge-multiple: true
+
+      - name: Download the soundtrack
+        uses: actions/download-artifact@v4
+        with:
+          name: audio-track
+          path: audio
+
+      - name: Join the pieces and mix in the soundtrack
+        env:
+          CHUNKS: ${{ needs.plan.outputs.chunks }}
+          TOTAL: ${{ needs.plan.outputs.total }}
+        run: |
+          # concat.txt in piece order; every piece must exist and have the right length
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          pieces = json.loads(os.environ['CHUNKS'])
+          bad = []
+          with open('concat.txt', 'w') as f:
+              for c in pieces:
+                  path = f"all-clips/chunk-{c['id']}.mp4"
+                  want = (c['end'] - c['start'] + 1) / 60.0
+                  try:
+                      got = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], text=True).strip())
+                  except Exception:
+                      bad.append(f"chunk-{c['id']}: MISSING"); continue
+                  if abs(got - want) > 0.3:
+                      bad.append(f"chunk-{c['id']}: {got:.2f}s, expected {want:.2f}s"); continue
+                  f.write(f"file '{path}'\n")
+          print(f"{len(pieces)} pieces expected, {len(pieces) - len(bad)} good")
+          if bad:
+              print("ERROR:\n  " + "\n  ".join(bad))
+              print("Use 'Re-run failed jobs' on this run: only the failed pieces render again.")
+              sys.exit(1)
+          PY
+
+          echo "Joining the video (stream copy, no audio)..."
+          # Every piece was rendered with identical settings and no audio, so the video is joined by stream copy: no second lossy encode.
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c copy -an video_only.mp4
+          V=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video_only.mp4)
+          A=$(ffprobe -v error -show_entries format=duration -of csv=p=0 audio/audio.wav)
+          echo "video ${V}s, soundtrack ${A}s"
+          python3 -c "import sys; sys.exit(0 if abs(float('$V') - float('$A')) < 0.25 else 1)" \
+            || { echo "ERROR: video and soundtrack lengths differ by more than 0.25 s"; exit 1; }
+
+          # Loudness for YouTube: measure the soundtrack, then encode it ONCE to AAC 320k at -14 LUFS / -1.5 dBTP (same targets as
+          # scripts/normalize_final.sh). linear=true keeps the dynamics; -ar 48000 because loudnorm works internally at 192 kHz.
+          stats=$(ffmpeg -hide_banner -nostats -i audio/audio.wav -af "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json" -f null - 2>&1 | sed -n '/^{/,/^}/p')
+          get() { printf '%s' "$stats" | python3 -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
+          echo "measured: integrated $(get input_i) LUFS, true peak $(get input_tp) dBTP, range $(get input_lra) LU"
+          ffmpeg -y -v error -i video_only.mp4 -i audio/audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -ar 48000 \
+            -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$(get input_i):measured_TP=$(get input_tp):measured_LRA=$(get input_lra):measured_thresh=$(get input_thresh):offset=$(get target_offset):linear=true" \
+            -movflags +faststart final_video.mp4
+          ls -la final_video.mp4
+          FINAL_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 final_video.mp4)
+          echo "Final video duration: ${FINAL_DUR}s (expected $(python3 -c "print(round($TOTAL / 60.0, 2))") s)"
+
+      - name: Upload final video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-video3
+          path: final_video.mp4
+          retention-days: 14
+          overwrite: true
