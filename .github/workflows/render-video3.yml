@@ -13,6 +13,8 @@ name: Render Video 3
 #
 # Quality: 4K (the 2x scale from remotion.config.ts), 60 fps, motion blur on, h264 crf 16, x264 preset fast, bt709.
 # A failed piece does not stop the others (fail-fast: false); use "Re-run failed jobs" and only the failed pieces render again.
+# Or start a NEW run and put the old run id in `resume_from_run`: pieces and the soundtrack that already exist there are reused
+# (artifacts are kept 7 days), only the missing ones are rendered, then everything is joined again.
 
 on:
   workflow_dispatch:
@@ -25,6 +27,14 @@ on:
         description: 'Frames per piece (270 = 4.5 s, about 130 pieces; smaller = better balance but more setup overhead; max 256 pieces)'
         required: false
         default: '270'
+      resume_from_run:
+        description: 'Run id of an earlier run whose finished pieces / soundtrack should be reused (only the missing ones are rendered). Empty = render everything'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read # needed to download artifacts of an earlier run
 
 jobs:
   plan:
@@ -86,22 +96,47 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.chunks) }}
     steps:
+      - name: Try this piece from the earlier run
+        if: ${{ inputs.resume_from_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: clips-chunk-${{ matrix.id }}
+          path: out/clips
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.resume_from_run }}
+        continue-on-error: true
+
+      - name: Is the piece already there?
+        id: have
+        run: |
+          F="out/clips/chunk-${{ matrix.id }}.mp4"
+          if [ -f "$F" ] && [ "$(stat -c%s "$F")" -gt 50000 ]; then
+            echo "have=true" >> "$GITHUB_OUTPUT"; echo "Reusing $F"
+          else
+            rm -f "$F"; echo "have=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.have.outputs.have != 'true'
         with:
           fetch-depth: 1
 
       - uses: actions/setup-node@v4
+        if: steps.have.outputs.have != 'true'
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.have.outputs.have != 'true'
         run: npm ci
 
       - name: Install ffmpeg
+        if: steps.have.outputs.have != 'true'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Render piece
+        if: steps.have.outputs.have != 'true'
         run: |
           START=${{ matrix.start }}
           END=${{ matrix.end }}
@@ -156,22 +191,46 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
+      - name: Try the soundtrack from the earlier run
+        if: ${{ inputs.resume_from_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: audio-track
+          path: out
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.resume_from_run }}
+        continue-on-error: true
+
+      - name: Is the soundtrack already there?
+        id: have
+        run: |
+          if [ -f out/audio.wav ] && [ "$(stat -c%s out/audio.wav)" -gt 1000000 ]; then
+            echo "have=true" >> "$GITHUB_OUTPUT"; echo "Reusing out/audio.wav"
+          else
+            rm -f out/audio.wav; echo "have=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.have.outputs.have != 'true'
         with:
           fetch-depth: 1
 
       - uses: actions/setup-node@v4
+        if: steps.have.outputs.have != 'true'
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.have.outputs.have != 'true'
         run: npm ci
 
       - name: Install ffmpeg
+        if: steps.have.outputs.have != 'true'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Render the whole soundtrack once (audio only, no video frames)
+        if: steps.have.outputs.have != 'true'
         run: |
           # V3-Audio = the soundtrack of V3-Full with no visuals (same voice, music crossfade, SFX cue sheet and ducking), so it takes minutes.
           mkdir -p out
@@ -193,6 +252,7 @@ jobs:
           done
 
       - name: Check the soundtrack length
+        if: steps.have.outputs.have != 'true'
         run: |
           EXPECTED=$(python3 -c "print(round(${{ needs.plan.outputs.total }} / 60.0, 3))")
           ACTUAL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/audio.wav)
