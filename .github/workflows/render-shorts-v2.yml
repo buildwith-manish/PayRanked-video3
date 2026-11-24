@@ -1,10 +1,11 @@
 name: Render Shorts v2
 
-# 5 Shorts x the chosen variants (default only youtube = 5 jobs; all three = 15 jobs). The secret check runs first. Only the youtube
-# variants are ever uploaded (as PRIVATE videos, with their cover); facebook and instagram stay workflow artifacts.
+# 5 Shorts x the chosen variants (default all three = 15 jobs; ["youtube"] = 5 jobs). Every MP4 is a downloadable artifact, and one
+# bundle artifact v2-shorts-all holds all of them. The secret check runs first. Only the youtube
+# variants are ever uploaded (as PRIVATE videos, with their cover); facebook and instagram are only downloadable (artifacts, 30 days).
 on:
   # Same trigger style as upload-video2.yml: pushing a change to this file starts a run on this branch (the workflow only lives here, so the
-  # Actions tab cannot dispatch it). Re-run from the run's page ("Re-run all jobs"); each re-run that uploads makes 5 new private videos.
+  # Actions tab cannot dispatch it). A push renders only; it uploads to YouTube only when the commit message contains [upload] (so a plain push or re-run never makes duplicate videos).
   push:
     branches: [video-2-shorts]
     paths: ['.github/workflows/render-shorts-v2.yml']
@@ -15,9 +16,9 @@ on:
         required: true
         default: 'video-2-shorts'
       variants:
-        description: 'Variants to render, as a JSON list: ["youtube"] (5 jobs, default) or ["youtube","facebook","instagram"] (15 jobs)'
+        description: 'Variants to render, as a JSON list: ["youtube"] (5 jobs) or all three (15 jobs, default)'
         required: true
-        default: '["youtube"]'
+        default: '["youtube","facebook","instagram"]'
       upload_youtube:
         description: 'Upload the youtube variants to YouTube as private videos (needs the YOUTUBE_* secrets)'
         required: true
@@ -43,7 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         short: [1, 2, 3, 4, 5]
-        variant: ${{ fromJSON(inputs.variants || '["youtube"]') }}
+        variant: ${{ fromJSON(inputs.variants || '["youtube","facebook","instagram"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,11 +83,11 @@ jobs:
         with:
           name: v2-short-${{ matrix.short }}-${{ matrix.variant }}
           path: out/shorts/v2-short-${{ matrix.short }}-${{ matrix.variant }}.mp4
-          retention-days: 7
+          retention-days: 30
 
   upload-youtube:
     needs: render
-    if: ${{ (inputs.upload_youtube || 'true') == 'true' && contains(inputs.variants || '["youtube"]', 'youtube') }}
+    if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[upload]')) || (github.event_name == 'workflow_dispatch' && inputs.upload_youtube == 'true')) && contains(inputs.variants || '["youtube","facebook","instagram"]', 'youtube') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -103,3 +104,20 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: python3 scripts/upload-shorts-youtube.py
+
+  bundle:
+    needs: render
+    if: ${{ always() && needs.render.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v2-short-*
+          path: all
+          merge-multiple: true
+      - run: ls -l all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-shorts-all
+          path: all/*.mp4
+          retention-days: 30
