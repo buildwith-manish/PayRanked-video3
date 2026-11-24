@@ -1,0 +1,72 @@
+name: Upload Video 2 to YouTube
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run ID holding the final-video artifact'
+        required: false
+        default: '44890016498'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download rendered video
+        uses: actions/download-artifact@v4
+        with:
+          name: final-video
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .
+
+      - name: Upload to YouTube (private)
+        env:
+          CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, os
+          cs = json.loads(os.environ['CLIENT_SECRET'])
+          info = cs.get("installed", cs.get("web", {}))
+          r = subprocess.run(["curl","-s","-X","POST","https://oauth2.googleapis.com/token",
+              "-d",f"client_id={info.get('client_id','')}","-d",f"client_secret={info.get('client_secret','')}",
+              "-d",f"refresh_token={os.environ['REFRESH_TOKEN']}","-d","grant_type=refresh_token"],
+              capture_output=True, text=True)
+          at = json.loads(r.stdout).get("access_token","")
+          if not at:
+              print("No access token:", r.stdout[:300]); exit(1)
+          print("Got token")
+          desc = open('video-2-description.txt', encoding='utf-8').read().strip()
+          meta = {"snippet":{"title":"Same Salary, Different City: Where Your Paycheck Really Goes Furthest | PayRanked",
+                             "description":desc,
+                             "tags":["salary","cost of living","purchasing power","metro areas","rent","finance","data visualization","payranked"],
+                             "categoryId":"24"},
+                  "status":{"privacyStatus":"private","selfDeclaredMadeForKids":False}}
+          r1 = subprocess.run(["curl","-s","-i","-X","POST",
+              "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+              "-H",f"Authorization: Bearer {at}","-H","Content-Type: application/json","-d",json.dumps(meta)],
+              capture_output=True, text=True)
+          uu = None
+          for line in r1.stdout.split("\n"):
+              if line.lower().startswith("location:"): uu = line.split(":",1)[1].strip(); break
+          if not uu:
+              print("No upload URL:", r1.stdout[:600]); exit(1)
+          print(f"Uploading {os.path.getsize('final_video.mp4')/1e6:.1f} MB...")
+          r2 = subprocess.run(["curl","-s","-X","PUT","-H","Content-Type: video/mp4",
+              "--data-binary","@final_video.mp4",uu], capture_output=True, text=True, timeout=3600)
+          try:
+              vid = json.loads(r2.stdout).get("id","")
+              print(f"UPLOADED: https://www.youtube.com/watch?v={vid}" if vid else f"Response: {r2.stdout[:400]}")
+              if not vid: exit(1)
+          except ValueError:
+              print(f"Response: {r2.stdout[:400]}"); exit(1)
+          PY

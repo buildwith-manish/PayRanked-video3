@@ -1,0 +1,12 @@
+Two people earn the same salary in different cities. Which one is really better off? I ranked ten big US metro areas by what a paycheck is worth after local prices, then added rent and median wages. Tell me in the comments which city surprised you most.
+
+HOW THIS WAS CALCULATED
+Value = salary x 100 / the metro's price level (BEA Regional Price Parity, US average = 100). Above 100 means higher prices than average, so the same pay buys less. Data year: 2024, metro areas rather than city limits.
+The wage-adjusted ranking is my own calculation, not an official statistic: each metro's median wage from the Bureau of Labor Statistics, divided by the price level.
+
+DATA SOURCES
+Price levels: U.S. Bureau of Economic Analysis, Regional Price Parities for metropolitan areas (2024)
+Rent: U.S. Census Bureau
+Wages: U.S. Bureau of Labor Statistics, median wage by metropolitan area
+
+This is general information, not financial advice. Your own situation will differ.
