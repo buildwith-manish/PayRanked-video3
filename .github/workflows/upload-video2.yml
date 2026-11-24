@@ -38,7 +38,14 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, subprocess, os
-          cs = json.loads(os.environ['CLIENT_SECRET'])
+          raw = os.environ.get('CLIENT_SECRET','')
+          rt = os.environ.get('REFRESH_TOKEN','')
+          try:
+              cs = json.loads(raw)
+          except Exception as e:
+              print(f"::error::CLIENT_SECRET is not JSON (len={len(raw)}, starts_with_brace={raw.strip()[:1]=='{'}, err={type(e).__name__}); REFRESH_TOKEN len={len(rt)}")
+              exit(1)
+          print("::notice::CLIENT_SECRET JSON keys=" + ",".join(cs.keys()) + " inner=" + ",".join((cs.get('installed') or cs.get('web') or {}).keys()))
           info = cs.get("installed", cs.get("web", {}))
           r = subprocess.run(["curl","-s","-X","POST","https://oauth2.googleapis.com/token",
               "-d",f"client_id={info.get('client_id','')}","-d",f"client_secret={info.get('client_secret','')}",
