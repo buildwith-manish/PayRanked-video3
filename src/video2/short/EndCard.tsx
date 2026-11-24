@@ -165,7 +165,7 @@ const YouTubeEndCard: React.FC = () => {
 // long video's thumbnail (same morph as the YouTube card). About 3 s of demo inside the 4 s card.
 // ---------------------------------------------------------------------------------------------------------------------
 /** What the link looks like in the pinned comment. Cosmetic: the real link is whatever you paste into the real comment. Edit to match it. */
-export const FB_LINK_TEXT = 'facebook.com/PayRanked/videos';
+export const FB_LINK_TEXT = 'youtu.be/g4A4-Y7UF4I';
 
 const FB_T = {head: 4, hero: 20, panel: 22, ui: 28, bar: 32, finger: 34, push: 36, tap: 46, sheet: 48, sheetEnd: 58, finger2: 54, push2: 56, tap2: 68, open: 71, openEnd: 90, end: 120};
 const FB_CUES: Cue[] = [
