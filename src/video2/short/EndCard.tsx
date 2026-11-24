@@ -3,7 +3,9 @@
  * button tap, the Facebook comment-and-pinned-link tap, and the Instagram bio-link tap. 4 s (SHORT_CTA_SECONDS). Each demo ends
  * on the long video's thumbnail, so the viewer sees exactly what to tap.
  *
- * TODO before publishing: LONG_VIDEO_TITLE and public/thumbnail-video2.jpg are PLACEHOLDERS for the Video 2 title and thumbnail.
+ * LONG_VIDEO_TITLE is the Video 2 title; the thumbnail is public/thumbnail-video2.jpg.
+ * Safe zone (x 60-940, y 220-1500): the demo panel is drawn PANEL_SCALE smaller and 40 px left of centre, so it fills x 104-896 at rest and
+ * still stays inside x 60-940 at the camera push (1.1x about x = 540). The headline starts at y 230.
  */
 import React from 'react';
 import {AbsoluteFill, Img, staticFile} from 'remotion';
@@ -40,7 +42,7 @@ const mmss = (frames: number) => {
 /** The channel handle and the long video's title as the real button shows them: on a phone the title is cut with "..." after about 40
  *  characters of this pill, so the full title is kept here and CSS does the cutting. */
 export const CHANNEL_HANDLE = '@PayRanked';
-export const LONG_VIDEO_TITLE = 'Same $50,000 Salary, $6,900 Apart: 10 US Cities Ranked'; // PLACEHOLDER: replace with the real Video 2 title
+export const LONG_VIDEO_TITLE = 'Your $50K Salary Is Only Worth $43.8K in This US City';
 
 const Y_T = {head: 4, hero: 20, panel: 22, ui: 30, pill: 38, finger: 46, push: 50, tap: 68, open: 71, openEnd: 94, end: 120};
 const Y_CUES: Cue[] = [
@@ -53,6 +55,8 @@ const Y_CUES: Cue[] = [
   {sfx: 'shimmer', at: Y_T.openEnd + 2, gain: 0.22, hero: true}, // a small shimmer as it lands
 ];
 const PANEL_W = 880;
+const PANEL_LEFT = 60; // panel box x 60-940; PANEL_SCALE about its top centre (x 500) makes it x 104-896
+const PANEL_SCALE = 0.9;
 const PANEL_H0 = 330; // the channel block
 const PANEL_H1 = 560; // after the thumbnail opens (16:9 at 800 px wide = 450 px, plus padding)
 
@@ -111,12 +115,12 @@ const YouTubeEndCard: React.FC = () => {
   return (
     <AbsoluteFill style={{background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy2} 55%, ${C.navy3} 100%)`, opacity: fade}}>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: `540px ${640 + PILL_TOP + 42}px`}}>
-        <div style={{position: 'absolute', left: 40, right: 40, top: 200, textAlign: 'center'}}>
+        <div style={{position: 'absolute', left: 40, right: 40, top: 230, textAlign: 'center'}}>
           <Headline start={Y_T.head} />
         </div>
 
         {/* the demo panel: black, like the bottom of a Short */}
-        <div style={{position: 'absolute', left: (1080 - PANEL_W) / 2, top: 640, width: PANEL_W, height: panelH, borderRadius: 40, background: '#000', border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, Y_T.panel, Y_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${0.92 + 0.08 * panelIn})`, overflow: 'hidden'}}>
+        <div style={{position: 'absolute', left: PANEL_LEFT, top: 640, transformOrigin: '50% 0', width: PANEL_W, height: panelH, borderRadius: 40, background: '#000', border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, Y_T.panel, Y_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${(0.92 + 0.08 * panelIn) * PANEL_SCALE})`, overflow: 'hidden'}}>
           {/* channel row: avatar, handle, Subscribe */}
           <div style={{position: 'absolute', left: 40, right: 40, top: 40, display: 'flex', alignItems: 'center', gap: 22, opacity: uiIn * uiOut}}>
             <Img src={staticFile('profile.png')} style={{width: 96, height: 96, borderRadius: 48, objectFit: 'cover', flex: 'none'}} />
@@ -222,11 +226,11 @@ const FacebookEndCard: React.FC = () => {
   return (
     <AbsoluteFill style={{background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy2} 55%, ${C.navy3} 100%)`, opacity: fade}}>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: `540px ${640 + 260}px`}}>
-        <div style={{position: 'absolute', left: 40, right: 40, top: 200, textAlign: 'center'}}>
+        <div style={{position: 'absolute', left: 40, right: 40, top: 230, textAlign: 'center'}}>
           <Headline start={FB_T.head} />
         </div>
 
-        <div style={{position: 'absolute', left: (1080 - PANEL_W) / 2, top: 640, width: PANEL_W, height: panelH, borderRadius: 40, background: FB.bg, border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, FB_T.panel, FB_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${0.92 + 0.08 * panelIn})`, overflow: 'hidden'}}>
+        <div style={{position: 'absolute', left: PANEL_LEFT, top: 640, transformOrigin: '50% 0', width: PANEL_W, height: panelH, borderRadius: 40, background: FB.bg, border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, FB_T.panel, FB_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${(0.92 + 0.08 * panelIn) * PANEL_SCALE})`, overflow: 'hidden'}}>
           {/* stage 1: the page row (avatar, name, Follow) and the comment bar */}
           <div style={{position: 'absolute', left: 40, right: 40, top: 40, display: 'flex', alignItems: 'center', gap: 22, opacity: s1}}>
             <Img src={staticFile('profile.png')} style={{width: 96, height: 96, borderRadius: 48, objectFit: 'cover', flex: 'none'}} />
@@ -352,11 +356,11 @@ const InstagramEndCard: React.FC = () => {
   return (
     <AbsoluteFill style={{background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy2} 55%, ${C.navy3} 100%)`, opacity: fade}}>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: `540px ${640 + 300}px`}}>
-        <div style={{position: 'absolute', left: 40, right: 40, top: 200, textAlign: 'center'}}>
+        <div style={{position: 'absolute', left: 40, right: 40, top: 230, textAlign: 'center'}}>
           <Headline start={IG_T.head} />
         </div>
 
-        <div style={{position: 'absolute', left: (1080 - PANEL_W) / 2, top: 640, width: PANEL_W, height: panelH, borderRadius: 40, background: IGC.bg, border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, IG_T.panel, IG_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${0.92 + 0.08 * panelIn})`, overflow: 'hidden'}}>
+        <div style={{position: 'absolute', left: PANEL_LEFT, top: 640, transformOrigin: '50% 0', width: PANEL_W, height: panelH, borderRadius: 40, background: IGC.bg, border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, IG_T.panel, IG_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${(0.92 + 0.08 * panelIn) * PANEL_SCALE})`, overflow: 'hidden'}}>
           {/* stage 1: the profile. No post / follower / following counts. */}
           <div style={{position: 'absolute', inset: 0, opacity: s1}}>
             <Img src={staticFile('profile.png')} style={{position: 'absolute', left: 40, top: 36, width: 120, height: 120, borderRadius: 60, objectFit: 'cover'}} />
