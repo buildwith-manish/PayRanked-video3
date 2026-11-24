@@ -17,13 +17,21 @@ import {C} from '../../theme';
 import {toReal} from '../../clock';
 import {SfxTrack} from '../../audio/Sfx';
 import {VIDEO2_CUES} from '../sfx2';
-import {CtaVariant, SHORT_CTA_FRAMES, ShortEndCard} from './EndCard';
+import {CtaVariant, SHORT_CTA_FRAMES, ShortEndCard, ShortEndCardAudio} from './EndCard';
 import {HOOK_DESIGN, hookCues} from './ShortHook';
 import {ShortMusic, ShortVoice} from './ShortAudio';
 import {OpenLoop} from './OpenLoop';
 
 /** A frame number on the long video's timeline that has no voice, so the hook's sound is never ducked by words that are not there. */
 const NO_VOICE = 10_000_000;
+
+/**
+ * When true (set by the "Short*-Audio*" compositions in Root.tsx) a Short draws nothing and plays only its sound sources: the music bed, the hook
+ * cues, the voice-over and scene cues, and the end card cues. Same sources on the same timeline, so the audio is identical, but Remotion has no
+ * heavy frames to step through (rendering the audio of the real Short is as slow as rendering its video). Used by the CI split render.
+ * If a sound source is ever added to a Short, add it to the audio branch below too.
+ */
+export const AudioOnlyContext = React.createContext(false);
 
 export type ShortLoop = {lines: string[]; frames: number};
 
@@ -42,9 +50,27 @@ export const ShortShell: React.FC<{
   loop?: ShortLoop;
   children: React.ReactNode;
 }> = ({name, from, frames, cta = 'youtube', mood = 0.3, grid = 1, glowY = 1000, hook, loop, children}) => {
+  const audioOnly = React.useContext(AudioOnlyContext);
   const cues = VIDEO2_CUES.filter((c) => c.at >= from && c.at < from + frames).map((c) => ({...c, at: c.at - from}));
   const loopFrames = loop?.frames ?? 0;
   const bgFrames = HOOK_DESIGN + frames + loopFrames;
+  if (audioOnly) {
+    return (
+      <AbsoluteFill>
+        <ShortMusic offset={from} hook={HOOK_DESIGN} frames={frames} total={shortTotal(frames, loopFrames)} />
+        <Sequence from={0} durationInFrames={toReal(HOOK_DESIGN)} name={`${name} hook sound`}>
+          <SfxTrack cues={hookCues()} offset={NO_VOICE} />
+        </Sequence>
+        <Sequence from={toReal(HOOK_DESIGN)} durationInFrames={toReal(frames)} name={`${name} voice`}>
+          <ShortVoice offset={from} frames={frames} />
+          <SfxTrack cues={cues} offset={from} />
+        </Sequence>
+        <Sequence from={toReal(HOOK_DESIGN + frames + loopFrames)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name={`${name} end card sound`}>
+          <ShortEndCardAudio variant={cta} />
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill style={{backgroundColor: C.navy3}}>
       <Grade>

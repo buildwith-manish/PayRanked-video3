@@ -81,14 +81,14 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci
-      - name: Render the sound (body wav + the 3 end-card sounds, audio only)
+      - name: Render the sound (body wav + the 3 end-card sounds, from the sound-only Short-Audio compositions, no visuals so it takes minutes)
         run: |
           mkdir -p out
-          npx remotion render src/index.ts "Short${{ matrix.short }}-Vertical" out/body.wav \
+          npx remotion render src/index.ts "Short${{ matrix.short }}-Audio" out/body.wav \
             --codec=wav --frames=0-$(( ${{ matrix.s }} - 1 )) --gl=swangle --concurrency=4 --log=error
           for pair in youtube: facebook:-Social instagram:-Instagram; do
             V="${pair%%:*}"; SUF="${pair#*:}"
-            npx remotion render src/index.ts "Short${{ matrix.short }}-Vertical${SUF}" "out/tail-$V.wav" \
+            npx remotion render src/index.ts "Short${{ matrix.short }}-Audio${SUF}" "out/tail-$V.wav" \
               --codec=wav --frames=${{ matrix.s }}-${{ matrix.last }} --gl=swangle --concurrency=4 --log=error
           done
           ls -l out

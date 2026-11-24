@@ -17,6 +17,7 @@ import {Short1, SHORT1_FRAMES} from './video2/short/Short1';
 import {Short2, SHORT2_FRAMES} from './video2/short/Short2';
 import {CityShort, cityShortFrames} from './video2/short/CityShort';
 import {SHORT_W, SHORT_H} from './video2/short/ColdOpenVertical';
+import {AudioOnlyContext} from './video2/short/ShortShell';
 import type {CtaVariant} from './video2/short/EndCard';
 import {ComponentSheet3, COMPONENT_SHEET3_FRAMES} from './video3/ComponentSheet';
 import {StreetMapTest, STREETMAP_TEST_FRAMES} from './video3/map/StreetMapTest';
@@ -38,6 +39,13 @@ const SHORT_CITIES = [
   {n: 4, rank: 5},
   {n: 5, rank: 2},
 ];
+
+/** A Short with only its sound (no visuals): the "Short*-Audio*" compositions, rendered by the CI split render (render-shorts-v2-fast.yml). */
+const AudioOnlyShort: React.FC<{which: 'short1' | 'short2' | 'city'; rank?: number; cta: CtaVariant}> = ({which, rank = 0, cta}) => (
+  <AudioOnlyContext.Provider value>
+    {which === 'short1' ? <Short1 cta={cta} /> : which === 'short2' ? <Short2 cta={cta} /> : <CityShort rank={rank} cta={cta} />}
+  </AudioOnlyContext.Provider>
+);
 
 /** Every composition goes through the same filmic grade (bloom, S-curve, split tone, lens dust). */
 const GradedVideo2: React.FC = () => (
@@ -69,6 +77,17 @@ export const Root: React.FC = () => (
         <Composition key={`s${n}-${cta}`} id={`Short${n}-Vertical${cta === 'youtube' ? '' : cta === 'social' ? '-Social' : '-Instagram'}`} component={CityShort} durationInFrames={toReal(cityShortFrames(rank))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{rank, cta}} />
       )),
     )}
+    {/* Sound-only twins of every Short (same length, tiny frame, no visuals): Short{n}-Audio, -Audio-Social (Facebook), -Audio-Instagram */}
+    {(['youtube', 'social', 'instagram'] as CtaVariant[]).flatMap((cta) => {
+      const suf = cta === 'youtube' ? '' : cta === 'social' ? '-Social' : '-Instagram';
+      return [
+        <Composition key={`a1-${cta}`} id={`Short1-Audio${suf}`} component={AudioOnlyShort} durationInFrames={toReal(SHORT1_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{which: 'short1' as const, cta}} />,
+        <Composition key={`a2-${cta}`} id={`Short2-Audio${suf}`} component={AudioOnlyShort} durationInFrames={toReal(SHORT2_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{which: 'short2' as const, cta}} />,
+        ...SHORT_CITIES.map(({n, rank}) => (
+          <Composition key={`a${n}-${cta}`} id={`Short${n}-Audio${suf}`} component={AudioOnlyShort} durationInFrames={toReal(cityShortFrames(rank))} width={320} height={180} fps={FPS} defaultProps={{which: 'city' as const, rank, cta}} />
+        )),
+      ];
+    })}
     <Composition id="StyleFrame" component={StyleFrame} durationInFrames={240} width={W} height={H} fps={FPS} />
     {/* Video 3 component review sheet: CityFrame (page 1) and every other component (page 2), over Background + Grade */}
     {/* Video 3 part 1: cold open, rule, three things (clips v3_01 to v3_05) */}

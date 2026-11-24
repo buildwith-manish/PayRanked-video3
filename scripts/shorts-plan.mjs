@@ -27,6 +27,11 @@ for (const n of [1, 2, 3, 4, 5]) {
     if (c.width !== 1080 || c.height !== 1920 || c.fps !== 60) throw new Error(`Short${n} ${v}: expected 1080x1920 at 60 fps, got ${c.width}x${c.height} at ${c.fps}`);
     frames[v] = c.durationInFrames;
   }
+  // the sound-only twin (Short{n}-Audio*) must be exactly as long as the picture, or the sound would drift
+  for (const [v, suf] of Object.entries(SUFFIX)) {
+    const a = await selectComposition({serveUrl, id: `Short${n}-Audio${suf}`, chromiumOptions: {gl: 'swangle'}, logLevel: 'error'});
+    if (a.durationInFrames !== frames[v] || a.fps !== 60) throw new Error(`Short${n}-Audio${suf}: ${a.durationInFrames} frames at ${a.fps} fps, the picture has ${frames[v]} at 60`);
+  }
   const total = frames.youtube;
   if (frames.facebook !== total || frames.instagram !== total) throw new Error(`Short${n}: the three variants differ in length ${JSON.stringify(frames)}`);
   shorts.push({short: n, total, s: total - CTA_REAL_FRAMES, last: total - 1});

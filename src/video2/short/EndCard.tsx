@@ -466,3 +466,8 @@ export const ShortEndCard: React.FC<{variant?: CtaVariant}> = ({variant = 'youtu
     <LoopFade />
   </AbsoluteFill>
 );
+
+/** Only the SOUND of the end card of a version (its SfxTrack cues, the same ones the cards above play), for the sound-only Shorts (see ShortShell AudioOnlyContext). */
+export const ShortEndCardAudio: React.FC<{variant?: CtaVariant}> = ({variant = 'youtube'}) => (
+  <SfxTrack cues={variant === 'youtube' ? Y_CUES : variant === 'social' ? FB_CUES : IG_CUES} offset={10_000_000} />
+);
