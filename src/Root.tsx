@@ -32,6 +32,13 @@ import {Part9, PART9_FRAMES} from './video3/parts/Part9';
 import {Full3, V3_FULL_FRAMES} from './video3/Full3';
 import {Video3Audio} from './video3/Video3Audio';
 
+/** The three city Shorts: Short number -> countdown rank (New York #8, Phoenix #5, Atlanta #2). */
+const SHORT_CITIES = [
+  {n: 3, rank: 8},
+  {n: 4, rank: 5},
+  {n: 5, rank: 2},
+];
+
 /** Every composition goes through the same filmic grade (bloom, S-curve, split tone, lens dust). */
 const GradedVideo2: React.FC = () => (
   <Grade>
@@ -55,14 +62,11 @@ export const Root: React.FC = () => (
     <Composition id="Short2-Vertical" component={Short2} durationInFrames={toReal(SHORT2_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'youtube' as CtaVariant}} />
     <Composition id="Short2-Vertical-Social" component={Short2} durationInFrames={toReal(SHORT2_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
     <Composition id="Short2-Vertical-Instagram" component={Short2} durationInFrames={toReal(SHORT2_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
-    {/* one Short per countdown city, #10 .. #1 (pass --props '{"cta":"social"}' for the Facebook / Instagram end cards) */}
-    {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((rank) => (
-      <Composition key={rank} id={`Short-City${rank}`} component={CityShort} durationInFrames={toReal(cityShortFrames(rank))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{rank, cta: 'youtube' as CtaVariant}} />
-    ))}
-    {/* Short N (N >= 3) = countdown city #(13 - N): Short 3 = #10 Miami, Short 4 = #9, ... (same composition as Short-City<rank>) */}
-    {[3, 4, 5].flatMap((n) =>
+    {/* Shorts 3 to 5: one countdown city each, Short 3 = New York (#8), Short 4 = Phoenix (#5), Short 5 = Atlanta (#2).
+        Same three end-card variants as Shorts 1 and 2 (-Social = Facebook). The other countdown ranks have no Short. */}
+    {SHORT_CITIES.flatMap(({n, rank}) =>
       (['youtube', 'social', 'instagram'] as CtaVariant[]).map((cta) => (
-        <Composition key={`s${n}-${cta}`} id={`Short${n}-Vertical${cta === 'youtube' ? '' : cta === 'social' ? '-Social' : '-Instagram'}`} component={CityShort} durationInFrames={toReal(cityShortFrames(13 - n))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{rank: 13 - n, cta}} />
+        <Composition key={`s${n}-${cta}`} id={`Short${n}-Vertical${cta === 'youtube' ? '' : cta === 'social' ? '-Social' : '-Instagram'}`} component={CityShort} durationInFrames={toReal(cityShortFrames(rank))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{rank, cta}} />
       )),
     )}
     <Composition id="StyleFrame" component={StyleFrame} durationInFrames={240} width={W} height={H} fps={FPS} />
