@@ -34,10 +34,11 @@ const STACK_BASE: [number, number] = [STACK_LEFT + 85, STACK_TOP + 326];
 const PIN_FROM: [number, number] = [STACK_BASE[0], STACK_BASE[1] + A_DROP];
 const PIN_TO: [number, number] = [540 + (STACK_BASE[0] - 540) * (1 - A_SHRINK), STACK_TOP + (STACK_BASE[1] - STACK_TOP) * (1 - A_SHRINK)];
 
-export const CityVertical: React.FC<{rank: number}> = ({rank}) => {
+export const CityVertical: React.FC<{rank: number; frames?: number}> = ({rank, frames}) => {
   const f = useDesignFrame();
   const m = byRank(rank);
-  const {g: cg, tPower, tDial, tRentBar, tGoodsBar, tServBar, tRent, tWin, tRemember, tTail, tTail2} = cityBeats(rank);
+  const {g: cg0, tPower, tDial, tRentBar, tGoodsBar, tServBar, tRent, tWin, tRemember, tTail, tTail2} = cityBeats(rank);
+  const cg = {...cg0, frames: frames ?? cg0.frames}; // the Short may end the scene early (a cut): the map's fade-out and the closing card follow the cut
   const power = m.buyingPower50k;
   const diff = power - 50000;
   const good = diff >= 0, atAvg = diff === 0;
@@ -45,6 +46,8 @@ export const CityVertical: React.FC<{rank: number}> = ({rank}) => {
   const recede = tween(f, tDial, MOTION.recedeFrames, glide);     // A settles small once the dial starts
   const tail = tween(f, tTail - 6, 14, glide);                    // B dims behind the closing card
   const showTail = tTail <= cg.frames - 30;
+  // the first thing of block B on screen. The bars are cued to the words 'rent', 'goods' and 'services', which some scripts say before the 'price' word that cues the dial (Phoenix), so it is not always the dial.
+  const firstB = Math.min(tDial, tRentBar, tGoodsBar, tServBar);
   const longName = safeName(m).length > 10;
   const srcItems = [
     {at: tPower + 24, text: SRC.beaCalc},
@@ -79,7 +82,7 @@ export const CityVertical: React.FC<{rank: number}> = ({rank}) => {
 
       {/* A, lower half: salary vs what it buys here, two bars that fill the space under the hero until the dial starts */}
       {(() => {
-        const vis = tween(f, tPower + 4, 16, glide) * (1 - tween(f, tDial - 4, 10, glide));
+        const vis = tween(f, tPower + 4, 16, glide) * (1 - tween(f, firstB - 4, 10, glide)); // gone before the first B element, so the two never overlap
         if (vis <= 0.001) return null;
         const k = tween(f, tPower + 10, 34, roll);
         const now = 50000 + diff * k;

@@ -11,12 +11,15 @@ import {ShortShell, shortTotal} from './ShortShell';
 import {ROLE} from '../system';
 import {C} from '../../theme';
 import {byRank} from '../layout';
+import {loopOf, planFor, sceneFrames} from './plan';
 import {Captions} from './Captions';
 import type {CtaVariant} from './EndCard';
 
-const cold = () => coldBeats().g; // the first group of the long video: from 0, 862 design frames (28.7 s)
-export const SHORT1_COLD_FRAMES = cold().frames;
-export const SHORT1_FRAMES = shortTotal(SHORT1_COLD_FRAMES); // design frames
+const cold = () => coldBeats().g; // the first group of the long video: from 0 (862 design frames, 28.7 s, with "Let's start at the bottom.")
+const PLAN = planFor(1);
+/** The Short stops where the voice finishes "...stops winning once I add one more number." (end of the fourth clip): the last clip and its title stay in the long video. */
+export const SHORT1_COLD_FRAMES = sceneFrames(PLAN);
+export const SHORT1_FRAMES = shortTotal(SHORT1_COLD_FRAMES, loopOf(PLAN).frames); // design frames
 
 export const Short1: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => {
   const g = cold();
@@ -24,7 +27,7 @@ export const Short1: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => {
   const gap = byRank(1).buyingPower50k - byRank(10).buyingPower50k;
   const hook = <ShortHook top={785} lines={[{text: 'Same $50,000 salary. Two cities.', size: 34, color: C.muted, caps: true}, {text: '{n} apart', size: 100, color: ROLE.loss, count: {from: 0, to: gap}, hot: true}]} />;
   return (
-    <ShortShell name="Short 1 cold open" from={g.from} frames={SHORT1_COLD_FRAMES} cta={cta} mood={0} grid={0.35} glowY={900} hook={hook}>
+    <ShortShell name="Short 1 cold open" from={g.from} frames={SHORT1_COLD_FRAMES} cta={cta} mood={0} grid={0.35} glowY={900} hook={hook} loop={loopOf(PLAN)}>
       <ColdOpenVertical />
       {/* under the two cards: the voice-over as captions */}
       <Captions shots={g.shots} from={g.from} y={1490} />
