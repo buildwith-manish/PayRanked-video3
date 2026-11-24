@@ -1,15 +1,14 @@
 /**
- * The hook: the first 2.5 s of every Short. A viewer decides in about a second whether to stay, so the first frame already carries a
+ * The hook: the first 2.6 s (HOOK_SECONDS) of every Short, with NO voice-over: only the background, this text, hookCues() and the music bed. A viewer decides in about a second whether to stay, so the first frame already carries a
  * claim, and a number moves right away (it counts, then lands with a small impact) instead of a title that just sits there.
  *
  *   - lines rise from behind a mask one after another (4 frames apart), the first one immediately
  *   - a line with `count` races from one dollar figure to another on the `roll` curve and lands with a pulse and a glow
- *   - the block pushes in slowly while it is on screen, sits on a soft scrim so it reads over the map, then lifts away as the scene's
- *     own content takes over (the voice-over starts under it at about 1.5 s)
+ *   - the block pushes in slowly while it is on screen, sits on a soft scrim, then lifts away as the scene (and its voice-over) starts
  *   - hookCues(): a soft swish as it arrives and one impact as the number lands, on the same frames as the picture
  *
- * `top` is chosen per Short so the hook sits in free space (above the coin stack in a city Short, above the cards in Short 1,
- * in the gap between the dial and its reading in Short 2).
+ * ShortShell runs the hook on its own clock before the scene, so `top` just centres the block in the safe zone (y 220 to 1500).
+ * No line may have more than MAX_HOOK_WORDS words (`{n}` counts as one): a longer one throws, so a render fails instead of shipping it.
  */
 import React from 'react';
 import {useDesignFrame} from '../../clock';
@@ -31,7 +30,11 @@ export type HookLine = {
   hot?: boolean;
 };
 
-export const HOOK_FRAMES = 74; // design frames the hook is fully on screen (about 2.5 s), then 12 frames to leave
+export const HOOK_SECONDS = 2.6;
+export const HOOK_DESIGN = Math.round(HOOK_SECONDS * 30); // 78 design frames: the whole silent hook segment
+const LEAVE = 12; // frames the text takes to lift away, ending exactly when the scene starts
+export const HOOK_FRAMES = HOOK_DESIGN - LEAVE; // design frames the hook is fully on screen
+export const MAX_HOOK_WORDS = 7;
 const COUNT_FRAMES = 30;
 const LEAD = 7; // the hook's clock runs this many frames ahead, so frame 0 already shows the first line
 const LAND = 12; // frames after a count starts when the `roll` curve has covered ~all of its distance
@@ -72,14 +75,18 @@ const Row: React.FC<{line: HookLine; i: number; f: number}> = ({line, i, f}) => 
 };
 
 export const ShortHook: React.FC<{lines: HookLine[]; top: number; hold?: number}> = ({lines, top, hold = HOOK_FRAMES}) => {
+  for (const l of lines) {
+    const n = l.text.split(/\s+/).filter(Boolean).length;
+    if (n > MAX_HOOK_WORDS) throw new Error(`ShortHook: "${l.text}" has ${n} words, the limit is ${MAX_HOOK_WORDS}`);
+  }
   const f0 = useDesignFrame();
   const f = f0 + LEAD;
-  const out = tween(f0, hold, 12, (x) => x * x);
+  const out = tween(f0, hold, LEAVE, (x) => x * x);
   if (out >= 1) return null;
-  const push = 1 + 0.035 * ramp(f0, 0, hold + 12);
+  const push = 1 + 0.035 * ramp(f0, 0, hold + LEAVE);
   return (
     <div style={{position: 'absolute', left: 0, top, width: 1080, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, opacity: 1 - out, transform: `translateY(${-out * 28}px) scale(${push})`, transformOrigin: '50% 50%', pointerEvents: 'none'}}>
-      <div style={{position: 'absolute', left: -60, right: -60, top: -70, bottom: -70, background: 'radial-gradient(ellipse 60% 58% at 50% 50%, rgba(5,14,29,0.74) 0%, rgba(5,14,29,0.46) 62%, rgba(5,14,29,0) 100%)'}} />
+      <div style={{position: 'absolute', left: -60, right: -60, top: -70, bottom: -70, background: 'radial-gradient(ellipse 60% 58% at 50% 50%, rgba(5,14,29,0.38) 0%, rgba(5,14,29,0.22) 62%, rgba(5,14,29,0) 100%)'}} />
       {lines.map((l, i) => (
         <div key={i} style={{position: 'relative'}}><Row line={l} i={i} f={f} /></div>
       ))}

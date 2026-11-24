@@ -20,7 +20,7 @@ export const CityShort: React.FC<{rank: number; cta?: CtaVariant}> = ({rank, cta
   // the claim is the city's own result: what $50,000 really buys there, counting down (or up) from $50,000; it sits above the coin stack
   const hook = (
     <ShortHook
-      top={235}
+      top={750}
       lines={[
         {text: `#${rank} of 10 · ${safeName(m)}`, size: 34, color: C.muted, caps: true},
         {text: '{n}', size: 124, color: good ? ROLE.buying : ROLE.loss, count: {from: 50000, to: m.buyingPower50k}, hot: true},

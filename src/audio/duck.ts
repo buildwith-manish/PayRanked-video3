@@ -23,7 +23,7 @@ export const voEnv = (f: number) => {
 export const sfxDuck = (f: number, hero?: boolean) => 1 - (hero ? AUDIO.heroDuck : AUDIO.sfxDuck) * voEnv(f);
 
 /** Music dips for the big hits: down just before the strike, back up slowly after it. 0 = no dip, 1 = full. */
-const dipAt = (f: number) => {
+export const dipAt = (f: number) => {
   let d = 0;
   for (const b of HERO_BEATS) {
     if (f < b - AUDIO.dipPre || f > b + AUDIO.dipRelease * 4) continue;
@@ -47,4 +47,11 @@ export const musicGain = (f: number) => {
   const duck = 1 - AUDIO.musicDuck * voEnv(f);
   const dip = 1 - AUDIO.dipDepth * dipAt(f);
   return Math.min(1, AUDIO.musicLevel * musicSection(f) * duck * dip);
+};
+
+/** Same as musicGain, but the section level never drops below `floor` (a Short starts mid-bed: the long video's fade-in under the cold open would leave its hook silent). */
+export const musicGainFloor = (f: number, floor: number) => {
+  const duck = 1 - AUDIO.musicDuck * voEnv(f);
+  const dip = 1 - AUDIO.dipDepth * dipAt(f);
+  return Math.min(1, AUDIO.musicLevel * Math.max(musicSection(f), floor) * duck * dip);
 };

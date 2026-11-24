@@ -1,21 +1,33 @@
 /**
- * The common frame for every Short made from a Video 2 shot: the long video's voice, music and sound cues for that stretch of the
- * timeline (starting at `from`, `frames` long, design frames), a size-aware background, then the shared 4 s end card.
- * The scene itself (a native 1080x1920 layout) is passed as children and lives on the Short's own clock (frame 0 = `from`).
+ * The common frame for every Short made from a stretch of Video 2. Short clock (design frames):
+ *
+ *   [0, HOOK_DESIGN)                 the silent hook: the background, the ShortHook text, the hook sound (hookCues) and the music bed. No voice.
+ *   [HOOK, HOOK + frames)            the scene (a native 1080x1920 layout, passed as children, on its own clock: its frame 0 = `from` on the
+ *                                    long video's timeline) with the long video's voice-over and sound cues for that stretch
+ *   [.., + loop.frames)              optional open-loop text (no voice), if `loop` is set
+ *   last SHORT_CTA_FRAMES            the shared 4 s end card
+ *
+ * `frames` is the scene length AFTER any cut: the voice, the cues and the scene all stop there (a clip cut by it fades out, see ShortAudio).
  */
 import React from 'react';
-import {AbsoluteFill, Audio, Sequence, staticFile} from 'remotion';
+import {AbsoluteFill, Sequence} from 'remotion';
 import {Background} from '../../components/Background';
 import {Grade} from '../../components/Grade';
 import {C} from '../../theme';
-import {K, toReal} from '../../clock';
-import {MasterAudio, SfxTrack} from '../../audio/Sfx';
-import {musicGain} from '../../audio/duck';
+import {toReal} from '../../clock';
+import {SfxTrack} from '../../audio/Sfx';
 import {VIDEO2_CUES} from '../sfx2';
 import {CtaVariant, SHORT_CTA_FRAMES, ShortEndCard} from './EndCard';
-import {hookCues} from './ShortHook';
+import {HOOK_DESIGN, hookCues} from './ShortHook';
+import {ShortMusic, ShortVoice} from './ShortAudio';
+import {OpenLoop} from './OpenLoop';
 
-export const shortTotal = (frames: number) => frames + SHORT_CTA_FRAMES;
+/** A frame number on the long video's timeline that has no voice, so the hook's sound is never ducked by words that are not there. */
+const NO_VOICE = 10_000_000;
+
+export type ShortLoop = {lines: string[]; frames: number};
+
+export const shortTotal = (frames: number, loopFrames = 0) => HOOK_DESIGN + frames + loopFrames + SHORT_CTA_FRAMES;
 
 export const ShortShell: React.FC<{
   name: string;
@@ -25,25 +37,37 @@ export const ShortShell: React.FC<{
   mood?: number;
   grid?: number;
   glowY?: number;
-  /** the hook (ShortHook), drawn above the scene for its first 2.5 s; its sound is added to the cue list */
-  hook?: React.ReactNode;
+  /** the hook (a ShortHook element); drawn alone over the background for the first HOOK_DESIGN frames */
+  hook: React.ReactNode;
+  loop?: ShortLoop;
   children: React.ReactNode;
-}> = ({name, from, frames, cta = 'youtube', mood = 0.3, grid = 1, glowY = 1000, hook, children}) => {
-  const cues = [...VIDEO2_CUES.filter((c) => c.at >= from && c.at < from + frames).map((c) => ({...c, at: c.at - from})), ...(hook ? hookCues() : [])];
-  const endFrom = from + frames; // where the long video's music is when the end card starts
+}> = ({name, from, frames, cta = 'youtube', mood = 0.3, grid = 1, glowY = 1000, hook, loop, children}) => {
+  const cues = VIDEO2_CUES.filter((c) => c.at >= from && c.at < from + frames).map((c) => ({...c, at: c.at - from}));
+  const loopFrames = loop?.frames ?? 0;
+  const bgFrames = HOOK_DESIGN + frames + loopFrames;
   return (
     <AbsoluteFill style={{backgroundColor: C.navy3}}>
       <Grade>
-        <Sequence from={0} durationInFrames={toReal(frames)} name={name}>
-          <MasterAudio offset={from} />
-          <SfxTrack cues={cues} offset={from} />
+        <ShortMusic offset={from} hook={HOOK_DESIGN} frames={frames} total={shortTotal(frames, loopFrames)} />
+        {/* one background under the hook, the scene and the open loop, so it never restarts between them */}
+        <Sequence from={0} durationInFrames={toReal(bgFrames)} name={`${name} background`}>
           <Background mood={mood} grid={grid} glowX={540} glowY={glowY} brand={0} />
-          {children}
+        </Sequence>
+        <Sequence from={0} durationInFrames={toReal(HOOK_DESIGN)} name={`${name} hook`}>
+          <SfxTrack cues={hookCues()} offset={NO_VOICE} />
           {hook}
         </Sequence>
-        <Sequence from={toReal(frames)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name={`${name} end card`}>
-          {/* the music carries on under the card and fades out over its last second */}
-          <Audio src={staticFile('music.mp3')} startFrom={toReal(endFrom)} volume={(f) => musicGain(endFrom + f / K) * Math.min(1, (toReal(SHORT_CTA_FRAMES) - f) / toReal(30))} />
+        <Sequence from={toReal(HOOK_DESIGN)} durationInFrames={toReal(frames)} name={name}>
+          <ShortVoice offset={from} frames={frames} />
+          <SfxTrack cues={cues} offset={from} />
+          {children}
+        </Sequence>
+        {loop && (
+          <Sequence from={toReal(HOOK_DESIGN + frames)} durationInFrames={toReal(loop.frames)} name={`${name} open loop`}>
+            <OpenLoop lines={loop.lines} frames={loop.frames} />
+          </Sequence>
+        )}
+        <Sequence from={toReal(HOOK_DESIGN + frames + loopFrames)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name={`${name} end card`}>
           <Background mood={1} grid={0.3} glowX={540} glowY={760} brand={0} />
           <ShortEndCard variant={cta} />
         </Sequence>
