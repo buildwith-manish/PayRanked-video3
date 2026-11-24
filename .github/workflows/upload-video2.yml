@@ -33,22 +33,23 @@ jobs:
 
       - name: Upload to YouTube (private)
         env:
+          CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: |
           python3 - <<'PY'
           import json, subprocess, os
-          raw = os.environ.get('CLIENT_SECRET','')
-          rt = os.environ.get('REFRESH_TOKEN','')
-          try:
-              cs = json.loads(raw)
-          except Exception as e:
-              print(f"::error::CLIENT_SECRET is not JSON (len={len(raw)}, starts_with_brace={raw.strip()[:1]=='{'}, err={type(e).__name__}); REFRESH_TOKEN len={len(rt)}")
-              exit(1)
-          print("::notice::CLIENT_SECRET JSON keys=" + ",".join(cs.keys()) + " inner=" + ",".join((cs.get('installed') or cs.get('web') or {}).keys()))
-          info = cs.get("installed", cs.get("web", {}))
+          raw = os.environ.get('CLIENT_SECRET','').strip()
+          cid = os.environ.get('CLIENT_ID','').strip()
+          csec = raw
+          # Accept either the full client_secret.json in YOUTUBE_CLIENT_SECRET, or a plain secret plus YOUTUBE_CLIENT_ID.
+          if raw.startswith('{'):
+              info = json.loads(raw); info = info.get('installed') or info.get('web') or {}
+              cid = cid or info.get('client_id',''); csec = info.get('client_secret','')
+          if not cid:
+              print("::error::YOUTUBE_CLIENT_ID secret is missing (YOUTUBE_CLIENT_SECRET is a plain secret, not the JSON file)"); exit(1)
           r = subprocess.run(["curl","-s","-X","POST","https://oauth2.googleapis.com/token",
-              "-d",f"client_id={info.get('client_id','')}","-d",f"client_secret={info.get('client_secret','')}",
+              "-d",f"client_id={cid}","-d",f"client_secret={csec}",
               "-d",f"refresh_token={os.environ['REFRESH_TOKEN']}","-d","grant_type=refresh_token"],
               capture_output=True, text=True)
           at = json.loads(r.stdout).get("access_token","")
