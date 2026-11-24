@@ -46,7 +46,7 @@ jobs:
               capture_output=True, text=True)
           at = json.loads(r.stdout).get("access_token","")
           if not at:
-              print("No access token:", r.stdout[:300]); exit(1)
+              print("::error::TOKEN " + r.stdout[:300].replace("\n"," ")); exit(1)
           print("Got token")
           desc = open('video-2-description.txt', encoding='utf-8').read().strip()
           meta = {"snippet":{"title":"Same Salary, Different City: Where Your Paycheck Really Goes Furthest | PayRanked",
@@ -62,13 +62,13 @@ jobs:
           for line in r1.stdout.split("\n"):
               if line.lower().startswith("location:"): uu = line.split(":",1)[1].strip(); break
           if not uu:
-              print("No upload URL:", r1.stdout[:600]); exit(1)
+              print("::error::INIT " + r1.stdout[:700].replace("\n"," | ")); exit(1)
           print(f"Uploading {os.path.getsize('final_video.mp4')/1e6:.1f} MB...")
           r2 = subprocess.run(["curl","-s","-X","PUT","-H","Content-Type: video/mp4",
               "--data-binary","@final_video.mp4",uu], capture_output=True, text=True, timeout=3600)
           try:
               vid = json.loads(r2.stdout).get("id","")
-              print(f"UPLOADED: https://www.youtube.com/watch?v={vid}" if vid else f"Response: {r2.stdout[:400]}")
+              print(f"UPLOADED: https://www.youtube.com/watch?v={vid}" if vid else "::error::PUT " + r2.stdout[:400].replace("\n"," "))
               if not vid: exit(1)
           except ValueError:
               print(f"Response: {r2.stdout[:400]}"); exit(1)
