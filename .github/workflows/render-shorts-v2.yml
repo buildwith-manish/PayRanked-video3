@@ -1,6 +1,6 @@
 name: Render Shorts v2
 
-# 5 Shorts x 3 variants = 15 jobs. The secret check runs first; there is no upload step (outputs are workflow artifacts only).
+# 5 Shorts x the chosen variants (default only youtube = 5 jobs; all three = 15 jobs). The secret check runs first; there is no upload step (outputs are workflow artifacts only).
 on:
   workflow_dispatch:
     inputs:
@@ -8,6 +8,10 @@ on:
         description: 'Git ref to render'
         required: true
         default: 'video-2-shorts'
+      variants:
+        description: 'Variants to render, as a JSON list: ["youtube"] (5 jobs, default) or ["youtube","facebook","instagram"] (15 jobs)'
+        required: true
+        default: '["youtube"]'
 
 jobs:
   secret-check:
@@ -29,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         short: [1, 2, 3, 4, 5]
-        variant: [youtube, facebook, instagram]
+        variant: ${{ fromJSON(inputs.variants) }}
     steps:
       - uses: actions/checkout@v4
         with:
