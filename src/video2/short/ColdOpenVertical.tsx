@@ -33,14 +33,14 @@ export const ColdOpenVertical: React.FC = () => {
   const f = useDesignFrame();
   const {g, tOther, tOnly, tFirst, tGap, tWinner, tStops, tTitle} = coldBeats();
   const rel = g.rel;
-  const hou = byRank(1), mia = byRank(10);
-  const gap = hou.buyingPower50k - mia.buyingPower50k;
+  const top = byRank(1), bottom = byRank(10);
+  const gap = top.buyingPower50k - bottom.buyingPower50k;
   const split = tween(f, tOther, 30, glide);
   const crack = tween(f, tStops, 14, slam);
   const push = 1 + 0.03 * ramp(f, 0, tStops, (t) => t * t * (3 - 2 * t)); // slow push-in until the winner cracks
   const people = [
-    {key: 'A', top: TOP_A, at: 0, labelAt: 4, salaryAt: rel[0] + 30, figAt: tFirst, to: hou.buyingPower50k, color: ROLE.buying, ring: ROLE.buying, flip: false},
-    {key: 'B', top: TOP_B, at: 6, labelAt: 10, salaryAt: rel[0] + 36, figAt: tOnly, to: mia.buyingPower50k, color: ROLE.loss, ring: ROLE.loss, flip: true},
+    {key: 'A', top: TOP_A, at: 0, labelAt: 4, salaryAt: rel[0] + 30, figAt: tFirst, to: top.buyingPower50k, color: ROLE.buying, ring: ROLE.buying, flip: false},
+    {key: 'B', top: TOP_B, at: 6, labelAt: 10, salaryAt: rel[0] + 36, figAt: tOnly, to: bottom.buyingPower50k, color: ROLE.loss, ring: ROLE.loss, flip: true},
   ];
   const badge: React.CSSProperties = {position: 'absolute', right: -6, bottom: -6, width: 48, height: 48, borderRadius: 24, background: C.navy3, border: `2px solid ${C.text}`, color: C.text, fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.caption, lineHeight: '44px', textAlign: 'center'};
   const hair = 'linear-gradient(90deg, rgba(255,255,255,0.16), rgba(255,255,255,0.16) 80%, transparent)';
@@ -59,7 +59,7 @@ export const ColdOpenVertical: React.FC = () => {
         {people.map((P) => {
           const lit = tween(f, P.figAt, 14, glide);
           const ringC = lit > 0.5 ? P.ring : '#8DA2BB'; // neutral until the figure lands, so the red does not give the reveal away
-          const dollars = P.key === 'A' ? 50000 : 50000 - (50000 - mia.buyingPower50k) * split;
+          const dollars = P.key === 'A' ? 50000 : 50000 - (50000 - bottom.buyingPower50k) * split;
           const stackColor = P.key === 'A' ? ROLE.buying : split > 0.5 ? ROLE.loss : ROLE.buying;
           return (
             <React.Fragment key={P.key}>

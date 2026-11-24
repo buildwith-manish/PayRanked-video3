@@ -470,7 +470,8 @@ const Mark: React.FC<{x: number; y: number; k: number; lift?: number; opacity?: 
   );
 };
 
-type MapCameraProps = {rank: number; local: number; frames: number; frame?: MapFrame};
+/** `skipRanks`: revealed cities that get no tick (a Short that must not show some cities at all). Default: none, so the long video is unchanged. */
+type MapCameraProps = {rank: number; local: number; frames: number; frame?: MapFrame; skipRanks?: number[]};
 
 /** Everything both cameras share: where the camera is, how fast it moves (for blur), and whether the map is visible at all. */
 const useMapState = (rank: number, f: number, frames: number, fr: MapFrame = LANDSCAPE) => {
@@ -492,7 +493,7 @@ const useMapState = (rank: number, f: number, frames: number, fr: MapFrame = LAN
  * The crisp layer on top of the map: ticks for revealed cities, and the current city's pin (slam drop), ring pulse and label.
  * `project` turns a map point into a screen point through whichever camera is in use, so this is identical for CSS and 3D.
  */
-const MapMarks: React.FC<{rank: number; f: number; tPin: number; project: (p: [number, number]) => [number, number]; w?: number; h?: number; labelPx?: number}> = ({rank, f, tPin, project, w = W, h = H, labelPx = LABEL_PX}) => {
+const MapMarks: React.FC<{rank: number; f: number; tPin: number; project: (p: [number, number]) => [number, number]; w?: number; h?: number; labelPx?: number; skipRanks?: number[]}> = ({rank, f, tPin, project, w = W, h = H, labelPx = LABEL_PX, skipRanks = []}) => {
   const drop = tween(f, tPin, 16, slam);
   const ring = tween(f, tPin + 4, 26, glide);
   const [hx, hy] = project(cityPx(byRank(rank).name));
@@ -501,7 +502,7 @@ const MapMarks: React.FC<{rank: number; f: number; tPin: number; project: (p: [n
   return (
     <>
       {/* cities already revealed: a small mint tick each. Cities not yet revealed are not drawn at all, so nothing is spoiled. */}
-      {METROS.filter((m) => m.rank > rank).map((m) => {
+      {METROS.filter((m) => m.rank > rank && !skipRanks.includes(m.rank)).map((m) => {
         const [x, y] = project(cityPx(m.name));
         if (x < -60 || x > w + 60 || y < -60 || y > h + 60) return null;
         const k = m.rank === rank + 1 ? 1 - tween(f, 0, 12, glide) : 0; // last scene's pin shrinks into its tick
@@ -537,7 +538,7 @@ const Layer: React.FC<{fade: number; w?: number; h?: number; children: React.Rea
 );
 
 /** CSS camera: the flat map under one scale-and-translate. Kept as the fallback for USE_3D_CAMERA = false. */
-const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
+const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames, skipRanks}) => {
   const {beats, cam, blur, fade} = useMapState(rank, f, frames);
   if (fade <= 0.001) return null;
   return (
@@ -550,7 +551,7 @@ const MapCameraCss: React.FC<MapCameraProps> = ({rank, local: f, frames}) => {
       >
         {STATE_PATHS}
       </div>
-      <MapMarks rank={rank} f={f} tPin={beats.tPin} project={(p) => toScreen(p, cam)} />
+      <MapMarks rank={rank} f={f} tPin={beats.tPin} project={(p) => toScreen(p, cam)} skipRanks={skipRanks} />
     </Layer>
   );
 };
@@ -584,7 +585,7 @@ const CameraRig3D: React.FC<{cam: Cam; fr: MapFrame}> = ({cam, fr}) => {
   return null;
 };
 
-const MapCamera3D: React.FC<MapCameraProps> = ({rank, local: f, frames, frame: fr = LANDSCAPE}) => {
+const MapCamera3D: React.FC<MapCameraProps> = ({rank, local: f, frames, frame: fr = LANDSCAPE, skipRanks}) => {
   const {beats, cam, blur, fade} = useMapState(rank, f, frames, fr);
   // built once and shared: geometry, materials and the camera used to project the labels
   const map = useMemo(() => buildMap(), []);
@@ -618,7 +619,7 @@ const MapCamera3D: React.FC<MapCameraProps> = ({rank, local: f, frames, frame: f
           <Sync />
         </ThreeCanvas>
       </div>
-      <MapMarks rank={rank} f={f} tPin={beats.tPin} project={project} w={fr.w} h={fr.h} labelPx={fr.labelPx} />
+      <MapMarks rank={rank} f={f} tPin={beats.tPin} project={project} w={fr.w} h={fr.h} labelPx={fr.labelPx} skipRanks={skipRanks} />
     </Layer>
   );
 };

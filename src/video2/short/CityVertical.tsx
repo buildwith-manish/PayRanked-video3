@@ -18,7 +18,8 @@ import {MaskLine} from '../../components/MaskText';
 import {MOTION, ROLE, ROLE_LABEL, TYPE, FONT} from '../system';
 import {CountMoney, Dial, Enter, IndexBar, Meta, Pill, RankSlam, SourceFooter} from '../parts';
 import {SRC} from '../sources';
-import {byRank, money, shownName} from '../layout';
+import {byRank, money} from '../layout';
+import {SECRET_RANKS, safeName} from './safeName';
 import {cityBeats} from '../beats';
 import {BAR_DIM, CityTail, GhostStack, NoteCard, Stack, driverOf} from '../scenes';
 import {MapCamera, portraitMapFrame} from '../MetroMap';
@@ -44,7 +45,7 @@ export const CityVertical: React.FC<{rank: number}> = ({rank}) => {
   const recede = tween(f, tDial, MOTION.recedeFrames, glide);     // A settles small once the dial starts
   const tail = tween(f, tTail - 6, 14, glide);                    // B dims behind the closing card
   const showTail = tTail <= cg.frames - 30;
-  const longName = shownName(m).length > 10;
+  const longName = safeName(m).length > 10;
   const srcItems = [
     {at: tPower + 24, text: SRC.beaCalc},
     {at: tDial + 10, text: SRC.bea},
@@ -58,7 +59,7 @@ export const CityVertical: React.FC<{rank: number}> = ({rank}) => {
   return (
     <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920}}>
       {/* the 3D map camera, behind everything: the same fly / pin drop / ticks as the long video, framed for portrait */}
-      <MapCamera rank={rank} local={f} frames={cg.frames} frame={portraitMapFrame(1080, 1920, {from: PIN_FROM, to: PIN_TO, at: tDial, dur: MOTION.recedeFrames})} />
+      <MapCamera rank={rank} local={f} frames={cg.frames} frame={portraitMapFrame(1080, 1920, {from: PIN_FROM, to: PIN_TO, at: tDial, dur: MOTION.recedeFrames})} skipRanks={[...SECRET_RANKS]} />
       <SourceFooter items={srcItems} pos={{left: 60, top: 1566}} />
       {/* what this video is, from the first frame: topic line + the ten-pip countdown, until block A settles up into this space */}
       <SeriesBar rank={rank} until={tDial} />
@@ -66,7 +67,7 @@ export const CityVertical: React.FC<{rank: number}> = ({rank}) => {
       {/* A: rank, city, stack with its gap, buying power */}
       <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, transformOrigin: `540px ${STACK_TOP}px`, transform: `translateY(${(1 - recede) * A_DROP}px) scale(${1 - A_SHRINK * recede})`, opacity: 1 - 0.2 * recede}}>
         <div style={{position: 'absolute', left: 60, top: STACK_TOP - 12}}><RankSlam text={`#${rank}`} at={0} size={170} /></div>
-        <div style={{position: 'absolute', left: 60, top: STACK_TOP + 196, fontFamily: FONT.num, fontWeight: 700, fontSize: longName ? TYPE.name : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}><MaskLine start={10} dur={20}>{shownName(m)}</MaskLine></div>
+        <div style={{position: 'absolute', left: 60, top: STACK_TOP + 196, fontFamily: FONT.num, fontWeight: 700, fontSize: longName ? TYPE.name : TYPE.title, color: C.text, whiteSpace: 'nowrap'}}><MaskLine start={10} dur={20}>{safeName(m)}</MaskLine></div>
         <GhostStack dollars={power} at={tPower} left={STACK_LEFT} top={STACK_TOP} />
         <Stack dollars={power} at={tPower} color={good ? ROLE.buying : ROLE.loss} left={STACK_LEFT} top={STACK_TOP} ref10={false} gap={!atAvg} />
         <Enter at={tPower} style={{left: 60, top: STACK_TOP + 372}}><Meta size={TYPE.caption}>Buying power of $50,000</Meta></Enter>
@@ -127,11 +128,11 @@ export const CityVertical: React.FC<{rank: number}> = ({rank}) => {
         <Enter at={tRent} style={{left: 60, top: 1412}}><Pill text={`Median rent ${money(m.census.medianGrossRent)}/mo`} color={ROLE.rent} size={TYPE.footnote} /></Enter>
         {rank < 10 && (
           <div style={{opacity: noteOut}}>
-            <NoteCard left={560} top={1394} at={tServBar + 36} color={ROLE.buying} head={`+${money(power - byRank(rank + 1).buyingPower50k)}`} sub={`more than #${rank + 1} ${shownName(byRank(rank + 1))}`} />
+            <NoteCard left={560} top={1394} at={tServBar + 36} color={ROLE.buying} head={`+${money(power - byRank(rank + 1).buyingPower50k)}`} sub={`more than #${rank + 1} ${safeName(byRank(rank + 1))}`} />
           </div>
         )}
         {rank === 7 && <NoteCard left={560} top={1394} at={tRemember} color={ROLE.wage} head={`Median wage ${money(m.wage.medianAnnual)}`} sub="remember this" />}
-        {tWin >= 0 && <NoteCard left={560} top={1394} at={tWin} color={C.text} head={`+${money(power - byRank(10).buyingPower50k)}`} sub="more than Miami" />}
+        {tWin >= 0 && <NoteCard left={560} top={1394} at={tWin} color={C.text} head={`+${money(power - byRank(10).buyingPower50k)}`} sub={`more than ${safeName(byRank(10))}`} />}
       </div>
 
       {/* C: the closing "so what" card, full width in the middle */}

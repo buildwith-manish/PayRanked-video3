@@ -6,7 +6,8 @@ import type {CtaVariant} from './EndCard';
 import {ShortHook} from './ShortHook';
 import {ROLE} from '../system';
 import {C} from '../../theme';
-import {byRank, shownName} from '../layout';
+import {byRank} from '../layout';
+import {safeName} from './safeName';
 
 /** Whole city scene + the 4 s end card, design frames. */
 export const cityShortFrames = (rank: number) => shortTotal(cityBeats(rank).g.frames);
@@ -21,7 +22,7 @@ export const CityShort: React.FC<{rank: number; cta?: CtaVariant}> = ({rank, cta
     <ShortHook
       top={235}
       lines={[
-        {text: `#${rank} of 10 · ${shownName(m)}`, size: 34, color: C.muted, caps: true},
+        {text: `#${rank} of 10 · ${safeName(m)}`, size: 34, color: C.muted, caps: true},
         {text: '{n}', size: 124, color: good ? ROLE.buying : ROLE.loss, count: {from: 50000, to: m.buyingPower50k}, hot: true},
         {text: 'is what $50,000 really buys here', size: 40, color: C.text},
       ]}

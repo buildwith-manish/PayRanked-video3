@@ -18,7 +18,7 @@ import {glide, ramp, roll, snap, tween} from '../../motion';
 import {CARD, FONT, ROLE, TYPE, heroShadow} from '../system';
 import {ChapterTag, Card, CountMoney, Dial, Enter, Meta} from '../parts';
 import {SRC} from '../sources';
-import {METROS, byRank, cue, shownName} from '../layout';
+import {METROS, byRank, cue} from '../layout';
 import {methodBeats} from '../beats';
 
 export const SHORT2_COLD_FRAMES = 702; // design frames: the formula clip ends at 698.7, the next clip starts at 704.7
@@ -34,6 +34,8 @@ const DIAL = {left: 140, top: 215, width: 800};     // the dial's reading (114.2
 const DIAL_VALUE = {x: DIAL.left + DIAL.width / 2, y: 727};
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** The ten price-level bars carry letters, never city names (the cities are the payoff of the long video). */
+const LETTERS = 'ABCDEFGHIJ';
 
 const Pod: React.FC<{top: number; at: number; label: string; accent?: string; glow?: number; children: React.ReactNode}> = ({top, at, label, accent, glow = 0, children}) => {
   const f = useDesignFrame();
@@ -86,7 +88,7 @@ export const MethodVertical: React.FC = () => {
   const f = useDesignFrame();
   const {g, tDial, tAbove, tSal, tMul, tDiv, tFly, tLand, tCount, tDone, tWorth} = methodBeats();
   const rel = g.rel;
-  const level = byRank(10).bea.allItems; // 114.2: Miami's price level, the same example as the long video
+  const level = byRank(10).bea.allItems; // 114.2: the worst price level of the ten, the same example as the long video (a number only, never a name)
   const power = byRank(10).buyingPower50k;
   const salary = 50000, scaled = salary * 100;
   const push = 1 + 0.025 * ramp(f, 0, SHORT2_COLD_FRAMES, (t) => t * t * (3 - 2 * t));
@@ -127,7 +129,7 @@ export const MethodVertical: React.FC = () => {
               const top = 1000 + i * 44;
               return (
                 <div key={m.rank} style={{position: 'absolute', left: PX, top, width: 960, height: 34, opacity: Math.min(1, p * 2)}}>
-                  <div style={{position: 'absolute', left: 0, top: 0, lineHeight: '34px', fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.text, whiteSpace: 'nowrap'}}>{shownName(m)}</div>
+                  <div style={{position: 'absolute', left: 0, top: 0, lineHeight: '34px', fontFamily: FONT.text, fontWeight: 600, fontSize: TYPE.caption, color: C.text, whiteSpace: 'nowrap'}}>{LETTERS[i]}</div>
                   <div style={{position: 'absolute', left: LX - PX, top: 6, width: w, height: 22, borderRadius: 11, background: `linear-gradient(90deg, ${hi ? ROLE.rent : ROLE.buying}88, ${hi ? ROLE.rent : ROLE.buying})`, boxShadow: `0 0 14px ${hi ? ROLE.rent : ROLE.buying}55`}} />
                   <div style={{position: 'absolute', left: LX - PX + w + 12, top: 0, lineHeight: '34px', fontFamily: FONT.num, fontWeight: 700, fontSize: TYPE.caption, color: hi ? ROLE.rent : ROLE.buying, fontVariantNumeric: 'tabular-nums', opacity: p}}>{v.toFixed(1)}</div>
                 </div>

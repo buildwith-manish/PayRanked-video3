@@ -13,7 +13,8 @@
     "sfx": "python3 scripts/make_sfx.py",
     "previews": "node scripts/dump-cues.mjs && python3 scripts/make_audio_previews.py",
     "vo-envelope": "python3 scripts/vo_envelope.py",
-    "music": "python3 scripts/make_music2.py"
+    "music": "python3 scripts/make_music2.py",
+    "shorts:check": "node scripts/shorts-secret-check.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "8.17.10",

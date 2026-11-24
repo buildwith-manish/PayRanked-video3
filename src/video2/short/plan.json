@@ -1,0 +1,11 @@
+{
+  "hookSeconds": 2.6,
+  "voiceFadeSeconds": 0.15,
+  "shorts": [
+    {"n": 1, "what": "cold open", "clips": [{"id": "s01_cold_open_a"}, {"id": "s01_cold_open_b"}, {"id": "s01_cold_open_c"}, {"id": "s01_cold_open_d"}]},
+    {"n": 2, "what": "the method", "clips": [{"id": "s02_method_a"}, {"id": "s02_method_b"}]},
+    {"n": 3, "what": "countdown #8", "rank": 8, "clips": [{"id": "r08_ny_a"}, {"id": "r08_ny_b"}]},
+    {"n": 4, "what": "countdown #5", "rank": 5, "clips": [{"id": "r05_phx_a"}, {"id": "r05_phx_b"}, {"id": "r05_phx_c"}, {"id": "r05_phx_d"}, {"id": "r05_phx_e", "cutSeconds": 3.15}]},
+    {"n": 5, "what": "countdown #2", "rank": 2, "clips": [{"id": "r02_atl_a"}, {"id": "r02_atl_b"}, {"id": "r02_atl_c"}, {"id": "r02_atl_d"}, {"id": "r02_atl_e"}]}
+  ]
+}
