@@ -1,0 +1,202 @@
+name: Render Shorts v2 (fast split)
+
+# The 5 Shorts, each split into pieces that render in parallel, then joined:
+#   body-video  30 jobs  6 equal chunks of each Short's body (hook + scene + loop), muted video only
+#   body-audio   5 jobs  the body's sound of each Short (PCM wav)
+#   tail         5 jobs  the 4 s end card of each Short, all 3 versions (youtube, facebook, instagram): video + its own sound
+#   assemble     5 jobs  join chunks + end card, mux sound, normalise loudness -> v2-short-N-{youtube,facebook,instagram}.mp4
+# All 15 final MP4s are downloadable artifacts (30 days) plus one bundle, v2-shorts-all. Only the youtube ones are ever uploaded (PRIVATE, with
+# cover), and only when the commit message contains [upload]. Same trigger style as the other workflows that live only on this branch: a push
+# that changes this file starts the run; "Re-run failed jobs" repeats just what failed.
+on:
+  push:
+    branches: [video-2-shorts]
+    paths: ['.github/workflows/render-shorts-v2-fast.yml']
+
+env:
+  CHUNKS: 6
+
+jobs:
+  secret-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Secret check (strict)
+        run: node scripts/shorts-secret-check.mjs --strict
+
+  plan:
+    needs: secret-check
+    runs-on: ubuntu-latest
+    outputs:
+      shorts: ${{ steps.plan.outputs.shorts }}
+      body: ${{ steps.plan.outputs.body }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Read the real length of every Short and split the body
+        id: plan
+        run: node scripts/shorts-plan.mjs
+
+  body-video:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.body) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Render chunk (software GL, same settings as before, no sound)
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts "Short${{ matrix.short }}-Vertical" out/body.mp4 \
+            --frames=${{ matrix.from }}-${{ matrix.to }} --muted \
+            --gl=swangle --codec=h264 --crf=16 --x264-preset=slow \
+            --scale=1 --concurrency=4 --color-space=bt709 --log=error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: body-v-${{ matrix.short }}-${{ matrix.chunk }}
+          path: out/body.mp4
+          retention-days: 1
+
+  body-audio:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.shorts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Render the body sound (wav, frames before the end card)
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts "Short${{ matrix.short }}-Vertical" out/body.wav \
+            --codec=wav --frames=0-$(( ${{ matrix.s }} - 1 )) --gl=swangle --concurrency=4 --log=error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: body-a-${{ matrix.short }}
+          path: out/body.wav
+          retention-days: 1
+
+  tail:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.shorts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Render the end card of all 3 versions (video + its own sound)
+        run: |
+          mkdir -p out
+          for pair in youtube: facebook:-Social instagram:-Instagram; do
+            V="${pair%%:*}"; SUF="${pair#*:}"
+            ID="Short${{ matrix.short }}-Vertical${SUF}"
+            echo "=== $ID frames ${{ matrix.s }}-${{ matrix.last }}"
+            npx remotion render src/index.ts "$ID" "out/tail-$V.mp4" \
+              --frames=${{ matrix.s }}-${{ matrix.last }} --muted \
+              --gl=swangle --codec=h264 --crf=16 --x264-preset=slow \
+              --scale=1 --concurrency=4 --color-space=bt709 --log=error
+            npx remotion render src/index.ts "$ID" "out/tail-$V.wav" \
+              --codec=wav --frames=${{ matrix.s }}-${{ matrix.last }} --gl=swangle --concurrency=4 --log=error
+          done
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tail-${{ matrix.short }}
+          path: out/tail-*
+          retention-days: 1
+
+  assemble:
+    needs: [plan, body-video, body-audio, tail]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.shorts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: body-v-${{ matrix.short }}-*
+          path: parts
+      - uses: actions/download-artifact@v4
+        with:
+          name: body-a-${{ matrix.short }}
+          path: parts/body-a-${{ matrix.short }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: tail-${{ matrix.short }}
+          path: parts/tail-${{ matrix.short }}
+      - name: Join, mux and normalise the 3 versions
+        run: bash scripts/shorts-assemble.sh ${{ matrix.short }} ${{ matrix.total }} ${{ env.CHUNKS }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-short-${{ matrix.short }}-youtube
+          path: out/shorts/v2-short-${{ matrix.short }}-youtube.mp4
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-short-${{ matrix.short }}-facebook
+          path: out/shorts/v2-short-${{ matrix.short }}-facebook.mp4
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-short-${{ matrix.short }}-instagram
+          path: out/shorts/v2-short-${{ matrix.short }}-instagram.mp4
+          retention-days: 30
+
+  upload-youtube:
+    needs: assemble
+    if: ${{ contains(github.event.head_commit.message, '[upload]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v2-short-?-youtube
+          path: yt
+      - run: pip install -q requests
+      - name: Upload the 5 Shorts to YouTube (private) with their covers
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python3 scripts/upload-shorts-youtube.py
+
+  bundle:
+    needs: assemble
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v2-short-*
+          path: all
+          merge-multiple: true
+      - run: ls -l all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-shorts-all
+          path: all/*.mp4
+          retention-days: 30
