@@ -1,7 +1,13 @@
 name: Render Shorts v2
 
-# 5 Shorts x the chosen variants (default only youtube = 5 jobs; all three = 15 jobs). The secret check runs first; there is no upload step (outputs are workflow artifacts only).
+# 5 Shorts x the chosen variants (default only youtube = 5 jobs; all three = 15 jobs). The secret check runs first. Only the youtube
+# variants are ever uploaded (as PRIVATE videos, with their cover); facebook and instagram stay workflow artifacts.
 on:
+  # Same trigger style as upload-video2.yml: pushing a change to this file starts a run on this branch (the workflow only lives here, so the
+  # Actions tab cannot dispatch it). Re-run from the run's page ("Re-run all jobs"); each re-run that uploads makes 5 new private videos.
+  push:
+    branches: [video-2-shorts]
+    paths: ['.github/workflows/render-shorts-v2.yml']
   workflow_dispatch:
     inputs:
       ref:
@@ -12,6 +18,10 @@ on:
         description: 'Variants to render, as a JSON list: ["youtube"] (5 jobs, default) or ["youtube","facebook","instagram"] (15 jobs)'
         required: true
         default: '["youtube"]'
+      upload_youtube:
+        description: 'Upload the youtube variants to YouTube as private videos (needs the YOUTUBE_* secrets)'
+        required: true
+        default: 'true'
 
 jobs:
   secret-check:
@@ -19,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -33,11 +43,11 @@ jobs:
       fail-fast: false
       matrix:
         short: [1, 2, 3, 4, 5]
-        variant: ${{ fromJSON(inputs.variants) }}
+        variant: ${{ fromJSON(inputs.variants || '["youtube"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -73,3 +83,23 @@ jobs:
           name: v2-short-${{ matrix.short }}-${{ matrix.variant }}
           path: out/shorts/v2-short-${{ matrix.short }}-${{ matrix.variant }}.mp4
           retention-days: 7
+
+  upload-youtube:
+    needs: render
+    if: ${{ (inputs.upload_youtube || 'true') == 'true' && contains(inputs.variants || '["youtube"]', 'youtube') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v2-short-?-youtube
+          path: yt
+      - run: pip install -q requests
+      - name: Upload the 5 Shorts to YouTube (private) with their covers
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python3 scripts/upload-shorts-youtube.py
