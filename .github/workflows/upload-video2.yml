@@ -1,6 +1,9 @@
 name: Upload Video 2 to YouTube
 
 on:
+  push:
+    branches: [video-2]
+    paths: ['.github/workflows/upload-video2.yml']
   workflow_dispatch:
     inputs:
       run_id:
@@ -24,7 +27,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: final-video
-          run-id: ${{ inputs.run_id }}
+          run-id: ${{ inputs.run_id || '44890016498' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .
 
