@@ -1,0 +1,71 @@
+name: Render Shorts v2
+
+# 5 Shorts x 3 variants = 15 jobs. The secret check runs first; there is no upload step (outputs are workflow artifacts only).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Git ref to render'
+        required: true
+        default: 'video-2-shorts'
+
+jobs:
+  secret-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Secret check (strict)
+        run: node scripts/shorts-secret-check.mjs --strict
+
+  render:
+    needs: secret-check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        short: [1, 2, 3, 4, 5]
+        variant: [youtube, facebook, instagram]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Pick composition
+        id: comp
+        run: |
+          case "${{ matrix.variant }}" in
+            youtube)   SUFFIX="" ;;
+            facebook)  SUFFIX="-Social" ;;
+            instagram) SUFFIX="-Instagram" ;;
+          esac
+          echo "id=Short${{ matrix.short }}-Vertical${SUFFIX}" >> "$GITHUB_OUTPUT"
+      - name: Render (software GL, same settings as the long video)
+        run: |
+          mkdir -p out/shorts
+          npx remotion render src/index.ts "${{ steps.comp.outputs.id }}" out/shorts/raw.mp4 \
+            --gl=swangle \
+            --codec=h264 --crf=16 --x264-preset=slow \
+            --audio-codec=aac --audio-bitrate=320k \
+            --scale=1 --concurrency=4 --color-space=bt709 --log=error
+      - name: Normalise loudness
+        run: |
+          scripts/normalize_final.sh out/shorts/raw.mp4 "out/shorts/v2-short-${{ matrix.short }}-${{ matrix.variant }}.mp4"
+          rm out/shorts/raw.mp4
+      - name: Validate output
+        run: ffprobe -v error -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of default=nw=1 "out/shorts/v2-short-${{ matrix.short }}-${{ matrix.variant }}.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-short-${{ matrix.short }}-${{ matrix.variant }}
+          path: out/shorts/v2-short-${{ matrix.short }}-${{ matrix.variant }}.mp4
+          retention-days: 7
