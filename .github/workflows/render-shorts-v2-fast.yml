@@ -1,20 +1,17 @@
 name: Render Shorts v2 (fast split)
 
-# The 5 Shorts, each split into pieces that render in parallel, then joined:
-#   body-video  30 jobs  6 equal chunks of each Short's body (hook + scene + loop), muted video only
-#   body-audio   5 jobs  the body's sound of each Short (PCM wav)
-#   tail         5 jobs  the 4 s end card of each Short, all 3 versions (youtube, facebook, instagram): video + its own sound
+# The 5 Shorts, each split into pieces that render in parallel, then joined (40 render jobs):
+#   body-video  32 jobs  chunks of each Short's body (hook + scene + loop), muted video only; shared out by Short length (about 5 to 8 each)
+#   body-audio   5 jobs  each Short's sound: the body (PCM wav) and the sound of its 3 end cards (audio only, 4 s each)
+#   tail         3 jobs  the 4 s end-card PICTURE of each version (youtube, facebook, instagram), rendered once and reused by all 5 Shorts
 #   assemble     5 jobs  join chunks + end card, mux sound, normalise loudness -> v2-short-N-{youtube,facebook,instagram}.mp4
 # All 15 final MP4s are downloadable artifacts (30 days) plus one bundle, v2-shorts-all. Only the youtube ones are ever uploaded (PRIVATE, with
-# cover), and only when the commit message contains [upload]. Same trigger style as the other workflows that live only on this branch: a push
+# cover), and only when the commit message contains the upload tag. Same trigger style as the other workflows that live only on this branch: a push
 # that changes this file starts the run; "Re-run failed jobs" repeats just what failed.
 on:
   push:
     branches: [video-2-shorts]
     paths: ['.github/workflows/render-shorts-v2-fast.yml']
-
-env:
-  CHUNKS: 6
 
 jobs:
   secret-check:
@@ -33,6 +30,7 @@ jobs:
     outputs:
       shorts: ${{ steps.plan.outputs.shorts }}
       body: ${{ steps.plan.outputs.body }}
+      tails: ${{ steps.plan.outputs.tails }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -83,15 +81,21 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci
-      - name: Render the body sound (wav, frames before the end card)
+      - name: Render the sound (body wav + the 3 end-card sounds, audio only)
         run: |
           mkdir -p out
           npx remotion render src/index.ts "Short${{ matrix.short }}-Vertical" out/body.wav \
             --codec=wav --frames=0-$(( ${{ matrix.s }} - 1 )) --gl=swangle --concurrency=4 --log=error
+          for pair in youtube: facebook:-Social instagram:-Instagram; do
+            V="${pair%%:*}"; SUF="${pair#*:}"
+            npx remotion render src/index.ts "Short${{ matrix.short }}-Vertical${SUF}" "out/tail-$V.wav" \
+              --codec=wav --frames=${{ matrix.s }}-${{ matrix.last }} --gl=swangle --concurrency=4 --log=error
+          done
+          ls -l out
       - uses: actions/upload-artifact@v4
         with:
           name: body-a-${{ matrix.short }}
-          path: out/body.wav
+          path: out/*.wav
           retention-days: 1
 
   tail:
@@ -99,7 +103,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.shorts) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.tails) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -107,25 +111,17 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci
-      - name: Render the end card of all 3 versions (video + its own sound)
+      - name: Render the end-card picture (from Short 1; the same in every Short), no sound
         run: |
           mkdir -p out
-          for pair in youtube: facebook:-Social instagram:-Instagram; do
-            V="${pair%%:*}"; SUF="${pair#*:}"
-            ID="Short${{ matrix.short }}-Vertical${SUF}"
-            echo "=== $ID frames ${{ matrix.s }}-${{ matrix.last }}"
-            npx remotion render src/index.ts "$ID" "out/tail-$V.mp4" \
-              --frames=${{ matrix.s }}-${{ matrix.last }} --muted \
-              --gl=swangle --codec=h264 --crf=16 --x264-preset=slow \
-              --scale=1 --concurrency=4 --color-space=bt709 --log=error
-            npx remotion render src/index.ts "$ID" "out/tail-$V.wav" \
-              --codec=wav --frames=${{ matrix.s }}-${{ matrix.last }} --gl=swangle --concurrency=4 --log=error
-          done
-          ls -l out
+          npx remotion render src/index.ts "Short1-Vertical${{ matrix.suf }}" out/tail.mp4 \
+            --frames=${{ matrix.s }}-${{ matrix.last }} --muted \
+            --gl=swangle --codec=h264 --crf=16 --x264-preset=slow \
+            --scale=1 --concurrency=4 --color-space=bt709 --log=error
       - uses: actions/upload-artifact@v4
         with:
-          name: tail-${{ matrix.short }}
-          path: out/tail-*
+          name: tail-v-${{ matrix.variant }}
+          path: out/tail.mp4
           retention-days: 1
 
   assemble:
@@ -147,10 +143,10 @@ jobs:
           path: parts/body-a-${{ matrix.short }}
       - uses: actions/download-artifact@v4
         with:
-          name: tail-${{ matrix.short }}
-          path: parts/tail-${{ matrix.short }}
+          pattern: tail-v-*
+          path: parts
       - name: Join, mux and normalise the 3 versions
-        run: bash scripts/shorts-assemble.sh ${{ matrix.short }} ${{ matrix.total }} ${{ env.CHUNKS }}
+        run: bash scripts/shorts-assemble.sh ${{ matrix.short }} ${{ matrix.total }} ${{ matrix.chunks }}
       - uses: actions/upload-artifact@v4
         with:
           name: v2-short-${{ matrix.short }}-youtube
