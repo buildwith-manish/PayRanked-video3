@@ -19,6 +19,7 @@ import {CityShort, cityShortFrames} from './video2/short/CityShort';
 import {SHORT_W, SHORT_H} from './video2/short/ColdOpenVertical';
 import type {CtaVariant} from './video2/short/EndCard';
 import {S1Hook, S1_FRAMES} from './video3shorts/S1Hook';
+import {S2Miami, S2_FRAMES} from './video3shorts/S2Miami';
 import {ComponentSheet3, COMPONENT_SHEET3_FRAMES} from './video3/ComponentSheet';
 import {StreetMapTest, STREETMAP_TEST_FRAMES} from './video3/map/StreetMapTest';
 import {Part1, PART1_FRAMES} from './video3/parts/Part1';
@@ -86,6 +87,8 @@ export const Root: React.FC = () => (
     <Composition id="V3-Components" component={ComponentSheet3} durationInFrames={COMPONENT_SHEET3_FRAMES} width={W} height={H} fps={FPS} />
     {/* Video 3 Shorts (native 1080x1920, docs/video3-shorts-rules.md): Short 1, the hook (clips v3_01 to v3_03, cut) */}
     <Composition id="Video3-Short1" component={S1Hook} durationInFrames={toReal(S1_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
+    {/* Video 3 Short 2, Miami (clips v3_26 and v3_27, cut): 53.1% hero, gap, freedom-day calendar, rank ladders */}
+    <Composition id="Video3-Short2" component={S2Miami} durationInFrames={toReal(S2_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
     {/* Video 3 street map: country-to-city zoom for all ten cities, 4 s each (StreetMap) */}
     <Composition id="V3-StreetMap-Test" component={StreetMapTest} durationInFrames={STREETMAP_TEST_FRAMES} width={W} height={H} fps={FPS} />
   </>
