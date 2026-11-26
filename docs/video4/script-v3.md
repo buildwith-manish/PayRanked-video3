@@ -97,11 +97,14 @@ Confirmed against IRS and secondary sources:
 - Child tax credit: $2,200 per qualifying child (several sources; check IRS wording).
 - Recomputed by hand from the table: DC federal tax $1,604, payroll $6,607, 50% income-needed $159,600, and the quoted gaps (Phoenix vs Houston $651, Chicago vs Phoenix $104, Philadelphia vs New York $4).
 
+Confirmed in a second pass (Nov 26, 2026):
+- 7% copay cap removal: HHS/ACF final rule "Restoring Flexibility in the CCDF", Federal Register 2026-09382, published May 12, 2026 (91 FR 25796), effective July 13, 2026. It repeals the federal requirement that states cap CCDF family copayments at 7% of income; states now set their own structures. Say "states are no longer required to cap copays at 7%", not "the cap is gone everywhere" (many states kept it). https://www.federalregister.gov/documents/2026/05/12/2026-09382/restoring-flexibility-in-the-child-care-and-development-fund-ccdf
+- Credit/FSA overlap: IRS Topic 602 says care expenses must be reduced by employer dependent care benefits excluded from income. Cap is $6,000 for two or more children (2026), so a $7,500 FSA wipes out the credit base entirely. For 2026 the credit rate ranges 20% to 50% (top rate raised from 35% by the 2025 tax law); expense caps unchanged; credit is nonrefundable. Use a single line on screen: "With two kids, a $7,500 FSA uses up the $6,000 credit limit, so you take one or the other." https://www.irs.gov/taxtopics/tc602
+- Negative federal tax in the table is valid, not an error: the child tax credit is $2,200 per child, of which up to $1,700 per child is refundable (15% of earnings above $2,500). In all nine cities with a negative number the unused credit (largest: Houston, $1,823) is below the refundable limit for two kids ($3,400) and below 15% of earnings above $2,500, so the full amount is refunded. Wording on screen: "net federal tax after child tax credit; the refund part arrives when you file (or sooner if you adjust withholding)". It is a yearly refund, so show it as an estimate.
+
 Still open:
-- BLS day-care CPI annual changes: no official annual figures retrieved; pull CUUR0000SEEB03 from data.bls.gov before putting dollar amounts on screen. Rankings are robust to this (8 of 10 unchanged in the earlier test).
-- Philadelphia, Chicago, New York, Phoenix, Miami, Houston, Atlanta, Dallas: the after-tax table shows a negative federal tax for Philadelphia and others because the child tax credit exceeds tax owed. Only part of the CTC is refundable (the additional child tax credit, capped per child and tied to earnings). Check this before showing "federal tax" as a negative number; safer to show take-home as an estimate and say "tax credits included."
-- Credit/FSA overlap and 2026 credit rates (IRS Pub 503, Form 2441).
-- 7% copay cap removal: Federal Register wording and dates.
+- BLS day-care CPI annual changes: pull series CUUR0000SEEB03 from data.bls.gov and confirm the 2021-2025 changes used (1.88%, 3.95%, 5.64%, 5.35%, 5.32%). No official annual figures could be retrieved. Rankings are robust (8 of 10 unchanged); dollar amounts are not.
+- Family income: ACS tables only give renter median income for all renter households (B25119). Renter households with children needs Census PUMS microdata (not reachable from the sandbox). Keep the "median renter household" label unless you pull it.
 
 ## Retention checks
 Something new on screen every 2-3 seconds (method section is the risk). Three guess beats, one mid-video reset, one recap at the end only. Count spoken words after filling the numbers; publish at the length it lands. Listen at 1.5x and cut anything boring. After upload, fix the biggest drop on the retention graph in the next video.
