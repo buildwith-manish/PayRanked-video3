@@ -1,0 +1,645 @@
+state,puma,metro,share_of_puma_in_metro_counties
+04,00101,Phoenix,1.0
+04,00102,Phoenix,1.0
+04,00103,Phoenix,1.0
+04,00104,Phoenix,1.0
+04,00105,Phoenix,1.0
+04,00106,Phoenix,1.0
+04,00107,Phoenix,1.0
+04,00108,Phoenix,1.0
+04,00109,Phoenix,1.0
+04,00110,Phoenix,1.0
+04,00111,Phoenix,1.0
+04,00112,Phoenix,1.0
+04,00113,Phoenix,1.0
+04,00114,Phoenix,1.0
+04,00115,Phoenix,1.0
+04,00116,Phoenix,1.0
+04,00117,Phoenix,1.0
+04,00118,Phoenix,1.0
+04,00119,Phoenix,1.0
+04,00120,Phoenix,1.0
+04,00121,Phoenix,1.0
+04,00122,Phoenix,1.0
+04,00123,Phoenix,1.0
+04,00124,Phoenix,1.0
+04,00125,Phoenix,1.0
+04,00126,Phoenix,1.0
+04,00127,Phoenix,1.0
+04,00128,Phoenix,1.0
+04,00129,Phoenix,1.0
+04,00130,Phoenix,1.0
+04,00131,Phoenix,1.0
+04,00132,Phoenix,1.0
+04,00133,Phoenix,1.0
+04,00134,Phoenix,1.0
+04,00135,Phoenix,1.0
+04,00803,Phoenix,1.0
+04,00805,Phoenix,1.0
+04,00807,Phoenix,1.0
+06,03703,Los Angeles,1.0
+06,03704,Los Angeles,1.0
+06,03705,Los Angeles,1.0
+06,03706,Los Angeles,1.0
+06,03707,Los Angeles,1.0
+06,03708,Los Angeles,1.0
+06,03709,Los Angeles,1.0
+06,03710,Los Angeles,1.0
+06,03711,Los Angeles,1.0
+06,03712,Los Angeles,1.0
+06,03713,Los Angeles,1.0
+06,03714,Los Angeles,1.0
+06,03715,Los Angeles,1.0
+06,03716,Los Angeles,1.0
+06,03717,Los Angeles,1.0
+06,03718,Los Angeles,1.0
+06,03719,Los Angeles,1.0
+06,03720,Los Angeles,1.0
+06,03721,Los Angeles,1.0
+06,03722,Los Angeles,1.0
+06,03723,Los Angeles,1.0
+06,03724,Los Angeles,1.0
+06,03725,Los Angeles,1.0
+06,03728,Los Angeles,1.0
+06,03730,Los Angeles,1.0
+06,03731,Los Angeles,1.0
+06,03732,Los Angeles,1.0
+06,03733,Los Angeles,1.0
+06,03734,Los Angeles,1.0
+06,03735,Los Angeles,1.0
+06,03736,Los Angeles,1.0
+06,03737,Los Angeles,1.0
+06,03738,Los Angeles,1.0
+06,03739,Los Angeles,1.0
+06,03740,Los Angeles,1.0
+06,03741,Los Angeles,1.0
+06,03742,Los Angeles,1.0
+06,03743,Los Angeles,1.0
+06,03744,Los Angeles,1.0
+06,03745,Los Angeles,1.0
+06,03746,Los Angeles,1.0
+06,03747,Los Angeles,1.0
+06,03748,Los Angeles,1.0
+06,03750,Los Angeles,1.0
+06,03751,Los Angeles,1.0
+06,03752,Los Angeles,1.0
+06,03753,Los Angeles,1.0
+06,03754,Los Angeles,1.0
+06,03757,Los Angeles,1.0
+06,03758,Los Angeles,1.0
+06,03759,Los Angeles,1.0
+06,03760,Los Angeles,1.0
+06,03761,Los Angeles,1.0
+06,03762,Los Angeles,1.0
+06,03763,Los Angeles,1.0
+06,03764,Los Angeles,1.0
+06,03766,Los Angeles,1.0
+06,03767,Los Angeles,1.0
+06,03768,Los Angeles,1.0
+06,03770,Los Angeles,1.0
+06,03771,Los Angeles,1.0
+06,03772,Los Angeles,1.0
+06,03773,Los Angeles,1.0
+06,03774,Los Angeles,1.0
+06,03775,Los Angeles,1.0
+06,03776,Los Angeles,1.0
+06,03778,Los Angeles,1.0
+06,03779,Los Angeles,1.0
+06,03780,Los Angeles,1.0
+06,03781,Los Angeles,1.0
+06,03782,Los Angeles,1.0
+06,05906,Los Angeles,1.0
+06,05907,Los Angeles,1.0
+06,05908,Los Angeles,1.0
+06,05909,Los Angeles,1.0
+06,05912,Los Angeles,1.0
+06,05913,Los Angeles,1.0
+06,05914,Los Angeles,1.0
+06,05916,Los Angeles,1.0
+06,05917,Los Angeles,1.0
+06,05918,Los Angeles,1.0
+06,05919,Los Angeles,1.0
+06,05920,Los Angeles,1.0
+06,05921,Los Angeles,1.0
+06,05922,Los Angeles,1.0
+06,05923,Los Angeles,1.0
+06,05924,Los Angeles,1.0
+06,05925,Los Angeles,1.0
+06,05926,Los Angeles,1.0
+06,05927,Los Angeles,1.0
+06,05928,Los Angeles,1.0
+10,00101,Philadelphia,1.0
+10,00102,Philadelphia,1.0
+10,00103,Philadelphia,1.0
+10,00104,Philadelphia,1.0
+10,00105,Philadelphia,1.0
+11,00101,Washington,1.0
+11,00102,Washington,1.0
+11,00103,Washington,1.0
+11,00104,Washington,1.0
+11,00105,Washington,1.0
+11,00106,Washington,1.0
+12,01101,Miami,1.0
+12,01102,Miami,1.0
+12,01103,Miami,1.0
+12,01104,Miami,1.0
+12,01105,Miami,1.0
+12,01106,Miami,1.0
+12,01107,Miami,1.0
+12,01108,Miami,1.0
+12,01109,Miami,1.0
+12,01110,Miami,1.0
+12,01111,Miami,1.0
+12,01112,Miami,1.0
+12,01113,Miami,1.0
+12,01114,Miami,1.0
+12,01115,Miami,1.0
+12,01116,Miami,1.0
+12,01117,Miami,1.0
+12,08601,Miami,1.0
+12,08602,Miami,1.0
+12,08603,Miami,1.0
+12,08604,Miami,1.0
+12,08605,Miami,1.0
+12,08606,Miami,1.0
+12,08607,Miami,1.0
+12,08608,Miami,1.0
+12,08609,Miami,1.0
+12,08610,Miami,1.0
+12,08611,Miami,1.0
+12,08612,Miami,1.0
+12,08613,Miami,1.0
+12,08614,Miami,1.0
+12,08615,Miami,1.0
+12,08616,Miami,1.0
+12,08617,Miami,1.0
+12,08618,Miami,1.0
+12,08619,Miami,1.0
+12,08620,Miami,1.0
+12,08621,Miami,1.0
+12,08622,Miami,1.0
+12,08623,Miami,1.0
+12,08624,Miami,1.0
+12,09901,Miami,1.0
+12,09902,Miami,1.0
+12,09903,Miami,1.0
+12,09904,Miami,1.0
+12,09905,Miami,1.0
+12,09906,Miami,1.0
+12,09907,Miami,1.0
+12,09908,Miami,1.0
+12,09909,Miami,1.0
+12,09910,Miami,1.0
+12,09911,Miami,1.0
+13,00701,Atlanta,1.0
+13,00702,Atlanta,1.0
+13,00801,Atlanta,1.0
+13,00802,Atlanta,1.0
+13,00900,Atlanta,1.0
+13,01100,Atlanta,1.0
+13,01200,Atlanta,1.0
+13,01301,Atlanta,1.0
+13,01302,Atlanta,1.0
+13,01303,Atlanta,1.0
+13,01304,Atlanta,1.0
+13,01305,Atlanta,1.0
+13,01401,Atlanta,1.0
+13,01402,Atlanta,1.0
+13,01403,Atlanta,1.0
+13,01404,Atlanta,1.0
+13,01405,Atlanta,1.0
+13,01406,Atlanta,1.0
+13,01407,Atlanta,1.0
+13,01408,Atlanta,1.0
+13,01501,Atlanta,1.0
+13,01502,Atlanta,1.0
+13,01503,Atlanta,1.0
+13,01504,Atlanta,1.0
+13,01505,Atlanta,1.0
+13,01506,Atlanta,1.0
+13,01601,Atlanta,1.0
+13,01602,Atlanta,1.0
+13,01603,Atlanta,1.0
+13,01604,Atlanta,1.0
+13,01605,Atlanta,1.0
+13,01606,Atlanta,1.0
+13,01607,Atlanta,1.0
+13,01700,Atlanta,0.514
+13,02000,Atlanta,1.0
+13,02100,Atlanta,1.0
+13,02201,Atlanta,1.0
+13,02202,Atlanta,1.0
+13,02301,Atlanta,1.0
+13,02302,Atlanta,1.0
+13,02400,Atlanta,1.0
+13,02500,Atlanta,1.0
+13,02600,Atlanta,1.0
+13,02800,Atlanta,0.692
+17,03101,Chicago,1.0
+17,03102,Chicago,1.0
+17,03103,Chicago,1.0
+17,03104,Chicago,1.0
+17,03105,Chicago,1.0
+17,03106,Chicago,1.0
+17,03107,Chicago,1.0
+17,03108,Chicago,1.0
+17,03109,Chicago,1.0
+17,03110,Chicago,1.0
+17,03111,Chicago,1.0
+17,03112,Chicago,1.0
+17,03113,Chicago,1.0
+17,03114,Chicago,1.0
+17,03115,Chicago,1.0
+17,03116,Chicago,1.0
+17,03117,Chicago,1.0
+17,03118,Chicago,1.0
+17,03151,Chicago,1.0
+17,03152,Chicago,1.0
+17,03153,Chicago,1.0
+17,03154,Chicago,1.0
+17,03155,Chicago,1.0
+17,03156,Chicago,1.0
+17,03157,Chicago,1.0
+17,03158,Chicago,1.0
+17,03159,Chicago,1.0
+17,03160,Chicago,1.0
+17,03161,Chicago,1.0
+17,03162,Chicago,1.0
+17,03163,Chicago,1.0
+17,03164,Chicago,1.0
+17,03165,Chicago,1.0
+17,03166,Chicago,1.0
+17,03167,Chicago,1.0
+17,03168,Chicago,1.0
+17,03700,Chicago,0.639
+17,04301,Chicago,1.0
+17,04302,Chicago,1.0
+17,04303,Chicago,1.0
+17,04304,Chicago,1.0
+17,04305,Chicago,1.0
+17,04306,Chicago,1.0
+17,04307,Chicago,1.0
+17,08901,Chicago,1.0
+17,08902,Chicago,1.0
+17,08903,Chicago,1.0
+17,08904,Chicago,1.0
+17,09300,Chicago,1.0
+17,09701,Chicago,1.0
+17,09702,Chicago,1.0
+17,09703,Chicago,1.0
+17,09704,Chicago,1.0
+17,09705,Chicago,1.0
+17,11101,Chicago,1.0
+17,11102,Chicago,1.0
+17,19701,Chicago,1.0
+17,19702,Chicago,1.0
+17,19703,Chicago,1.0
+17,19704,Chicago,1.0
+17,19705,Chicago,1.0
+18,00101,Chicago,1.0
+18,00102,Chicago,1.0
+18,00103,Chicago,1.0
+18,00104,Chicago,1.0
+18,00200,Chicago,1.0
+24,00301,Washington,1.0
+24,00302,Washington,1.0
+24,00700,Philadelphia,1.0
+24,01001,Washington,1.0
+24,01002,Washington,1.0
+24,01003,Washington,1.0
+24,01004,Washington,1.0
+24,01005,Washington,1.0
+24,01006,Washington,1.0
+24,01007,Washington,1.0
+24,01008,Washington,1.0
+24,01101,Washington,1.0
+24,01102,Washington,1.0
+24,01103,Washington,1.0
+24,01104,Washington,1.0
+24,01105,Washington,1.0
+24,01106,Washington,1.0
+24,01107,Washington,1.0
+24,01700,Washington,1.0
+34,00301,New York,1.0
+34,00302,New York,1.0
+34,00303,New York,1.0
+34,00304,New York,1.0
+34,00305,New York,1.0
+34,00306,New York,1.0
+34,00307,New York,1.0
+34,00308,New York,1.0
+34,00501,New York,1.0
+34,00502,New York,1.0
+34,00503,New York,1.0
+34,00504,New York,1.0
+34,00601,New York,1.0
+34,00602,New York,1.0
+34,00603,New York,1.0
+34,00604,New York,1.0
+34,00605,New York,1.0
+34,00800,New York,1.0
+34,00901,New York,1.0
+34,00902,New York,1.0
+34,00903,New York,1.0
+34,00904,New York,1.0
+34,00905,New York,1.0
+34,00906,New York,1.0
+34,00907,New York,1.0
+34,01001,New York,1.0
+34,01002,New York,1.0
+34,01003,New York,1.0
+34,01101,New York,1.0
+34,01102,New York,1.0
+34,01103,New York,1.0
+34,01104,New York,1.0
+34,01105,New York,1.0
+34,01106,New York,1.0
+34,01201,New York,1.0
+34,01202,New York,1.0
+34,01203,New York,1.0
+34,01204,New York,1.0
+34,01205,New York,1.0
+34,01401,New York,1.0
+34,01402,New York,1.0
+34,01403,New York,1.0
+34,01404,New York,1.0
+34,01405,New York,1.0
+34,01406,New York,1.0
+34,01407,New York,1.0
+34,01501,New York,1.0
+34,01502,New York,1.0
+34,01503,New York,1.0
+34,01504,New York,1.0
+34,01600,New York,1.0
+34,01901,New York,1.0
+34,01902,New York,1.0
+34,01903,New York,1.0
+34,01904,New York,1.0
+34,01905,New York,1.0
+34,02001,Philadelphia,1.0
+34,02002,Philadelphia,1.0
+34,02003,Philadelphia,1.0
+34,02101,Philadelphia,1.0
+34,02102,Philadelphia,1.0
+34,02103,Philadelphia,1.0
+34,02104,Philadelphia,1.0
+34,02201,Philadelphia,1.0
+34,02202,Philadelphia,1.0
+34,02501,Philadelphia,0.676
+36,02805,New York,0.727
+36,03001,New York,1.0
+36,03002,New York,1.0
+36,03003,New York,1.0
+36,03102,New York,1.0
+36,03103,New York,1.0
+36,03110,New York,1.0
+36,03111,New York,1.0
+36,03112,New York,1.0
+36,03113,New York,1.0
+36,03114,New York,1.0
+36,03201,New York,1.0
+36,03202,New York,1.0
+36,03203,New York,1.0
+36,03204,New York,1.0
+36,03205,New York,1.0
+36,03206,New York,1.0
+36,03207,New York,1.0
+36,03208,New York,1.0
+36,03209,New York,1.0
+36,03210,New York,1.0
+36,03211,New York,1.0
+36,03212,New York,1.0
+36,03301,New York,1.0
+36,03302,New York,1.0
+36,03303,New York,1.0
+36,03304,New York,1.0
+36,03305,New York,1.0
+36,03306,New York,1.0
+36,03307,New York,1.0
+36,03308,New York,1.0
+36,03309,New York,1.0
+36,03310,New York,1.0
+36,03311,New York,1.0
+36,03312,New York,1.0
+36,03313,New York,1.0
+36,04103,New York,1.0
+36,04104,New York,1.0
+36,04107,New York,1.0
+36,04108,New York,1.0
+36,04109,New York,1.0
+36,04110,New York,1.0
+36,04111,New York,1.0
+36,04112,New York,1.0
+36,04121,New York,1.0
+36,04165,New York,1.0
+36,04204,New York,1.0
+36,04205,New York,1.0
+36,04207,New York,1.0
+36,04208,New York,1.0
+36,04209,New York,1.0
+36,04210,New York,1.0
+36,04211,New York,1.0
+36,04212,New York,1.0
+36,04221,New York,1.0
+36,04263,New York,1.0
+36,04301,New York,1.0
+36,04302,New York,1.0
+36,04303,New York,1.0
+36,04304,New York,1.0
+36,04305,New York,1.0
+36,04306,New York,1.0
+36,04307,New York,1.0
+36,04308,New York,1.0
+36,04309,New York,1.0
+36,04310,New York,1.0
+36,04311,New York,1.0
+36,04312,New York,1.0
+36,04313,New York,1.0
+36,04314,New York,1.0
+36,04315,New York,1.0
+36,04316,New York,1.0
+36,04317,New York,1.0
+36,04318,New York,1.0
+36,04401,New York,1.0
+36,04402,New York,1.0
+36,04403,New York,1.0
+36,04404,New York,1.0
+36,04405,New York,1.0
+36,04406,New York,1.0
+36,04407,New York,1.0
+36,04408,New York,1.0
+36,04409,New York,1.0
+36,04410,New York,1.0
+36,04411,New York,1.0
+36,04412,New York,1.0
+36,04413,New York,1.0
+36,04414,New York,1.0
+36,04501,New York,1.0
+36,04502,New York,1.0
+36,04503,New York,1.0
+42,03011,Philadelphia,1.0
+42,03012,Philadelphia,1.0
+42,03013,Philadelphia,1.0
+42,03014,Philadelphia,1.0
+42,03015,Philadelphia,1.0
+42,03111,Philadelphia,1.0
+42,03112,Philadelphia,1.0
+42,03113,Philadelphia,1.0
+42,03114,Philadelphia,1.0
+42,03115,Philadelphia,1.0
+42,03116,Philadelphia,1.0
+42,03117,Philadelphia,1.0
+42,03216,Philadelphia,1.0
+42,03221,Philadelphia,1.0
+42,03222,Philadelphia,1.0
+42,03223,Philadelphia,1.0
+42,03224,Philadelphia,1.0
+42,03225,Philadelphia,1.0
+42,03227,Philadelphia,1.0
+42,03228,Philadelphia,1.0
+42,03229,Philadelphia,1.0
+42,03230,Philadelphia,1.0
+42,03231,Philadelphia,1.0
+42,03311,Philadelphia,1.0
+42,03312,Philadelphia,1.0
+42,03313,Philadelphia,1.0
+42,03314,Philadelphia,1.0
+42,03411,Philadelphia,1.0
+42,03412,Philadelphia,1.0
+42,03413,Philadelphia,1.0
+42,03414,Philadelphia,1.0
+42,03415,Philadelphia,1.0
+48,00900,Dallas,1.0
+48,01400,Dallas,1.0
+48,01901,Dallas,1.0
+48,01902,Dallas,1.0
+48,01903,Dallas,1.0
+48,01904,Dallas,1.0
+48,01905,Dallas,1.0
+48,01907,Dallas,1.0
+48,01908,Dallas,1.0
+48,01909,Dallas,1.0
+48,02001,Dallas,1.0
+48,02002,Dallas,1.0
+48,02003,Dallas,1.0
+48,02004,Dallas,1.0
+48,02005,Dallas,1.0
+48,02006,Dallas,1.0
+48,02101,Dallas,1.0
+48,02102,Dallas,1.0
+48,02301,Dallas,1.0
+48,02302,Dallas,1.0
+48,02303,Dallas,1.0
+48,02304,Dallas,1.0
+48,02305,Dallas,1.0
+48,02306,Dallas,1.0
+48,02307,Dallas,1.0
+48,02308,Dallas,1.0
+48,02309,Dallas,1.0
+48,02310,Dallas,1.0
+48,02311,Dallas,1.0
+48,02312,Dallas,1.0
+48,02313,Dallas,1.0
+48,02314,Dallas,1.0
+48,02315,Dallas,1.0
+48,02316,Dallas,1.0
+48,02317,Dallas,1.0
+48,02318,Dallas,1.0
+48,02319,Dallas,1.0
+48,02320,Dallas,1.0
+48,02321,Dallas,1.0
+48,02322,Dallas,1.0
+48,02400,Dallas,1.0
+48,02501,Dallas,1.0
+48,02502,Dallas,1.0
+48,02503,Dallas,1.0
+48,02504,Dallas,1.0
+48,02505,Dallas,1.0
+48,02506,Dallas,1.0
+48,02507,Dallas,1.0
+48,02508,Dallas,1.0
+48,02509,Dallas,1.0
+48,02510,Dallas,1.0
+48,02511,Dallas,1.0
+48,02512,Dallas,1.0
+48,02513,Dallas,1.0
+48,02514,Dallas,1.0
+48,02515,Dallas,1.0
+48,02516,Dallas,1.0
+48,04400,Houston,1.0
+48,04501,Houston,1.0
+48,04502,Houston,1.0
+48,04503,Houston,1.0
+48,04504,Houston,1.0
+48,04601,Houston,1.0
+48,04602,Houston,1.0
+48,04603,Houston,1.0
+48,04604,Houston,1.0
+48,04605,Houston,1.0
+48,04606,Houston,1.0
+48,04607,Houston,1.0
+48,04608,Houston,1.0
+48,04609,Houston,1.0
+48,04610,Houston,1.0
+48,04611,Houston,1.0
+48,04612,Houston,1.0
+48,04613,Houston,1.0
+48,04614,Houston,1.0
+48,04615,Houston,1.0
+48,04616,Houston,1.0
+48,04617,Houston,1.0
+48,04618,Houston,1.0
+48,04619,Houston,1.0
+48,04620,Houston,1.0
+48,04621,Houston,1.0
+48,04622,Houston,1.0
+48,04623,Houston,1.0
+48,04624,Houston,1.0
+48,04625,Houston,1.0
+48,04626,Houston,1.0
+48,04627,Houston,1.0
+48,04628,Houston,1.0
+48,04629,Houston,1.0
+48,04630,Houston,1.0
+48,04631,Houston,1.0
+48,04633,Houston,1.0
+48,04634,Houston,1.0
+48,04635,Houston,1.0
+48,04636,Houston,1.0
+48,04637,Houston,1.0
+48,04638,Houston,1.0
+48,04639,Houston,1.0
+48,04640,Houston,1.0
+48,04701,Houston,1.0
+48,04702,Houston,1.0
+48,04801,Houston,1.0
+48,04802,Houston,1.0
+48,04803,Houston,1.0
+48,04901,Houston,1.0
+48,04902,Houston,1.0
+48,04903,Houston,1.0
+48,04904,Houston,1.0
+48,04906,Houston,1.0
+48,04907,Houston,1.0
+51,01301,Washington,1.0
+51,01302,Washington,1.0
+51,05901,Washington,1.0
+51,05902,Washington,1.0
+51,05904,Washington,1.0
+51,05905,Washington,1.0
+51,05906,Washington,1.0
+51,05907,Washington,1.0
+51,05908,Washington,1.0
+51,06100,Washington,0.727
+51,10701,Washington,1.0
+51,10702,Washington,1.0
+51,10703,Washington,1.0
+51,15301,Washington,1.0
+51,15302,Washington,1.0
+51,15303,Washington,1.0
+51,17700,Washington,0.694
+51,17900,Washington,1.0
+51,51000,Washington,1.0
+51,60001,Washington,1.0
+51,61001,Washington,1.0
+51,68701,Washington,1.0
