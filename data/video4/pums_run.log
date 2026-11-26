@@ -1,1 +1,21 @@
-CENSUS_API_KEY is not set (repo secret, Settings > Secrets and variables > Actions).
+PUMS 2025 not available (HTTP 404: <!doctype html><html lang="en"><head><title>HTTP Status 404 ? Not Found</title><style type="text/css">body {font-family:Tahoma,Arial,sans-serif;} h1, h2, h3, b {color:white;background-color:#525D76;} )
+Falling back to 2024. SAY THIS ON SCREEN if you use it.
+PUMS 2024 state 04: 6974 renter household rows
+PUMS 2024 state 06: 50398 renter household rows
+PUMS 2024 state 10: 701 renter household rows
+PUMS 2024 state 11: 1545 renter household rows
+PUMS 2024 state 12: 20404 renter household rows
+PUMS 2024 state 13: 10227 renter household rows
+PUMS 2024 state 17: 11552 renter household rows
+PUMS 2024 state 18: 6069 renter household rows
+PUMS 2024 state 24: 5594 renter household rows
+PUMS 2024 state 34: 9558 renter household rows
+PUMS 2024 state 36: 25985 renter household rows
+PUMS 2024 state 42: 11177 renter household rows
+PUMS 2024 state 48: 29044 renter household rows
+PUMS 2024 state 51: 8843 renter household rows
+PUMS 2024 state 54: 1434 renter household rows
+PUMS 2024 state 55: 4626 renter household rows
+delineation file ok: 1915 counties (https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx)
+relationship file failed https://www2.census.gov/geo/docs/maps-data/data/rel2020/puma520/tab20_puma520_county20_natl.txt: HTTP Error 404: Not Found
+Could not download the PUMA-county relationship file. Make a crosswalk with Geocorr (2020 PUMA -> CBSA), commit it as CSV state,puma,cbsa and set PUMA_CBSA_CSV.
