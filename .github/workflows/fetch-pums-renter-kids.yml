@@ -32,15 +32,19 @@ jobs:
           code=$?
           cat run.log
           { echo '### PUMS renter households with a child under 6'; echo '```'; tail -n 25 run.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ $code -ne 0 ]; then echo "::error title=PUMS fetch failed::$(tail -c 1500 run.log | tr '\n' '|')"; fi
+          mkdir -p data/video4 && cp run.log data/video4/pums_run.log
           exit $code
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: pums_renter_kids
           path: |
             data/video4/pums_*
             run.log
-      - name: Commit the data
+      - name: Commit the data and log
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
