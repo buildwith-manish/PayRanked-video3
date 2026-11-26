@@ -73,9 +73,29 @@ DELIN_URLS = [
     "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx",
     "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2020/delineation-files/list1_2020.xls",
 ]
-REL_URLS = [
-    "https://www2.census.gov/geo/docs/maps-data/data/rel2020/puma520/tab20_puma520_county20_natl.txt",
+REL_BASE = "https://www2.census.gov/geo/docs/maps-data/data/rel2020/"
+REL_URLS = [  # guesses; the script also browses the directory listings below and prints what it finds
+    REL_BASE + "puma520/tab20_puma520_county20_natl.txt",
+    REL_BASE + "puma520/tab20_puma520_tract20_natl.txt",
+    REL_BASE + "tract/tab20_tract20_puma520_natl.txt",
+    REL_BASE + "county/tab20_county20_puma520_natl.txt",
 ]
+
+def discover_rel_urls():
+    import re
+    found = []
+    for d in ("", "puma520/", "tract/", "county/"):
+        try:
+            html = get(REL_BASE + d)
+        except Exception as e:
+            print(f"listing {REL_BASE + d} failed: {e}", flush=True); continue
+        links = re.findall(r'href="([^"?]+)"', html)
+        print(f"listing {d or '(root)'}: {links[:40]}", flush=True)
+        for l in links:
+            ll = l.lower()
+            if "puma" in ll and ("county" in ll or "tract" in ll) and ll.endswith((".txt", ".csv")) and "natl" in ll:
+                found.append(REL_BASE + d + l)
+    return found
 
 def county_to_cbsa():
     import openpyxl
@@ -111,7 +131,7 @@ def puma_to_cbsa():
         return res
     cmap = county_to_cbsa()
     text = None
-    for u in REL_URLS:
+    for u in REL_URLS + discover_rel_urls():
         try:
             text = get(u); print(f"relationship file ok ({u})", flush=True); break
         except Exception as e:
@@ -123,7 +143,7 @@ def puma_to_cbsa():
     cols = [c.strip() for c in rd.fieldnames]
     up = {c.upper(): c for c in rd.fieldnames}
     pcol = next(up[c] for c in up if c.startswith("GEOID") and "PUMA" in c)
-    ccol = next(up[c] for c in up if c.startswith("GEOID") and "COUNTY" in c)
+    ccol = next(up[c] for c in up if c.startswith("GEOID") and ("COUNTY" in c or "TRACT" in c))
     wcol = next((up[c] for c in up if "POP" in c and "PART" in c), None) or next((up[c] for c in up if c.startswith("AREALAND_PART")), None) or next(up[c] for c in up if "AREALAND_PART" in c or "AREALAND" in c)
     print(f"relationship columns: puma={pcol} county={ccol} weight={wcol}", flush=True)
     tot, inm = {}, {}
@@ -133,7 +153,7 @@ def puma_to_cbsa():
         except (ValueError, AttributeError):
             continue
         tot[g] = tot.get(g, 0) + w
-        cb = cmap.get(c)
+        cb = cmap.get(c[:5])  # county FIPS (a tract GEOID starts with it)
         if cb in CBSA_NAME:
             inm.setdefault(g, {}).setdefault(cb, 0)
             inm[g][cb] += w
@@ -182,7 +202,7 @@ def main():
     # validation vs ACS table
     acs = {}
     try:
-        d = json.load(open("src/data/acs_extras_2025.json"))
+        d = json.load(open("src/data/acs_extras_2025.json" if YEAR == 2025 else f"src/data/acs_extras{'' if YEAR == 2024 else '_' + str(YEAR)}.json"))
         for m in d["metros"]:
             acs[m["name"]] = m.get("renterMedianHouseholdIncome")
     except Exception as e:

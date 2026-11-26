@@ -35,14 +35,6 @@ jobs:
           if [ $code -ne 0 ]; then echo "::error title=PUMS fetch failed::$(tail -c 1500 run.log | tr '\n' '|')"; fi
           mkdir -p data/video4 && cp run.log data/video4/pums_run.log
           exit $code
-      - uses: actions/upload-artifact@v4
-        if: always()
-        continue-on-error: true
-        with:
-          name: pums_renter_kids
-          path: |
-            data/video4/pums_*
-            run.log
       - name: Commit the data and log
         if: always()
         run: |
