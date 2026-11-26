@@ -14,3 +14,7 @@ New York = Bronx, Kings, New York, Queens, Richmond (NDCP gives all five the sam
 2. Childcare is 2022 (county); rent and income are ACS 2025 (metro area). Year and geography differ. Optionally inflate with BLS CPI "Day care and preschool".
 3. Income is the median of **all renter households**, not renter households with children.
 4. NDCP county values are partly estimated; the five NYC counties are identical.
+
+## Final tables (added later)
+- `video4_money_left_cpi2025.csv`: prices adjusted to 2025 with the day-care CPI.
+- `video4_final_table.csv`: everything for script v3 in one place. Money left 2025 (before tax), home-care prices and savings, income needed so rent+daycare is 50% of gross, estimated federal tax and payroll tax (married filing jointly, 2026 rules, two children, no state tax), after-tax money left, and the Dependent Care FSA saving on $7,500.
