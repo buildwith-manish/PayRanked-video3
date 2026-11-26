@@ -18,3 +18,4 @@ New York = Bronx, Kings, New York, Queens, Richmond (NDCP gives all five the sam
 ## Final tables (added later)
 - `video4_money_left_cpi2025.csv`: prices adjusted to 2025 with the day-care CPI (BLS CUUR0000SEEB03, verified; regenerate with scripts/video4_recompute.py).
 - `video4_final_table.csv`: everything for script v3 in one place. Money left 2025 (before tax), home-care prices and savings, income needed so rent+daycare is 50% of gross, estimated federal tax and payroll tax (married filing jointly, 2026 rules, two children, no state tax), after-tax money left, and the Dependent Care FSA saving on $7,500.
+- Countdown order (Nov 27, 2026): script v3 ranks cities by `rank_left_after_tax` (federal + payroll tax, married filing jointly, 2026 rules, two children; no EITC, no state tax). `rank_left_2025` is the before-tax order. All columns were independently recomputed on Nov 27 (see the verification pass at the end of docs/video4/script-v3.md).
