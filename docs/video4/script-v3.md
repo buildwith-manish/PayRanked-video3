@@ -3,16 +3,16 @@
 Every number below comes from `data/video4/video4_final_table.csv` (2025 prices, before tax unless stated). Items marked VERIFY must be checked at the source before recording.
 
 ## Title, thumbnail, one idea
-- Title: "Daycare Costs More Than Rent in 9 of 10 US Cities" (alt: "I Priced Daycare in 10 Cities. One Family Is Left With $547.")
-- Thumbnail: one number, "$547", one city, "Washington, DC". Test a second version with "9 of 10".
+- Title: "Daycare Costs More Than Rent in 9 of 10 US Cities" (alt: "I Priced Daycare in 10 Cities. One Family Is Left With $555.")
+- Thumbnail: one number, "$555", one city, "Washington, DC". Test a second version with "9 of 10".
 - One ranking: money left each month, before tax, for a renter household with an infant and a 4-year-old in center care, after rent and daycare.
 - On-screen source corner, every scene: "NDCP 2022 prices adjusted to 2025 (BLS day-care CPI); ACS 2025 rent and renter-household income; medians, before tax."
 - Limits note, once, at the method: "Median renter household (not only families). County childcare prices, metro rent and income. Estimates."
 
 ## 0:00-0:40 Hook (budget bar drains)
 Meet Jess and Dan in Washington, DC. (On screen: "an illustrative family built from the city's medians", not real people.)
-- "They earn $86,366 a year, before tax. Rent: $2,168 a month. Daycare for an infant and a four-year-old: $4,482 a month."
-- "Daycare costs twice the rent." (DC: 207% of rent) (bar drains) "What's left: $547 a month. Before tax. Before food, gas, or health insurance."
+- "They earn $86,366 a year, before tax. Rent: $2,168 a month. Daycare for an infant and a four-year-old: $4,474 a month."
+- "Daycare costs twice the rent." (DC: 206% of rent) (bar drains) "What's left: $555 a month. Before tax. Before food, gas, or health insurance."
 - "I ran the same family through 10 US cities. In 9 of them, daycare costs more than rent. One city's result surprised me, and at the end I'll show what actually helps."
 
 ## 0:40-1:10 How I measured it (30 s, diagram only)
@@ -27,16 +27,16 @@ Per city: "#N: City. Rent X, daycare D, left L." One fact. #10-#7 about 14 s eac
 
 | # | City | Rent | Daycare (2025) | Left (before tax) | One fact |
 |---|------|------|----------------|-------------------|----------|
-| 10 | Dallas | $1,744 | $1,874 | $1,843 | Daycare is 107% of rent, the smallest gap on the list outside Miami |
-| 9 | Atlanta | $1,813 | $1,950 | $1,726 | Daycare 108% of rent |
-| 8 | Los Angeles | $2,170 | $2,449 | $1,617 | 3rd priciest daycare, still 8th worst (twist teaser) |
-| 7 | Houston | $1,550 | $1,787 | $1,480 | Cheapest daycare of the 10 |
-| 6 | Miami | $2,151 | $1,803 | $1,341 | The only city where daycare is cheaper than rent: rent does the damage |
-| 5 | Phoenix | $1,836 | $2,438 | $1,160 | Daycare 133% of rent, and $651 more than Houston |
-| 4 | Chicago | $1,620 | $2,375 | $1,056 | $104 less than Phoenix |
-| 3 | New York | $1,932 | $2,839 | $989 | 2nd priciest daycare |
-| 2 | Philadelphia | $1,638 | $2,313 | $985 | Within $4 of New York. Uses 2020 prices adjusted to 2025 (no 2021-22 data), say so |
-| 1 | Washington | $2,168 | $4,482 | $547 | Daycare 207% of rent |
+| 10 | Dallas | $1,744 | $1,871 | $1,846 | Daycare is 107% of rent, the smallest gap on the list outside Miami |
+| 9 | Atlanta | $1,813 | $1,947 | $1,729 | Daycare 107% of rent |
+| 8 | Los Angeles | $2,170 | $2,444 | $1,622 | 3rd priciest daycare, still 8th worst (twist teaser) |
+| 7 | Houston | $1,550 | $1,784 | $1,483 | Cheapest daycare of the 10 |
+| 6 | Miami | $2,151 | $1,799 | $1,345 | The only city where daycare is cheaper than rent: rent does the damage |
+| 5 | Phoenix | $1,836 | $2,433 | $1,165 | Daycare 133% of rent, and $649 more than Houston |
+| 4 | Chicago | $1,620 | $2,370 | $1,061 | $104 less than Phoenix |
+| 3 | New York | $1,932 | $2,833 | $995 | 2nd priciest daycare |
+| 2 | Philadelphia | $1,638 | $2,308 | $990 | Within $5 of New York. Uses 2020 prices adjusted to 2025 (no 2021-22 data), say so |
+| 1 | Washington | $2,168 | $4,474 | $555 | Daycare 206% of rent |
 
 Beats: before #5, guess beat 2 ("Daycare alone is 133% of this city's rent. Guess."). At #6, open loop: "Next, the five where it hurts most." Around 4:00 mid-video reset: "Halfway. Here's what surprised me: the most expensive daycare isn't the worst outcome." Before #1, guess beat 3 (last): "Think about what you guessed at the start."
 Counterintuitive city in the top five: Phoenix (cheap rent, expensive daycare).
@@ -52,12 +52,12 @@ Two rankings side by side: by daycare price (priciest first) and by money left (
 ## 6:40-7:30 The reality check (one city, one slide)
 Same Jess and Dan, DC. Assumptions on screen: married filing jointly, 2026 rules, standard deduction $32,200, 10% and 12% brackets, $2,200 child tax credit per child, 7.65% payroll tax, no state or local tax, no health insurance.
 - Federal income tax about $1,604; payroll tax $6,607; take-home about $6,513 a month.
-- "After taxes, rent and daycare: about minus $137 a month. Before health insurance, food or transport." Label: estimate.
+- "After taxes, rent and daycare: about minus $129 a month. Before health insurance, food or transport." Label: estimate.
 
 ## 7:30-8:30 Can they cut the bill? (home care)
 Center care vs family home care, same data (MFCC columns), 2025 prices.
-- Savings per month: Phoenix $653, Washington $580, New York $553, Philadelphia $457, Chicago $425, Atlanta $340, Miami $330, Dallas $188, Houston $177.
-- Twist inside the twist: Los Angeles home care costs $121 a month MORE than center care in this data.
+- Savings per month: Phoenix $651, Washington $579, New York $552, Philadelphia $456, Chicago $424, Atlanta $340, Miami $329, Dallas $188, Houston $177.
+- Twist inside the twist: Los Angeles home care costs $122 a month MORE than center care in this data.
 - "Home care doesn't fix Washington: still $3,902 a month." (home care in DC, 2025)
 
 ## 8:30-9:20 What helps (keep it short)
@@ -69,11 +69,11 @@ Center care vs family home care, same data (MFCC columns), 2025 prices.
 
 ## 9:20-10:00 Close
 - Final ranking frame held. "Washington leaves the least. Dallas leaves the most. The number to check is what's left, not just the daycare bill."
-- "To earn enough that rent plus daycare is half your pay, a family needs about $159,600 in Washington, $114,500 in New York, $86,800 in Dallas. Put your city in the comments and I'll reply with your number." (pin the sources and sheet link yourself the minute you publish)
+- "To earn enough that rent plus daycare is half your pay, a family needs about $159,400 in Washington, $114,400 in New York, $86,800 in Dallas. Put your city in the comments and I'll reply with your number." (pin the sources and sheet link yourself the minute you publish)
 - One subscribe ask. "Next video: [next topic]."
 
 ## Salary needed (rent + daycare = 50% of gross), 2025 prices
-Washington $159,600 (1.85x median renter income) · New York $114,500 · Los Angeles $110,900 · Phoenix $102,600 · Chicago $95,900 · Miami $94,900 · Philadelphia $94,800 · Atlanta $90,300 · Dallas $86,800 · Houston $80,100. The 50% line is my assumption: say so on screen.
+Washington $159,400 (1.85x median renter income) · New York $114,400 · Los Angeles $110,700 · Phoenix $102,500 · Chicago $95,800 · Miami $94,800 · Philadelphia $94,700 · Atlanta $90,200 · Dallas $86,800 · Houston $80,000. The 50% line is my assumption: say so on screen.
 
 ## Open loops and where they close
 - Hook "9 of 10 cities" closes in the countdown and at the twist.
@@ -82,7 +82,7 @@ Washington $159,600 (1.85x median renter income) · New York $114,500 · Los Ang
 - Each guess beat closes within 15 seconds. Drop any tease the final data cannot pay off.
 
 ## Verify before recording
-1. BLS day-care CPI annual changes (used 1.88%, 3.95%, 5.64%, 5.35%, 5.32% for 2021-2025; read from a site republishing BLS data; check series CUUR0000SEEB03). Final rankings barely change, but the dollar figures will.
+1. DONE (Nov 26, 2026): BLS day-care CPI checked against series CUUR0000SEEB03 and all dollar figures recomputed (see verification log).
 2. IRS 2026 figures: standard deduction $32,200 and brackets confirmed from IRS; child tax credit $2,200 per child confirmed by several sources, check IRS wording.
 3. FSA $7,500 limit, payroll tax exemption, credit overlap and 2026 credit rates.
 4. The 7% copay cap removal: Federal Register wording and dates.
@@ -95,7 +95,7 @@ Confirmed against IRS and secondary sources:
 - 2026 MFJ brackets: 10% up to $24,800, 12% above that, 22% above $100,800 (IRS release). The model's DC tax ($1,604) and the 22% example are consistent with these.
 - Dependent Care FSA limit: $7,500 per household, $3,750 if married filing separately (KPMG, Ramsey/IRS summaries). Still quote the IRS wording on screen.
 - Child tax credit: $2,200 per qualifying child (several sources; check IRS wording).
-- Recomputed by hand from the table: DC federal tax $1,604, payroll $6,607, 50% income-needed $159,600, and the quoted gaps (Phoenix vs Houston $651, Chicago vs Phoenix $104, Philadelphia vs New York $4).
+- Recomputed by hand from the table: DC federal tax $1,604, payroll $6,607, 50% income-needed $159,400, and the quoted gaps (Phoenix vs Houston $649, Chicago vs Phoenix $104, Philadelphia vs New York $5), all recomputed after the BLS CPI update.
 
 Confirmed in a second pass (Nov 26, 2026):
 - 7% copay cap removal: HHS/ACF final rule "Restoring Flexibility in the CCDF", Federal Register 2026-09382, published May 12, 2026 (91 FR 25796), effective July 13, 2026. It repeals the federal requirement that states cap CCDF family copayments at 7% of income; states now set their own structures. Say "states are no longer required to cap copays at 7%", not "the cap is gone everywhere" (many states kept it). https://www.federalregister.gov/documents/2026/05/12/2026-09382/restoring-flexibility-in-the-child-care-and-development-fund-ccdf
@@ -103,8 +103,17 @@ Confirmed in a second pass (Nov 26, 2026):
 - Negative federal tax in the table is valid, not an error: the child tax credit is $2,200 per child, of which up to $1,700 per child is refundable (15% of earnings above $2,500). In all nine cities with a negative number the unused credit (largest: Houston, $1,823) is below the refundable limit for two kids ($3,400) and below 15% of earnings above $2,500, so the full amount is refunded. Wording on screen: "net federal tax after child tax credit; the refund part arrives when you file (or sooner if you adjust withholding)". It is a yearly refund, so show it as an estimate.
 
 Still open:
-- BLS day-care CPI annual changes: pull series CUUR0000SEEB03 from data.bls.gov and confirm the 2021-2025 changes used (1.88%, 3.95%, 5.64%, 5.35%, 5.32%). No official annual figures could be retrieved. Rankings are robust (8 of 10 unchanged); dollar amounts are not.
+- (BLS day-care CPI: closed, see verification log.)
 - Family income: ACS tables only give renter median income for all renter households (B25119). Renter households with children needs Census PUMS microdata (not reachable from the sandbox). Keep the "median renter household" label unless you pull it.
 
 ## Retention checks
 Something new on screen every 2-3 seconds (method section is the risk). Three guess beats, one mid-video reset, one recap at the end only. Count spoken words after filling the numbers; publish at the length it lands. Listen at 1.5x and cut anything boring. After upload, fix the biggest drop on the retention graph in the next video.
+
+## BLS CPI check (Nov 26, 2026)
+- Source: BLS series CUUR0000SEEB03 (Day care and preschool, U.S. city average, CPI-U, not seasonally adjusted), monthly data downloaded from data.bls.gov.
+- Annual averages computed from the monthly values: 2020 311.887, 2022 330.305, 2025 386.417. BLS did not collect October 2025 (funding lapse), so the 2025 average uses 11 months.
+- Annual changes: 2021 +1.88%, 2022 +3.95%, 2023 +5.64%, 2024 +5.35%, 2025 +5.12%. The first four matched the values used before; 2025 was +5.32% before and is +5.12% now.
+- Factors: 2022 to 2025 = 1.1699 (was 1.1721); 2020 to 2025 = 1.2390 (was 1.2413). Dec-to-Dec 2022 to 2025 is 1.1603, shown only as a cross-check.
+- Effect: no ranking changes; no dollar figure moves by more than $8. All tables, the CSVs and the numbers above were regenerated with scripts/video4_recompute.py.
+- On screen, say "2022 prices adjusted to 2025 with the BLS day-care index (+17%)". Philadelphia: "2020 prices adjusted (+24%)".
+

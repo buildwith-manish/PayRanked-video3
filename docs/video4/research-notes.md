@@ -37,8 +37,8 @@ Daycare price rank (1 = priciest): DC 1, New York 2, Los Angeles 3, Phoenix 4, C
 **The scripted twist does not hold at the top**: Washington is worst on both lists. Real mismatches are in the middle: Los Angeles is 3rd priciest for daycare but 8th worst on money left; Chicago is 5th priciest but 2nd worst; Miami is 9th priciest but 6th worst (rent). Rewrite the twist around those, or use rent vs daycare. Daycare exceeds rent in DC, Chicago, New York, Philadelphia and Phoenix.
 
 ## Inflation test (2022 -> 2025 prices)
-Method: NDCP weekly prices adjusted with the national BLS "Day care and preschool" CPI, annual average % change: 2021 1.88, 2022 3.95, 2023 5.64, 2024 5.35, 2025 5.32 (values read from in2013dollars.com, which republishes BLS data; one other site, officialdata.org, shows 5.13 for 2025, so check against BLS series CUUR0000SEEB03 before recording). Factors: 2022->2025 = 1.172; Philadelphia 2020->2025 = 1.241. National index, not local.
-Result (money left, 2025 prices, before tax): Washington $547 · Philadelphia $985 · New York $989 · Chicago $1,056 · Phoenix $1,160 · Miami $1,341 · Houston $1,480 · Los Angeles $1,617 · Atlanta $1,726 · Dallas $1,843.
+Method: NDCP weekly prices adjusted with the national BLS "Day care and preschool" CPI, annual average % change: 2021 1.88, 2022 3.95, 2023 5.64, 2024 5.35, 2025 5.12 (verified Nov 26, 2026 against BLS series CUUR0000SEEB03; 2025 annual average uses 11 months because BLS skipped October 2025). Factors: 2022->2025 = 1.1699; Philadelphia 2020->2025 = 1.2390. National index, not local.
+Result (money left, 2025 prices, before tax): Washington $555 · Philadelphia $990 · New York $995 · Chicago $1,061 · Phoenix $1,165 · Miami $1,345 · Houston $1,483 · Los Angeles $1,622 · Atlanta $1,729 · Dallas $1,846.
 - Order is unchanged for 8 of 10 cities. Only Philadelphia moves (4th -> 2nd worst), because it is the one city adjusted from 2020. Treat its position as the least certain.
-- Daycare for two kids exceeds rent in 9 of 10 cities (all except Miami). Washington: 207% of rent.
+- Daycare for two kids exceeds rent in 9 of 10 cities (all except Miami). Washington: 206% of rent.
 - Files: data/video4/video4_money_left_cpi2025.csv
