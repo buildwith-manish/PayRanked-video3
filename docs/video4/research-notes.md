@@ -29,3 +29,9 @@ Miami 3,144 | Houston 3,267 | Philadelphia 3,298 | Chicago 3,431 | Phoenix 3,598
 1. Put NDCP2022.xlsx in data/video4/ and pull the 10 counties.
 2. Compute money left; test whether price rank vs money-left rank really flips.
 3. FSA example with the family's real bracket; check IRS Pub 503 / Form 2441.
+
+## Result of first data pass (money left, before tax)
+Worst to best: Washington $1,205 · Chicago $1,405 · New York $1,406 · Philadelphia $1,435 (2020 prices) · Phoenix $1,518 · Miami $1,606 · Houston $1,742 · Los Angeles $1,978 · Atlanta $2,012 · Dallas $2,118.
+Daycare price rank (1 = priciest): DC 1, New York 2, Los Angeles 3, Phoenix 4, Chicago 5, Philadelphia 6, Atlanta 7, Dallas 8, Miami 9, Houston 10.
+
+**The scripted twist does not hold at the top**: Washington is worst on both lists. Real mismatches are in the middle: Los Angeles is 3rd priciest for daycare but 8th worst on money left; Chicago is 5th priciest but 2nd worst; Miami is 9th priciest but 6th worst (rent). Rewrite the twist around those, or use rent vs daycare. Daycare exceeds rent in DC, Chicago, New York, Philadelphia and Phoenix.
