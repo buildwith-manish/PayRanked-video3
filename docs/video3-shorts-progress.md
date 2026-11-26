@@ -51,4 +51,31 @@ Judgement calls (please check):
 - Captions are the script's words (figures as digits) timed by the recogniser's words; "miss" was heard as "minutes", so check that caption by ear. The end of piece 1 ("week") has no silence after it: listen for a clipped "k".
 - Sound: voice at `AUDIO.voLevel`, music ducked by the cut voice, SFX from `public/sfx` as in S1. Levels are not tuned by ear.
 
+## S5 the x40 rule (Video3-Short5)
+Files: `src/video3shorts/` (`S5Rule.tsx`, `s5Timing.ts`, `s5Tokens.ts`, `s5Check.ts`), `Video3-Short5` registered in `src/Root.tsx`, `.github/workflows/render-video3-short5.yml` (not run, TOTAL = 2928). `EndCard3.tsx` got three optional props (`lines`, `pillText`, `badge`); Short 1's card is unchanged. `npx tsc --noEmit` passes.
+
+Length: voice 46.30 s (1389 design frames) + 2.5 s end card = 48.80 s, 1464 design frames, 2928 render frames at 60 fps.
+
+Voice cut (clip file s -> Short s, each cut inside a silence measured on the audio, 0.1 s fade on every join):
+- v3_04 0.25-14.30 -> 0.00-14.05: "Here is the rule ... That means your yearly pay should be at least yearly rent divided by point three. Or, easier: monthly rent times forty."
+- v3_33 1.60-29.55 -> 14.35-42.30: "Dallas. Rent is ... the twenty-ninth of May. That is the day a Dallas worker has earned a full year of rent. Now do yours."
+- v3_35 0.25-3.95 -> 42.60-46.30: "Comment your city and your rent, and I'll work out your rent freedom day."
+- Dropped: "I'll say it once; after that it is on screen." (v3_04), "Let me do it once." (v3_33), the pointer to the ranking in the last video (v3_35). The "Three things to know" clip (v3_05) is not used: the guideline and gross-pay notes are on screen only.
+
+Picture (design frames on the Short's timeline, from `s5Timing.ts`):
+- 0 to 3.3 s: card "MONTHLY / RENT x 40 / = THE SALARY / YOU NEED" (120 to 140 px) with a "SAVE THIS" chip. 3.7 to 10.7 s: vertical income bar, the 30% line draws across it on "thirty", "YEARLY PAY >= YEARLY RENT / 0.3" builds under the line. 11 to 14 s: "OR, EASIER:" and the card returns on "monthly rent times forty".
+- 14.5 to 33 s: Dallas top to bottom (rent $1,744 x 40, = $69,760 at 150 px, wage $51,440, yearly rent $20,928, = 40.7% at 150 px), each row rolls on its spoken number. 33.5 to 40 s: 40.7% x 365 = DAY 149 rolling, a calendar page flips from MAY 28 to MAY 29 as "May" is spoken (36.4 s), "RENT FREEDOM DAY" on "day".
+- Final 6 s (40.3 to 46.3 s): hero "COMMENT / YOUR CITY / + YOUR RENT" (124 px) over a mock comment box that types "Dallas, $1,744", posts on "rent", then a @PayRanked reply types "I'll work out your rent freedom day." End card: "Full video, 0:38 for the rule, 7:05 for Miami".
+- On screen from "income" to the calendar: "30% is a common guideline, not a law." / "Gross pay, before tax." (40 px, y 1196-1288). Source line (Census ACS 2025, BLS OEWS May 2025, our calculation) from 0.2 s to the end of the voice.
+
+Frame check (`s5Check.ts`, esbuild + node, no render): all 126 caption words found as exact heard words (none estimated); scenes do not overlap (each starts after the previous one has finished leaving); the final scene is exactly 6.00 s; Dallas figures from `data.ts` equal the spoken ones (1,744 / 69,760 / 51,440 / 20,928 / 40.7% / day 149 = May 29); chapter stamps found in `docs/youtube-chapters.txt`.
+
+Judgement calls:
+- The end card says "0:38 for the rule", not "1:06": `docs/youtube-chapters.txt` has "0:38 The rule" and "1:06 The first five cities" (the rule section runs 0:37 to 1:06). Change `RULE_STAMP` in `s5Timing.ts` if 1:06 was meant. "7:05 for Miami" matches the chapter list.
+- Hero sizes: $69,760, 40.7%, DAY 149 and the 30% are 150 to 210 px; supporting Dallas numbers ($1,744, $51,440, $20,928) are 108 px so five rows fit above the disclaimer. Source line is 32 px, as in Short 1.
+- "Comment your city + your rent" starts 0.3 s before "of rent" ends (the final 6 s are exact). No Video 3 thumbnail exists, so the end card opens a small poster drawn in code ("THE RENT RULE x 40").
+- Digit widths of the odometer rows and the "= $69,760" row at 150 px are estimates; the long lines "= THE SALARY" (120 px) and "+ YOUR RENT" (124 px) were sized by hand to fit 960 px.
+- Sound: same approach as Short 1 (voice, music ducked by the cut voice, SFX from `public/sfx`); levels are not tuned by ear.
+
 Not verified: anything visual.
+

@@ -47,7 +47,13 @@ export const EndCard3: React.FC<{
   /** what the card says after "Full video, " e.g. 'from 0:00' */
   from?: string;
   poster?: React.ReactNode;
-}> = ({stamp, from = `from ${stamp}`, poster}) => {
+  /** several chapter lines under "Full video" (e.g. ['0:38 for the rule', '7:05 for Miami']); replaces `from` in the headline block */
+  lines?: readonly string[];
+  /** text of the Related-video pill after "Full video, " (default: `from`) */
+  pillText?: string;
+  /** duration badge on the opened poster (default: `from`) */
+  badge?: string;
+}> = ({stamp, from = `from ${stamp}`, poster, lines, pillText, badge}) => {
   const f = useDesignFrame();
   const panelIn = tween(f, E3.panel, 14, settle);
   const uiIn = ramp(f, E3.ui, E3.ui + 6);
@@ -73,7 +79,9 @@ export const EndCard3: React.FC<{
         {/* the chapter text: "Full video, from 0:00" */}
         <div style={{position: 'absolute', left: 60, width: 960, top: 236, textAlign: 'center', opacity: ramp(f, 0, 2)}}>
           <div style={{fontFamily: F.display, fontWeight: 700, fontSize: 150, lineHeight: 1.05, color: C.mint, transform: `scale(${1 + (1 - h) * 0.08})`, transformOrigin: '50% 60%'}}>Full video</div>
-          <div style={{fontFamily: F.display, fontWeight: 600, fontSize: 84, lineHeight: 1.1, color: C.text, marginTop: 6, opacity: ramp(f, 4, 10), ...tabular}}>{from}</div>
+          {(lines ?? [from]).map((ln, i) => (
+            <div key={i} style={{fontFamily: F.display, fontWeight: 600, fontSize: 84, lineHeight: 1.1, color: C.text, marginTop: i === 0 ? 6 : 0, opacity: ramp(f, 4 + 3 * i, 10 + 3 * i), ...tabular}}>{ln}</div>
+          ))}
         </div>
 
         {/* black panel, like the bottom of a Short */}
@@ -88,7 +96,7 @@ export const EndCard3: React.FC<{
           <div style={{position: 'absolute', left: 40, top: PILL_TOP + (55 - PILL_TOP) * open, width: PILL_W, height: 84 + (THUMB_H - 84) * open, borderRadius: 42 - 24 * open, background: tapS > 0.05 && f < E3.open ? '#505050' : '#2a2a2a', overflow: 'hidden', opacity: pillIn, boxShadow: `0 0 ${8 + 18 * wake}px rgba(255,255,255,${0.12 + 0.2 * wake})`, transform: `translateY(${(1 - pillIn) * 36}px) scale(${press + bounce})`, transformOrigin: '50% 50%'}}>
             <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 84, display: 'flex', alignItems: 'center', gap: 22, padding: '0 30px', opacity: 1 - ramp(open, 0, 0.3)}}>
               <div style={{width: 0, height: 0, flex: 'none', borderTop: '16px solid transparent', borderBottom: '16px solid transparent', borderLeft: '28px solid #fff'}} />
-              <div style={{fontFamily: F.body, fontWeight: 600, fontSize: 36, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>Full video, {from}</div>
+              <div style={{fontFamily: F.body, fontWeight: 600, fontSize: 36, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>Full video, {pillText ?? from}</div>
             </div>
             <div style={{position: 'absolute', left: 0, top: 0, width: '100%', height: THUMB_H, opacity: ramp(open, 0.12, 0.6)}}>
               {poster ?? (
@@ -99,7 +107,7 @@ export const EndCard3: React.FC<{
               <div style={{position: 'absolute', left: 36, bottom: 32, width: 96, height: 96, borderRadius: 48, background: 'rgba(0,0,0,0.55)', border: '4px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
                 <div style={{width: 0, height: 0, marginLeft: 8, borderTop: '22px solid transparent', borderBottom: '22px solid transparent', borderLeft: '36px solid #fff'}} />
               </div>
-              <div style={{position: 'absolute', right: 20, bottom: 32, padding: '6px 18px', borderRadius: 10, background: 'rgba(0,0,0,0.8)', fontFamily: F.body, fontWeight: 700, fontSize: 40, color: '#fff', ...tabular, opacity: ramp(f, E3.openEnd - 4, E3.openEnd + 2)}}>{from}</div>
+              <div style={{position: 'absolute', right: 20, bottom: 32, padding: '6px 18px', borderRadius: 10, background: 'rgba(0,0,0,0.8)', fontFamily: F.body, fontWeight: 700, fontSize: 40, color: '#fff', ...tabular, opacity: ramp(f, E3.openEnd - 4, E3.openEnd + 2)}}>{badge ?? from}</div>
             </div>
           </div>
 
