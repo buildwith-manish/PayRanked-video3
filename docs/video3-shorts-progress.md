@@ -105,5 +105,27 @@ Judgement calls:
 - Glyph widths in the 260 px glitch text were estimated (no font in the sandbox): the shifted bands could touch x 60 or 1020.
 
 Check by eye (design frames at 30 fps, render frame = 2x): 0, 20, 50-58 (glitch and the cut, text inside x 60..1020), 64 (bars), 150 (-$37,400 and the earner icons), 255 (four ways), 345 and 380 (ten dots, "30%+" and the income bar), 560 (the 100 grid, 67 red, "2 in 3 renters"), 640 and 700 (tall bar splitting, line dropping), 715 (flip), 800 (Chicago), 940 (Miami with "ONLY"), 1050 and 1110 (close and open loop), 1130 and 1180 (end card, "2:59").
+## S3 Atlanta, the twist (Video3-Short3)
+Files: `src/video3shorts/` (`S3Atlanta.tsx`, `s3Timing.ts`, `s3Tokens.ts`, `s3Check.ts`; cut, captions, end card and audio helpers are the S1/S2 ones), `Video3-Short3` registered in `src/Root.tsx`, `.github/workflows/render-video3-short3.yml` (not run). `npx tsc --noEmit` passes (run once, at the end).
+
+Length: voice 28.85 s (866 design frames) + 0.55 s on the frozen "?" + 2.5 s end card = 31.90 s, 957 design frames, 1914 render frames at 60 fps (workflow TOTAL = 1914; `s3Check.ts` fails if they drift).
+
+Voice cut (clip file s -> Short s, each cut inside a silence measured on the audio, 0.1 s fade on every join):
+- v3_20 0.20-19.70 -> 0.00-19.50: "Number four. Atlanta. Short by twenty-one thousand three hundred fifty dollars. And here is the twist. ... Let me show you what happened to the whole list." (audible 0.36 to 19.59)
+- v3_21 0.20-9.30 -> 19.75-28.85: "In the last video we ranked these ten cities by what a dollar buys. Houston came first. Atlanta came second. Chicago was only sixth." (audible 0.34 to 9.18). Nothing after "sixth".
+
+Picture: hook (0 to 1.9 s): "#2" badge, crash arrow, "4th WORST" badge, line "ATLANTA WAS #2. THEN THIS HAPPENED." Stack (1.9 to 5.8 s): rent $1,813, pay needed $72,520, wage $51,170, gap -$21,350 counting up on the spoken number. Twist (5.9 to 15 s): "AND HERE'S THE TWIST", #2 slams on "two", arrow, "4th WORST" slams on "fourth", "▼ 5 places" on "worst". Freedom day (15.2 to 17.3 s): Jun 5, year bar filling to day 156. List (17.4 s on): ten cities in Video 2 order, Atlanta lit; a sweep on "ten cities ... buys"; Houston, Atlanta, Chicago pulse when named; from "Chicago" they lift and slide sideways; `HoldFrame` on the column at 28.37 s, a "?" over it and the line "Let me show you what happened to the whole list." End card "Full video, 5:32" (clip v3_20 starts at 332.29 s).
+
+Frame check (`s3Check.ts`, esbuild + node): every cued word is an exact heard word inside a kept piece; captions are in order and end with the voice; the "?" holds 1.03 s; length 31.9 s. Figures from `src/data/affordability.json`: rent 1,813, needed 72,520 (= rent x 40), wage 51,170, gap -21,350, Jun 5, Video 2 rank #2, 4th worst, Houston 1st, Chicago 6th.
+
+Judgement calls (please check):
+- The flip result is not shown. The three rows lift and slide sideways with a small wobble, not toward their real new places, and the "?" covers the middle of the column.
+- "Let me show you what happened to the whole list" is spoken at 17.4 s (end of v3_20), before the recap, as in the source. The on-screen line repeats it at the freeze. If you want it spoken at the freeze, the cut list needs that phrase moved after "sixth" (a word-boundary splice, still no new recording).
+- The Short is 31.9 s because the cut stops at "sixth" (target was 28 to 32 s).
+- The "#2" is the Video 2 buying-power rank (BEA price levels, not Census or BLS); the source line stays the three sources in the rules.
+- Hook visual (0 to 1.9 s) shows the twist before the voice says it (the voice starts on "Number four. Atlanta. Short by ..."); the twist then plays again, in the vertical layout, when the voice says it.
+- Source line is 32 px (as S1 and S2) on screen for the whole body. The poster that opens in the end card is drawn in code ("Number four: Atlanta", -$21,350).
+- Captions are the script's words timed by the recogniser's words; several were heard differently ("Rent" as "read", "Let me" as "when we", "what a" as "water", "Atlanta came" as "atlantic in"), so check the captions by ear. Two words the recogniser dropped ("it", "a") have times set between their neighbours.
+- Sound: voice at `AUDIO.voLevel`, music ducked by the cut voice, SFX from `public/sfx` as in S1 and S2. Levels are not tuned by ear.
 
 Not verified: anything visual.

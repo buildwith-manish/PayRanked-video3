@@ -22,6 +22,7 @@ import {S1Hook, S1_FRAMES} from './video3shorts/S1Hook';
 import {S2Miami, S2_FRAMES} from './video3shorts/S2Miami';
 import {S5Rule, S5_FRAMES} from './video3shorts/S5Rule';
 import {S4Fair, S4_FRAMES} from './video3shorts/S4Fair';
+import {S3Atlanta, S3_FRAMES} from './video3shorts/S3Atlanta';
 import {ComponentSheet3, COMPONENT_SHEET3_FRAMES} from './video3/ComponentSheet';
 import {StreetMapTest, STREETMAP_TEST_FRAMES} from './video3/map/StreetMapTest';
 import {Part1, PART1_FRAMES} from './video3/parts/Part1';
@@ -95,6 +96,8 @@ export const Root: React.FC = () => (
     <Composition id="Video3-Short5" component={S5Rule} durationInFrames={toReal(S5_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
     {/* Video 3 Short 4: is this fair? the interruption, the burden grid, the roommate flip (clips v3_12, v3_13, v3_16, v3_17, cut) */}
     <Composition id="Video3-Short4" component={S4Fair} durationInFrames={toReal(S4_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
+    {/* Video 3 Short 3, Atlanta the twist (clips v3_20 and v3_21, cut): #2 vs 4th worst, stat cards, freedom day, ten-city column held on a "?" */}
+    <Composition id="Video3-Short3" component={S3Atlanta} durationInFrames={toReal(S3_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
     {/* Video 3 street map: country-to-city zoom for all ten cities, 4 s each (StreetMap) */}
     <Composition id="V3-StreetMap-Test" component={StreetMapTest} durationInFrames={STREETMAP_TEST_FRAMES} width={W} height={H} fps={FPS} />
   </>
