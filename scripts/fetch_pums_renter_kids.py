@@ -130,33 +130,22 @@ def puma_to_cbsa():
         print(f"crosswalk from {path}: {len(res)} PUMAs", flush=True)
         return res
     cmap = county_to_cbsa()
-    text = None
-    for u in REL_URLS + discover_rel_urls():
-        try:
-            text = get(u); print(f"relationship file ok ({u})", flush=True); break
-        except Exception as e:
-            print(f"relationship file failed {u}: {e}", flush=True)
-    if text is None:
-        sys.exit("Could not download the PUMA-county relationship file. Make a crosswalk with Geocorr (2020 PUMA -> CBSA), commit it as CSV state,puma,cbsa and set PUMA_CBSA_CSV.")
-    delim = "|" if text.count("|") > text.count(",") else ","
-    rd = csv.DictReader(io.StringIO(text.lstrip("\ufeff")), delimiter=delim)
-    cols = [c.strip() for c in rd.fieldnames]
-    up = {c.upper(): c for c in rd.fieldnames}
-    pcol = next(up[c] for c in up if c.startswith("GEOID") and "PUMA" in c)
-    ccol = next(up[c] for c in up if c.startswith("GEOID") and ("COUNTY" in c or "TRACT" in c))
-    wcol = next((up[c] for c in up if "POP" in c and "PART" in c), None) or next((up[c] for c in up if c.startswith("AREALAND_PART")), None) or next(up[c] for c in up if "AREALAND_PART" in c or "AREALAND" in c)
-    print(f"relationship columns: puma={pcol} county={ccol} weight={wcol}", flush=True)
+    # Census equivalency file: one row per 2020 tract with its county and 2020 PUMA (columns STATEFP, COUNTYFP, TRACTCE, PUMA5CE).
+    # Tracts hold roughly equal populations (~4,000), so the share of a PUMA's tracts in a metro's counties approximates its population share.
+    u = REL_BASE + "2020_Census_Tract_to_2020_PUMA.txt"
+    text = get(u)
+    print(f"tract-to-PUMA file ok ({u})", flush=True)
+    rd = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    print(f"tract-to-PUMA columns: {rd.fieldnames}", flush=True)
     tot, inm = {}, {}
     for r in rd:
-        try:
-            g, c, w = r[pcol].strip(), r[ccol].strip(), float(r[wcol] or 0)
-        except (ValueError, AttributeError):
-            continue
-        tot[g] = tot.get(g, 0) + w
-        cb = cmap.get(c[:5])  # county FIPS (a tract GEOID starts with it)
+        st, co, pu = r["STATEFP"].strip().zfill(2), r["COUNTYFP"].strip().zfill(3), r["PUMA5CE"].strip().zfill(5)
+        g = st + pu
+        tot[g] = tot.get(g, 0) + 1
+        cb = cmap.get(st + co)
         if cb in CBSA_NAME:
             inm.setdefault(g, {}).setdefault(cb, 0)
-            inm[g][cb] += w
+            inm[g][cb] += 1
     res = {}
     for g, d in inm.items():
         cb, w = max(d.items(), key=lambda kv: kv[1])
