@@ -32,7 +32,7 @@ Per city: "#N: City. Rent X, daycare D, left L." One fact. #10-#7 about 14 s eac
 | 8 | Los Angeles | $2,170 | $2,449 | $1,617 | 3rd priciest daycare, still 8th worst (twist teaser) |
 | 7 | Houston | $1,550 | $1,787 | $1,480 | Cheapest daycare of the 10 |
 | 6 | Miami | $2,151 | $1,803 | $1,341 | The only city where daycare is cheaper than rent: rent does the damage |
-| 5 | Phoenix | $1,836 | $2,438 | $1,160 | Daycare 133% of rent, and $1,000 more than Houston |
+| 5 | Phoenix | $1,836 | $2,438 | $1,160 | Daycare 133% of rent, and $651 more than Houston |
 | 4 | Chicago | $1,620 | $2,375 | $1,056 | $104 less than Phoenix |
 | 3 | New York | $1,932 | $2,839 | $989 | 2nd priciest daycare |
 | 2 | Philadelphia | $1,638 | $2,313 | $985 | Within $4 of New York. Uses 2020 prices adjusted to 2025 (no 2021-22 data), say so |
