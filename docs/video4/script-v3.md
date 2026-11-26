@@ -89,5 +89,19 @@ Washington $159,600 (1.85x median renter income) · New York $114,500 · Los Ang
 5. Philadelphia: 2020 prices, and why. New York: all five boroughs share one state-level estimate.
 6. Income is all renter households, not only families. If you use "family" in the title, pull renter households with children from Census PUMS.
 
+## Verification log (Nov 26, 2026)
+Confirmed against IRS and secondary sources:
+- 2026 standard deduction, married filing jointly: $32,200 (IRS inflation-adjustment release).
+- 2026 MFJ brackets: 10% up to $24,800, 12% above that, 22% above $100,800 (IRS release). The model's DC tax ($1,604) and the 22% example are consistent with these.
+- Dependent Care FSA limit: $7,500 per household, $3,750 if married filing separately (KPMG, Ramsey/IRS summaries). Still quote the IRS wording on screen.
+- Child tax credit: $2,200 per qualifying child (several sources; check IRS wording).
+- Recomputed by hand from the table: DC federal tax $1,604, payroll $6,607, 50% income-needed $159,600, and the quoted gaps (Phoenix vs Houston $651, Chicago vs Phoenix $104, Philadelphia vs New York $4).
+
+Still open:
+- BLS day-care CPI annual changes: no official annual figures retrieved; pull CUUR0000SEEB03 from data.bls.gov before putting dollar amounts on screen. Rankings are robust to this (8 of 10 unchanged in the earlier test).
+- Philadelphia, Chicago, New York, Phoenix, Miami, Houston, Atlanta, Dallas: the after-tax table shows a negative federal tax for Philadelphia and others because the child tax credit exceeds tax owed. Only part of the CTC is refundable (the additional child tax credit, capped per child and tied to earnings). Check this before showing "federal tax" as a negative number; safer to show take-home as an estimate and say "tax credits included."
+- Credit/FSA overlap and 2026 credit rates (IRS Pub 503, Form 2441).
+- 7% copay cap removal: Federal Register wording and dates.
+
 ## Retention checks
 Something new on screen every 2-3 seconds (method section is the risk). Three guess beats, one mid-video reset, one recap at the end only. Count spoken words after filling the numbers; publish at the length it lands. Listen at 1.5x and cut anything boring. After upload, fix the biggest drop on the retention graph in the next video.
