@@ -79,3 +79,31 @@ Judgement calls:
 
 Not verified: anything visual.
 
+## S4 fairness and roommate flip (Video3-Short4)
+Files: `src/video3shorts/` (`S4Fair.tsx`, `s4Timing.ts`, `s4Tokens.ts`, `s4Check.ts`; reuses `cut.ts`, `shortAudio.tsx`, `Captions3.tsx`, `EndCard3.tsx`), `Video3-Short4` registered in `src/Root.tsx`, `.github/workflows/render-video3-short4.yml` (copied from short 1, TOTAL = 2404, not run). `npx tsc --noEmit` passes, `s4Check.ts` prints OK.
+
+Length: voice 37.57 s (1127 design frames) + 2.5 s end card = 40.07 s, 1202 design frames, 2404 render frames at 60 fps.
+
+Voice cut (clip file s -> Short s, each cut inside a silence measured on the audio, 0.1 s fade on every join):
+- v3_12 0.25-10.02 -> 0.00-9.77: "Wait. Is this fair? One wage against the rent of a whole home ... So let's look at it four other ways." (one piece, the 0.5 s pause after "fair" is kept)
+- v3_13 2.90-12.62 -> 10.07-19.79: "In nine of the ten cities, more than half of all renters pay over thirty percent of their income on rent. In Miami it is sixty-seven percent, two in three."
+- v3_16 0.24-13.12 -> 20.09-32.97: "Split the rent two ways ... In Chicago by twenty-two thousand three hundred twenty dollars. In Miami by only five thousand six hundred twenty dollars."
+- v3_17 0.30-4.55 -> 33.32-37.57: "So the problem is real. It just depends on whether you pay rent alone."
+- Dropped: "First, ask the renters themselves." (v3_13 start), the Washington sentence (v3_13 end), all of v3_14 and v3_15.
+
+Picture: 0-1.93 s glitch cut "WAIT. IS THIS FAIR?" (8 sideways-shifted bands, red/mint split, flashes before the hard cut); Miami bars (one wage, whole-home rent, -$37,400, 1 earner / 2 earners?); four ways (1 and 4 highlighted, "NEXT"); 9 of 10 cities then the 10 x 10 grid with 67 red; the tall bar splits, its top half lifts away, the dashed needed line drops, the wage bar overtakes it, -$37,400 flips to "CLEARS THE LINE", ten dots flip to green; Chicago +$22,320 and Miami +$5,620 stacked with a mini bar each (Miami's margin is the short one, "ONLY" pill); "Rent alone: none clear it. Split it: all do." with ten hollow red then ten green dots; open loop "Ways 2 and 3? only in the full video"; end card.
+
+Judgement calls:
+- Length: the three sources you named give about 30 s. To reach 38 to 45 s I kept the v3_13 sentence before the Miami one ("In nine of the ten cities, more than half of all renters pay over thirty percent ..."). It also says what the 67% measures. Drop that piece and the Short is about 34 s.
+- Timestamp: the end card says "Full video, 2:59". That is chapter 3 "Four ways to fix it" in `src/video3/chapters.ts` and `docs/youtube-chapters.txt` (the word "wage" in v3_12). The brief said 3:00; the rules say the exact chapter timestamp. One constant to change: `LONG_STAMP` in `s4Timing.ts`.
+- The flip is drawn with Miami's bars, but no digits of the new margin show during it: the +$5,620 number appears only when the voice says it (Miami's small margin stays the punchline). Chicago leads the stacked numbers because the voice says it first.
+- The caption strip starts at "One wage": the glitch text is the caption for "Wait. Is this fair?". The source line starts when the glitch ends.
+- Source line is 32 px, as in S1 (40 px does not fit in one line in 960 px). On screen from the cut to the end of the voice.
+- Captions use the script's words timed by the recogniser's words; "rent" was heard as "run", "four" as "for", "whether" as "what", and "of a" as one word (the "a" is placed 3 frames after "of").
+- The first frame is navy (text arrives by frame 2) so the last frame of the end card, which fades to that navy, loops into it.
+- Sound: same approach as S1 (voice at `AUDIO.voLevel`, music ducked, SFX from `public/sfx` incl. `glitch`, `stamp`, `gain_pair`). Levels are not tuned by ear.
+- Glyph widths in the 260 px glitch text were estimated (no font in the sandbox): the shifted bands could touch x 60 or 1020.
+
+Check by eye (design frames at 30 fps, render frame = 2x): 0, 20, 50-58 (glitch and the cut, text inside x 60..1020), 64 (bars), 150 (-$37,400 and the earner icons), 255 (four ways), 345 and 380 (ten dots, "30%+" and the income bar), 560 (the 100 grid, 67 red, "2 in 3 renters"), 640 and 700 (tall bar splitting, line dropping), 715 (flip), 800 (Chicago), 940 (Miami with "ONLY"), 1050 and 1110 (close and open loop), 1130 and 1180 (end card, "2:59").
+
+Not verified: anything visual.
