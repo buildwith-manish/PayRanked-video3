@@ -1,0 +1,51 @@
+# Video 4: median income of renter households with a child under 6, for the 10 metros, from ACS 1-year PUMS (Census API).
+# Runs on its own when this file is pushed to video-4, or from Actions -> "Fetch PUMS renter kids" -> Run workflow.
+# Uses the repo secret CENSUS_API_KEY. Writes data/video4/pums_renter_kids_income.(csv|json) and pums_puma_assignments.csv and commits them.
+name: Fetch PUMS renter kids
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: 'PUMS year (falls back to the year before if not published)'
+        default: '2025'
+  push:
+    branches: [video-4]
+    paths: ['.github/workflows/fetch-pums-renter-kids.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl
+      - name: Run
+        env:
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+          PUMS_YEAR: ${{ github.event.inputs.year || '2025' }}
+        run: |
+          set +e
+          python3 scripts/fetch_pums_renter_kids.py > run.log 2>&1
+          code=$?
+          cat run.log
+          { echo '### PUMS renter households with a child under 6'; echo '```'; tail -n 25 run.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pums_renter_kids
+          path: |
+            data/video4/pums_*
+            run.log
+      - name: Commit the data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/video4/pums_*
+          if git diff --cached --quiet; then echo "No change."; else
+            git commit -m "data: ACS PUMS renter households with a child under 6, median income for the 10 metros"
+            git push origin HEAD
+          fi
