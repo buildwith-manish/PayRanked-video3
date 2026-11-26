@@ -168,6 +168,8 @@ def wmedian(pairs):
 
 def main():
     pums = load_pums()
+    for st in ("48", "11"):  # log a few raw rows so the scaling can be checked
+        print("sample row", st, pums[st][0], flush=True)
     xw = puma_to_cbsa()
     groups = {}  # (cbsa, kind) -> [(income, weight)]
     for st, rows in pums.items():
@@ -178,7 +180,9 @@ def main():
             try:
                 if r["SPORDER"] != "1" or r["TEN"] != "3" or r["TYPEHUGQ"] != "1":
                     continue
-                inc = float(r["HINCP"]) * float(r["ADJINC"]) / 1e6
+                adj = float(r["ADJINC"])
+                adj = adj / 1e6 if adj > 100 else adj  # the API may give ADJINC as 1042312 (6 implied decimals) or already as 1.042312
+                inc = float(r["HINCP"]) * adj
                 w = float(r["WGTP"]); hu = int(r["HUPAC"])
             except (TypeError, ValueError, KeyError):
                 continue  # vacant / no income / not coded
