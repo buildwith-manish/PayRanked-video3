@@ -16,21 +16,21 @@ PUMS 2024 state 48: 29044 renter household rows
 PUMS 2024 state 51: 8843 renter household rows
 PUMS 2024 state 54: 1434 renter household rows
 PUMS 2024 state 55: 4626 renter household rows
+sample row 48 {'SERIALNO': '2024HU0000049', 'SPORDER': '1', 'HINCP': '10000', 'ADJINC': '1.015250', 'WGTP': '49', 'TEN': '3', 'HUPAC': '4', 'TYPEHUGQ': '1', 'state': '48', 'public use microdata area': '04616'}
+sample row 11 {'SERIALNO': '2024HU0000374', 'SPORDER': '1', 'HINCP': '133000', 'ADJINC': '1.015250', 'WGTP': '106', 'TEN': '3', 'HUPAC': '4', 'TYPEHUGQ': '1', 'state': '11', 'public use microdata area': '00101'}
 delineation file ok: 1915 counties (https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx)
 tract-to-PUMA file ok (https://www2.census.gov/geo/docs/maps-data/data/rel2020/2020_Census_Tract_to_2020_PUMA.txt)
 tract-to-PUMA columns: ['STATEFP', 'COUNTYFP', 'TRACTCE', 'PUMA5CE']
 644 PUMAs assigned to the 10 metros
 
 city | all renters | kids<6 | any kid | n<6 | gap vs ACS | ratio
-Houston      | 0 | 0 | 0 | 1552 | -100.0% | 1.0
-Atlanta      | 0 | 0 | 0 | 1139 | -100.0% | 1.11
-Philadelphia | 0 | 0 | 0 | 763 | -100.0% | 1.109
-Dallas       | 0 | 0 | 0 | 1669 | -100.0% | 1.073
-Phoenix      | 0 | 0 | 0 | 1000 | -100.0% | 1.116
-Chicago      | 0 | 0 | 0 | 1334 | -100.0% | 1.075
-Washington   | 0 | 0 | 0 | 1240 | -100.0% | 1.075
-New York     | 0 | 0 | 0 | 4906 | -100.0% | 1.056
-Los Angeles  | 0 | 0 | 0 | 4446 | -100.0% | 1.042
-Miami        | 0 | 0 | 0 | 1522 | -100.0% | 1.108
-
-WARNING: all-renter median differs from the ACS table by more than 5% (or is missing) for: Houston, Atlanta, Philadelphia, Dallas, Phoenix, Chicago, Washington, New York, Los Angeles, Miami. Check the PUMA assignment before using the numbers.
+Houston      | 51778 | 51778 | 50762 | 1552 | -0.8% | 1.0
+Atlanta      | 62946 | 69849 | 68022 | 1139 | 2.0% | 1.11
+Philadelphia | 54925 | 60915 | 59494 | 763 | 0.3% | 1.109
+Dallas       | 63961 | 68631 | 68428 | 1669 | 1.2% | 1.073
+Phoenix      | 68225 | 76144 | 76448 | 1000 | 2.9% | 1.116
+Chicago      | 56651 | 60915 | 55900 | 1334 | 1.0% | 1.075
+Washington   | 81220 | 87342 | 81220 | 1240 | 0.2% | 1.075
+New York     | 67311 | 71068 | 70052 | 4906 | 0.5% | 1.056
+Los Angeles  | 73098 | 76144 | 76144 | 4446 | 1.1% | 1.042
+Miami        | 60915 | 67514 | 65991 | 1522 | 0.6% | 1.108
