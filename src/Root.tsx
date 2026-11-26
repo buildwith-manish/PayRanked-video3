@@ -18,6 +18,7 @@ import {Short2, SHORT2_FRAMES} from './video2/short/Short2';
 import {CityShort, cityShortFrames} from './video2/short/CityShort';
 import {SHORT_W, SHORT_H} from './video2/short/ColdOpenVertical';
 import type {CtaVariant} from './video2/short/EndCard';
+import {S1Hook, S1_FRAMES} from './video3shorts/S1Hook';
 import {ComponentSheet3, COMPONENT_SHEET3_FRAMES} from './video3/ComponentSheet';
 import {StreetMapTest, STREETMAP_TEST_FRAMES} from './video3/map/StreetMapTest';
 import {Part1, PART1_FRAMES} from './video3/parts/Part1';
@@ -83,6 +84,8 @@ export const Root: React.FC = () => (
     {/* Video 3 soundtrack only (320x180, never drawn): voice + music + SFX exactly as inside V3-Full, rendered once by CI as one wav */}
     <Composition id="V3-Audio" component={V3AudioOnly} durationInFrames={V3_FULL_FRAMES} width={320} height={180} fps={FPS} />
     <Composition id="V3-Components" component={ComponentSheet3} durationInFrames={COMPONENT_SHEET3_FRAMES} width={W} height={H} fps={FPS} />
+    {/* Video 3 Shorts (native 1080x1920, docs/video3-shorts-rules.md): Short 1, the hook (clips v3_01 to v3_03, cut) */}
+    <Composition id="Video3-Short1" component={S1Hook} durationInFrames={toReal(S1_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
     {/* Video 3 street map: country-to-city zoom for all ten cities, 4 s each (StreetMap) */}
     <Composition id="V3-StreetMap-Test" component={StreetMapTest} durationInFrames={STREETMAP_TEST_FRAMES} width={W} height={H} fps={FPS} />
   </>
