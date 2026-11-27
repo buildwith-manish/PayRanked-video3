@@ -1,0 +1,2 @@
+/** QA helpers: pure functions (no React, no Node APIs) used by scripts/kit_*.mjs. */
+export * from './sampling';
