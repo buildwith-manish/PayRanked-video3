@@ -114,7 +114,7 @@ Still open:
 - (Family income from Census PUMS: closed, see Nov 27 entry below.)
 - Before-tax vs after-tax countdown order: CLOSED Nov 27, after-tax chosen.
 - Houston's -$1,876 federal tax figure: CLOSED Nov 27, recomputed independently (see below).
-- Still to verify at the source before recording: IRS wording for the $1,700 refundable limit, the FSA payroll-tax exemption, and 2026 credit rates (Pub 503 / Form 2441). The $2,200 CTC, the $7,500 FSA limit (with the employer-plan caveat) and the 7% copay repeal were re-checked on Nov 27 against secondary sources and the Federal Register; see the source-check entry below.
+- IRS items re-checked Nov 27: $1,700 refundable limit holds for 2025 (IRS page) and 2026 (IRS draft instructions as reported by CBPP and Kiplinger); dependent care FSA contributions are exempt from federal income tax, Social Security and Medicare tax (employer and university benefit pages, $7,500 limit for 2026, plan permitting); the child and dependent care credit rate rises to a 50% maximum from 2026 on $3,000 (one child) or $6,000 (two or more) of expenses (IRS One Big Beautiful Bill provisions page). Still not read directly: Pub 503 and Form 2441 themselves, so keep any on-screen credit figure to these headline numbers. The $2,200 CTC, the $7,500 FSA limit (with the employer-plan caveat) and the 7% copay repeal were re-checked on Nov 27 against secondary sources and the Federal Register; see the source-check entry below.
 
 ## Verification log (Nov 27, 2026) — income basis switch
 - Source: `data/video4/pums_renter_kids_income.csv`, built by `scripts/fetch_pums_renter_kids.py` via GitHub Actions. ACS PUMS fell back to 2024 microdata (2025 PUMS not yet published); say so on screen.
