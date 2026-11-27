@@ -18,6 +18,10 @@ const DigitColumn: React.FC<DigitColumnProps> = ({continuousValue, fontSize, col
   const frac = continuousValue - base;
   const d0 = ((base % 10) + 10) % 10;
   const d1 = (d0 + 1) % 10;
+  // Squash-and-stretch: peaks as frac approaches 0 or 1 — the moment a digit "lands" — and is 0 mid-roll.
+  const proximity = clamp01(1 - Math.min(Math.abs(frac - 0), Math.abs(frac - 1)) * 2);
+  const scaleY = 1 - proximity * 0.025;
+  const scaleX = 1 + proximity * 0.015;
   return (
     <span
       style={{
@@ -27,6 +31,7 @@ const DigitColumn: React.FC<DigitColumnProps> = ({continuousValue, fontSize, col
         height: fontSize,
         overflow: 'hidden',
         verticalAlign: 'top',
+        transform: `scale(${scaleX}, ${scaleY})`,
       }}
     >
       <span style={{position: 'absolute', left: 0, top: 0, transform: `translateY(${-frac * fontSize}px)`}}>{d0}</span>

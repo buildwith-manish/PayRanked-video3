@@ -9,16 +9,23 @@
  * row (fed_tax_annual + fica_annual back out an income of ~$93,024/yr; money_left_after_tax is $316).
  *
  * Renders at FPS4 (60fps), durationSeconds = 40 (the full 0:00-0:40 hook window).
+ *
+ * Motion pass: entrances/exits now run on iosSpring (enter()/leave()) instead of a fixed duration, and the scene
+ * stays "alive" between narrative beats via AmbientBackground's drifting blobs, a heartbeat() pulse on whichever
+ * number is currently active, a one-shot shimmer on each GlassCard just after it settles, a cadence-independent
+ * microEvent() glow on the pill, and 3 SlowPush layers (background/cards/numbers) at different depths for 2.5D
+ * parallax instead of one uniform push.
  */
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {C} from '../theme';
-import {enter, enterStyle, stagger, SPRING} from './motion4';
+import {enter, enterStyle, stagger, heartbeat, microEvent, SPRING} from './motion4';
 import {sec} from './clock4';
 import {GlassCard} from './components/GlassCard';
 import {NumberRoll} from './components/NumberRoll';
 import {MorphPill} from './components/MorphPill';
 import {SlowPush} from './components/SlowPush';
+import {AmbientBackground} from './components/AmbientBackground';
 import finalTable from './data/final_table.json';
 
 const row = (finalTable as Array<Record<string, number | string>>).find((r) => r.city === 'Washington')!;
@@ -38,6 +45,9 @@ export interface HookSceneProps {
 
 const CARD_STAGGER_GAP = sec(0.15); // within the 0.13-0.2s stagger-gap range
 
+/** Frames for enter() (default response SPRING.SMOOTH) to read as "settled" — iosSpring is ~98.6% there at t=response. */
+const SETTLE_FRAMES = sec(SPRING.SMOOTH);
+
 export const HookScene: React.FC<HookSceneProps> = ({motionBlur = false}) => {
   const frame = useCurrentFrame();
 
@@ -52,12 +62,76 @@ export const HookScene: React.FC<HookSceneProps> = ({motionBlur = false}) => {
   const daycareE = enter(frame, daycareStart);
   const leftE = enter(frame, leftStart);
 
+  // "Currently active" number per beat: a heartbeat scale once that beat's enter() has settled, held until the
+  // next beat's numbers take over (the last beat keeps breathing for the rest of the scene).
+  const incomeSettled = incomeStart + SETTLE_FRAMES;
+  const cardsSettled = daycareStart + SETTLE_FRAMES; // rent + daycare settle together as one beat
+  const leftSettled = leftStart + SETTLE_FRAMES;
+  const incomeHeartbeat = frame >= incomeSettled && frame < rentStart ? heartbeat(frame, 2, 0.015) : 1;
+  const cardsHeartbeat = frame >= cardsSettled && frame < leftStart ? heartbeat(frame, 2, 0.015) : 1;
+  const leftHeartbeat = frame >= leftSettled ? heartbeat(frame, 2, 0.015) : 1;
+
+  // Shimmer each GlassCard just after its own enter() has settled.
+  const rentShimmerAt = rentStart + SETTLE_FRAMES;
+  const daycareShimmerAt = daycareStart + SETTLE_FRAMES;
+
+  // Cadence-independent "always something moving" pulse — a small border-glow on the pill.
+  const pillPulse = microEvent(frame, 2.5, 0.3);
+
   return (
-    <AbsoluteFill style={{background: `linear-gradient(160deg, ${C.navy3} 0%, ${C.navy2} 55%, ${C.navy1} 100%)`}}>
-      <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} motionBlur={motionBlur}>
+    <AbsoluteFill>
+      {/* Background layer: drifting gradient blobs + grain, slowest parallax depth. */}
+      <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.0} motionBlur={motionBlur}>
+        <AmbientBackground frame={frame} />
+      </SlowPush>
+
+      {/* Cards layer: mid parallax depth. */}
+      <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.3} motionBlur={motionBlur}>
         <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
-          {/* Pill: compact "2 KIDS" chip morphs into the full "2 KIDS IN DAYCARE" label. */}
-          <div style={{position: 'absolute', top: 96, left: '50%', transform: 'translateX(-50%)'}}>
+          <div style={{position: 'absolute', top: 460, display: 'flex', gap: 48}}>
+            <div style={{...enterStyle(rentE), transform: `${enterStyle(rentE).transform} scale(${cardsHeartbeat})`}}>
+              <GlassCard
+                width={420}
+                height={200}
+                frame={frame}
+                shimmerAtFrame={rentShimmerAt}
+                style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}
+              >
+                <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>RENT</span>
+                <NumberRoll frame={frame} startFrame={rentStart} from={0} to={RENT} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} />
+              </GlassCard>
+            </div>
+            <div style={{...enterStyle(daycareE), transform: `${enterStyle(daycareE).transform} scale(${cardsHeartbeat})`}}>
+              <GlassCard
+                width={420}
+                height={200}
+                frame={frame}
+                shimmerAtFrame={daycareShimmerAt}
+                style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}
+              >
+                <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>DAYCARE</span>
+                <NumberRoll frame={frame} startFrame={daycareStart} from={0} to={DAYCARE} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} color={C.amber} />
+              </GlassCard>
+            </div>
+          </div>
+        </AbsoluteFill>
+      </SlowPush>
+
+      {/* Numbers + pill layer: deepest parallax depth (reads as closest to camera). */}
+      <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.6} motionBlur={motionBlur}>
+        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
+          {/* Pill: compact "2 KIDS" chip morphs into the full "2 KIDS IN DAYCARE" label, with a cadence-independent
+              border-glow pulse so there's always something small moving even between narrative beats. */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 96,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              borderRadius: 999,
+              boxShadow: pillPulse > 0.001 ? `0 0 ${20 * pillPulse}px ${8 * pillPulse}px ${C.mint}66` : 'none',
+            }}
+          >
             <MorphPill
               frame={frame}
               expandAtFrame={pillStart}
@@ -69,37 +143,25 @@ export const HookScene: React.FC<HookSceneProps> = ({motionBlur = false}) => {
 
           {/* Income */}
           <div style={{position: 'absolute', top: 260, ...enterStyle(incomeE)}}>
-            <NumberRoll frame={frame} startFrame={incomeStart} from={0} to={Math.round(INCOME_YEARLY / 1000)} prefix="$" suffix="K/YR" fontSize={88} durationSeconds={1.1} />
-          </div>
-
-          {/* Rent + Daycare cards, side by side */}
-          <div style={{position: 'absolute', top: 460, display: 'flex', gap: 48}}>
-            <div style={enterStyle(rentE)}>
-              <GlassCard width={420} height={200} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}>
-                <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>RENT</span>
-                <NumberRoll frame={frame} startFrame={rentStart} from={0} to={RENT} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} />
-              </GlassCard>
-            </div>
-            <div style={enterStyle(daycareE)}>
-              <GlassCard width={420} height={200} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}>
-                <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>DAYCARE</span>
-                <NumberRoll frame={frame} startFrame={daycareStart} from={0} to={DAYCARE} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} color={C.amber} />
-              </GlassCard>
+            <div style={{transform: `scale(${incomeHeartbeat})`}}>
+              <NumberRoll frame={frame} startFrame={incomeStart} from={0} to={Math.round(INCOME_YEARLY / 1000)} prefix="$" suffix="K/YR" fontSize={88} durationSeconds={1.1} />
             </div>
           </div>
 
           {/* What's left */}
           <div style={{position: 'absolute', top: 760, ...enterStyle(leftE), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8}}>
-            <NumberRoll
-              frame={frame}
-              startFrame={leftStart}
-              from={INCOME_YEARLY / 12 - RENT - DAYCARE}
-              to={MONEY_LEFT_AFTER_TAX}
-              prefix="$"
-              fontSize={112}
-              durationSeconds={1.4}
-              color={C.red}
-            />
+            <div style={{transform: `scale(${leftHeartbeat})`}}>
+              <NumberRoll
+                frame={frame}
+                startFrame={leftStart}
+                from={INCOME_YEARLY / 12 - RENT - DAYCARE}
+                to={MONEY_LEFT_AFTER_TAX}
+                prefix="$"
+                fontSize={112}
+                durationSeconds={1.4}
+                color={C.red}
+              />
+            </div>
             <span style={{fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', color: C.muted}}>LEFT/MONTH, AFTER TAX</span>
           </div>
         </AbsoluteFill>

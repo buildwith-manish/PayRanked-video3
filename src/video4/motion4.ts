@@ -10,7 +10,7 @@
  */
 import type {CSSProperties} from 'react';
 import {bezier} from '../motion';
-import {sec} from './clock4';
+import {sec, FPS4} from './clock4';
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
@@ -50,29 +50,95 @@ export interface EnterState {
   blur: number;
 }
 
-const ENTER_DURATION_S = 0.5;
 const ENTER_MOVE_PX = 18; // within the 12-24px range
 const ENTER_SCALE_FROM = 0.96;
 const ENTER_BLUR_FROM_PX = 8;
+/** How far a leaving element continues upward past rest (inherits exit momentum, same magnitude as the enter rise). */
+const LEAVE_MOVE_PX = ENTER_MOVE_PX;
+/** Slight overshoot-free continuation of scale on exit (not a shrink-to-start). */
+const LEAVE_SCALE_TO = 1.02;
+const LEAVE_BLUR_TO_PX = ENTER_BLUR_FROM_PX;
 
 /**
- * Standard Video 4 "enter": fade in + rise 12-24px + scale 0.96->1 + blur 8->0px, on the iOS ease curve.
- * Pure function of (frame, startFrame) — both render frames on Video 4's 60fps clock. Before startFrame, returns
- * the fully-hidden initial state; after the duration, returns the fully-settled state (opacity 1, y 0, scale 1, blur 0).
+ * Standard Video 4 "enter": fade in + rise 12-24px + scale 0.96->1 + blur 8->0px, on an iOS critically-damped
+ * spring (iosSpring), parameterised by `response` (seconds to settle) rather than a fixed duration.
+ * Pure function of (frame, startFrame, response) — frame/startFrame are render frames on Video 4's 60fps clock.
+ * Before startFrame, returns the fully-hidden initial state; as elapsed time grows, asymptotically approaches the
+ * fully-settled state (opacity 1, y 0, scale 1, blur 0) — iosSpring never overshoots or reverses.
  */
-export const enter = (frame: number, startFrame: number): EnterState => {
+export const enter = (frame: number, startFrame: number, response: number = SPRING.SMOOTH): EnterState => {
   const elapsed = frame - startFrame;
   if (elapsed <= 0) {
     return {opacity: 0, y: ENTER_MOVE_PX, scale: ENTER_SCALE_FROM, blur: ENTER_BLUR_FROM_PX};
   }
-  const t = clamp01(elapsed / sec(ENTER_DURATION_S));
-  const p = iosEase(t);
+  const t = elapsed / FPS4;
+  const p = iosSpring(t, response);
   return {
     opacity: p,
     y: (1 - p) * ENTER_MOVE_PX,
     scale: ENTER_SCALE_FROM + (1 - ENTER_SCALE_FROM) * p,
     blur: (1 - p) * ENTER_BLUR_FROM_PX,
   };
+};
+
+/**
+ * Standard Video 4 "leave": mirrors `enter()` in reverse, but inherits exit momentum rather than reversing it —
+ * the element keeps moving the same way it was already going (continuing upward past rest, not shrinking back to
+ * its enter starting point): fade out + continue rising past rest + scale 1->1.02 (continuation, not shrink) +
+ * blur 0->8px, on the same iOS critically-damped spring. Pure function of (frame, exitFrame, response).
+ * Before exitFrame, returns the fully-settled state (opacity 1, y 0, scale 1, blur 0).
+ */
+export const leave = (frame: number, exitFrame: number, response: number = SPRING.SMOOTH): EnterState => {
+  const elapsed = frame - exitFrame;
+  if (elapsed <= 0) {
+    return {opacity: 1, y: 0, scale: 1, blur: 0};
+  }
+  const t = elapsed / FPS4;
+  const p = iosSpring(t, response);
+  return {
+    opacity: 1 - p,
+    y: -p * LEAVE_MOVE_PX,
+    scale: 1 + p * (LEAVE_SCALE_TO - 1),
+    blur: p * LEAVE_BLUR_TO_PX,
+  };
+};
+
+/**
+ * Slow ambient drift signal in [-1, 1], a sine wave of period `periodSeconds`. Pure function of frame only — for
+ * background blobs, parallax layers, or any other continuous "always alive" motion that isn't tied to a narrative
+ * beat.
+ */
+export const idleDrift = (frame: number, periodSeconds: number = 24): number => Math.sin((2 * Math.PI * frame) / (FPS4 * periodSeconds));
+
+/**
+ * Scale multiplier oscillating in [1-amplitude, 1+amplitude] on a sine wave of period `periodSeconds` — a subtle
+ * "breathing" pulse for a currently-active element. Pure function of frame only.
+ */
+export const heartbeat = (frame: number, periodSeconds: number = 2, amplitude: number = 0.015): number =>
+  1 + amplitude * Math.sin((2 * Math.PI * frame) / (FPS4 * periodSeconds));
+
+/**
+ * Cadence-independent "pulse" scheduler in [0, 1]: rises and falls once every `cadenceSeconds` window (an
+ * iosSpring rise over the first half of `pulseSeconds`, mirrored back down over the second half), then sits at 0
+ * for the rest of the cadence. Pure function of frame only — fires on its own clock regardless of what any scene's
+ * narrative beats are doing, so there is always something small moving somewhere on screen.
+ */
+export const microEvent = (frame: number, cadenceSeconds: number = 2.5, pulseSeconds: number = 0.3): number => {
+  const cadenceFrames = sec(cadenceSeconds);
+  const pulseFrames = sec(pulseSeconds);
+  const halfFrames = pulseFrames / 2;
+  const phase = ((frame % cadenceFrames) + cadenceFrames) % cadenceFrames;
+  if (phase >= pulseFrames) return 0;
+
+  // Settle (close enough to 1) within the half-pulse window, then normalise so the peak lands on 1.
+  const response = Math.max(halfFrames / FPS4, 0.001);
+  const halfT = halfFrames / FPS4;
+  const norm = iosSpring(halfT, response) || 1;
+
+  if (phase <= halfFrames) {
+    return clamp01(iosSpring(phase / FPS4, response) / norm);
+  }
+  return clamp01(1 - iosSpring((phase - halfFrames) / FPS4, response) / norm);
 };
 
 /** EnterState -> an inline style patch (opacity + transform + filter) ready to spread onto an element. */

@@ -16,6 +16,15 @@ export interface SlowPushProps {
   durationSeconds: number;
   /** Target scale at the end of the push. Default 1.04 (within the 1.00-1.04 range). */
   toScale?: number;
+  /**
+   * Scales how much *this* layer pushes relative to the base `toScale`, via
+   * `effectiveToScale = 1 + (toScale - 1) * depthMultiplier`. Default 1.0 (unchanged).
+   * To build 2.5D parallax, wrap 2-3 nested or sibling `SlowPush` layers around the same content at different
+   * depths with different multipliers (e.g. 1.0 for the background, 1.3 for the mid layer, 1.6 for the
+   * foreground) instead of pushing every layer by the same uniform scale — the layers that push further read as
+   * closer to camera.
+   */
+  depthMultiplier?: number;
   motionBlur?: boolean;
   /** @remotion/motion-blur CameraMotionBlur props. Defaults match the brief: samples 8, shutterAngle 180. */
   samples?: number;
@@ -36,6 +45,7 @@ export const SlowPush: React.FC<SlowPushProps> = ({
   startFrame = 0,
   durationSeconds,
   toScale = 1.04,
+  depthMultiplier = 1.0,
   motionBlur = false,
   samples = 8,
   shutterAngle = 180,
@@ -43,7 +53,8 @@ export const SlowPush: React.FC<SlowPushProps> = ({
   const elapsed = frame - startFrame;
   const t = elapsed <= 0 ? 0 : clamp01(elapsed / sec(durationSeconds));
   const p = iosEase(t);
-  const scale = 1 + (toScale - 1) * p;
+  const effectiveToScale = 1 + (toScale - 1) * depthMultiplier;
+  const scale = 1 + (effectiveToScale - 1) * p;
 
   const pushed = (
     <div
