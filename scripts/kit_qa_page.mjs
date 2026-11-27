@@ -193,6 +193,25 @@ export const inkBox = (shot, rect, {width, height}) => {
   return changed >= 6 ? {left, top, right: right + 1, bottom: bottom + 1} : null;
 };
 
+/** Every pixel inside the boxes that changes when text is hidden, as {shown, behind} pairs (see measureTextContrast). */
+export const glyphPixels = (shot, rects, {width, height}) => {
+  const seen = new Set();
+  const out = [];
+  for (const r of rects) {
+    for (let y = Math.max(0, Math.floor(r.top)); y < Math.min(height, Math.ceil(r.bottom)); y++) {
+      for (let x = Math.max(0, Math.floor(r.left)); x < Math.min(width, Math.ceil(r.right)); x++) {
+        const i = (y * width + x) * 3;
+        if (seen.has(i)) continue;
+        seen.add(i);
+        const shown = [shot.rgb[i], shot.rgb[i + 1], shot.rgb[i + 2]];
+        const behind = [shot.background[i], shot.background[i + 1], shot.background[i + 2]];
+        if (Math.max(Math.abs(shown[0] - behind[0]), Math.abs(shown[1] - behind[1]), Math.abs(shown[2] - behind[2])) > 4) out.push({shown, behind});
+      }
+    }
+  }
+  return out;
+};
+
 /** Saves the frame with boxes drawn on it. boxes: [{left, top, right, bottom, color, label}] */
 export const saveAnnotated = async (browser, {png, width, height, boxes, file}) => {
   const page = await browser.newPage({viewport: {width, height}, deviceScaleFactor: 1});
