@@ -20,6 +20,8 @@ import {SHORT_W, SHORT_H} from './video2/short/ColdOpenVertical';
 import type {CtaVariant} from './video2/short/EndCard';
 import {ComponentSheet3, COMPONENT_SHEET3_FRAMES} from './video3/ComponentSheet';
 import {StreetMapTest, STREETMAP_TEST_FRAMES} from './video3/map/StreetMapTest';
+import {HookScene, HOOK_SCENE_FRAMES} from './video4/HookScene';
+import {FPS4} from './video4/clock4';
 import {Part1, PART1_FRAMES} from './video3/parts/Part1';
 import {Part2, PART2_FRAMES} from './video3/parts/Part2';
 import {Part3, PART3_FRAMES} from './video3/parts/Part3';
@@ -85,5 +87,9 @@ export const Root: React.FC = () => (
     <Composition id="V3-Components" component={ComponentSheet3} durationInFrames={COMPONENT_SHEET3_FRAMES} width={W} height={H} fps={FPS} />
     {/* Video 3 street map: country-to-city zoom for all ten cities, 4 s each (StreetMap) */}
     <Composition id="V3-StreetMap-Test" component={StreetMapTest} durationInFrames={STREETMAP_TEST_FRAMES} width={W} height={H} fps={FPS} />
+    {/* Video 4 motion-kit test: the hook (0:00-0:40), Washington row. Own clock (FPS4=60), own components (src/video4/). Two
+        variants to compare render time with and without @remotion/motion-blur's CameraMotionBlur on the push-in. */}
+    <Composition id="V4-Hook-Test" component={HookScene} durationInFrames={HOOK_SCENE_FRAMES} width={W} height={H} fps={FPS4} defaultProps={{motionBlur: false}} />
+    <Composition id="V4-Hook-Test-MotionBlur" component={HookScene} durationInFrames={HOOK_SCENE_FRAMES} width={W} height={H} fps={FPS4} defaultProps={{motionBlur: true}} />
   </>
 );
