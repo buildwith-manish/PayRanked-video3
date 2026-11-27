@@ -5,3 +5,4 @@ export * from './glass';
 export * from './transitions';
 export * from './audio';
 export * from './camera';
+export * from './text';
