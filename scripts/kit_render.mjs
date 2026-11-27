@@ -41,10 +41,22 @@ try {
     const frameRange = [plan.firstFrame, plan.lastFrame];
     const started = Date.now();
     let framesSeconds = null;
+    // Both paths end in the same mux: ffmpeg encodes the AAC from a lossless mix. (Remotion 4.0.250's own MP4 plays
+    // its AAC 2048 samples, 42.7 ms at 48 kHz, late: the encoder delay is not compensated.)
+    const mux = (inputs, videoArgs, audio) => ffmpeg([...inputs, '-i', audio, '-map', '0:v:0', '-map', '1:a:0', ...videoArgs,
+      '-c:a', 'aac', '-b:a', profile.audioBitrate, '-t', String(plan.frames / plan.outputFps), '-movflags', '+faststart', output]);
     if (plan.everyNthFrame === 1) {
-      await renderMedia({...common, frameRange, codec: 'h264', outputLocation: output, scale: profile.scale, crf: profile.crf, x264Preset: profile.x264Preset, imageFormat: profile.imageFormat,
-        ...(profile.imageFormat === 'jpeg' ? {jpegQuality: profile.jpegQuality} : {}), audioCodec: 'aac', audioBitrate: profile.audioBitrate, pixelFormat: 'yuv420p', colorSpace: 'bt709', overwrite: true,
-        onProgress: ({renderedFrames, stitchStage}) => progress(`${comp.id}: ${renderedFrames}/${plan.frames} ${stitchStage}   `)});
+      const tmp = mkdtempSync(path.join(tmpdir(), 'kit-render-'));
+      try {
+        const video = path.join(tmp, 'video.mp4');
+        const wav = path.join(tmp, 'audio.wav');
+        await renderMedia({...common, frameRange, codec: 'h264', outputLocation: video, separateAudioTo: wav, audioCodec: 'pcm-16', enforceAudioTrack: true, scale: profile.scale, crf: profile.crf, x264Preset: profile.x264Preset, imageFormat: profile.imageFormat,
+          ...(profile.imageFormat === 'jpeg' ? {jpegQuality: profile.jpegQuality} : {}), pixelFormat: 'yuv420p', colorSpace: 'bt709', overwrite: true,
+          onProgress: ({renderedFrames, stitchStage}) => progress(`${comp.id}: ${renderedFrames}/${plan.frames} ${stitchStage}   `)});
+        mux(['-i', video], ['-c:v', 'copy'], wav);
+      } finally {
+        rmSync(tmp, {recursive: true, force: true});
+      }
     } else {
       // renderMedia cannot drop frames for H.264, so: every Nth frame to disk, audio on its own, then one x264 pass.
       const tmp = mkdtempSync(path.join(tmpdir(), 'kit-render-'));
@@ -62,10 +74,8 @@ try {
         framesSeconds = (Date.now() - started) / 1000;
         const wav = path.join(tmp, 'audio.wav');
         await renderMedia({...common, frameRange, codec: 'wav', outputLocation: wav, overwrite: true});
-        ffmpeg(['-framerate', String(plan.outputFps), '-i', path.join(tmp, `%06d.${ext}`), '-i', wav,
-          '-vf', `scale=in_range=${ext === 'jpg' ? 'full' : 'auto'}:out_range=tv:out_color_matrix=bt709,format=yuv420p`,
-          '-c:v', 'libx264', '-crf', String(profile.crf), '-preset', profile.x264Preset, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-          '-c:a', 'aac', '-b:a', profile.audioBitrate, '-t', String(plan.frames / plan.outputFps), '-movflags', '+faststart', output]);
+        mux(['-framerate', String(plan.outputFps), '-i', path.join(tmp, `%06d.${ext}`)], ['-vf', `scale=in_range=${ext === 'jpg' ? 'full' : 'auto'}:out_range=tv:out_color_matrix=bt709,format=yuv420p`,
+          '-c:v', 'libx264', '-crf', String(profile.crf), '-preset', profile.x264Preset, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'], wav);
       } finally {
         rmSync(tmp, {recursive: true, force: true});
       }
