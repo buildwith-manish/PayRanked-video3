@@ -8,7 +8,7 @@ import {fitText, layoutWords, splitWords} from './layout';
 import {metricsForWeight, detectDirection, type FontMetrics} from './metrics';
 import {pageAt, paginateCaptions} from './captionPages';
 import {RevealText} from './RevealText';
-import type {Direction, TimedWord} from './types';
+import type {TextDirection, TimedWord} from './types';
 
 /** Props for {@link Caption}. */
 export interface CaptionProps {
@@ -38,7 +38,7 @@ export interface CaptionProps {
   fontSize?: number;
   role?: TypeRole;
   color?: 'primary' | 'secondary' | 'tertiary' | 'accent' | (string & {});
-  direction?: Direction;
+  direction?: TextDirection;
   metrics?: FontMetrics;
   theme?: Theme;
   /** Frame rate override (default theme.canvas.fps). */

@@ -1,7 +1,7 @@
 /** Shared types for kit/text. Pure types, no runtime code. */
 
 /** Text direction. 'auto' picks from the first strongly-directional character. */
-export type Direction = 'ltr' | 'rtl' | 'auto';
+export type TextDirection = 'ltr' | 'rtl' | 'auto';
 
 /** Logical alignment: 'start' is the left edge in LTR and the right edge in RTL. */
 export type TextAlign = 'start' | 'center' | 'end';

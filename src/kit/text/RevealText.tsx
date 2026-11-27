@@ -7,7 +7,7 @@ import type {Theme, TypeRole} from '../tokens/types';
 import {fitText, layoutText, layoutWords} from './layout';
 import {detectDirection, hasConnectedScript, metricsForWeight, type FontMetrics} from './metrics';
 import {wordActivity} from './timing';
-import type {Direction, RevealMode, TextAlign, TimedWord} from './types';
+import type {TextDirection, RevealMode, TextAlign, TimedWord} from './types';
 import {unitEnter, unitStyle, type UnitMotion} from './unitMotion';
 
 /** Props for {@link RevealText}. */
@@ -50,7 +50,7 @@ export interface RevealTextProps {
   /** Clip each line so units rise out of a baseline (iOS title style). Default false. */
   mask?: boolean;
   /** 'ltr' | 'rtl' | 'auto'. Default 'auto'. */
-  direction?: Direction;
+  direction?: TextDirection;
   /** Logical alignment inside the box. Default 'start'. */
   align?: TextAlign;
   /** Theme type role. Default 'display'. */

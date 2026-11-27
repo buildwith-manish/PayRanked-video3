@@ -155,11 +155,52 @@ roll), 13 stills in `docs/previews/kit/camera-*.jpg`, `scripts/kit-camera-stills
 
 ## Left to do
 
-- Kits not started: ambient background, number roll, morph pill, icon set; these still live in `src/video4/components` and `src/components`.
+- Kits not started: ambient background, morph pill, icon set (number roll now exists as `kit/text` NumberText, not yet adopted by video4); these still live in `src/video4/components` and `src/components`.
 - Migrate video4 (`GlassCard`, `MorphPill`, `tokens4`) onto `<Glass>` + a `video4` theme, and confirm pixel parity.
 - Unit tests for the pure functions (`createTheme`, `safeRect`, `shimmerState`, motion).
 - A top-level `src/kit/README.md` index.
 - Optional: a contrast checker for themes; a `compose` helper to chain `enter` with `<Glass>` without making a backdrop root.
+
+## Text kit (src/kit/text) — built on branch kit-ios
+
+Commits (all pushed, prefix `kit:`): RevealText + layout/width tables (task 1, with task 6 foundations because line
+breaking needs them) · word-timestamp sync (2) · Emphasis (3) · NumberText (4) · Caption (5) · auto-fit + RTL (6) ·
+demo/README/stills script · two fix commits from the first stills (leading zeros; odometer carry + caption sizing).
+
+What was built:
+- `<RevealText>` modes words/lines/chars; standard enter on `iosSpring` (opacity, rise 18 px default, blur 8 -> 0), configurable gap/rise/blur/scale; optional overflow `mask` so lines rise out of a clipped baseline.
+- Word-timestamp sync: `timings: {text, start, end}[]` (seconds), per-word appear, `highlightActive` karaoke (active bright, rest dim, 0.12 s cross-fade), `keepSpoken`, `renderWord` hook; `wordActivity`, `activeWordIndex`, `shiftTimings`, `validateTimings`.
+- `<Emphasis>` underline or soft glass highlight, draws from the start edge (right in RTL).
+- `<NumberText>` tabular figures, prefix/suffix, chained rolling updates (`then`), mechanical-odometer carry, vertical directional blur on rolling digits only (gated at > 1 px/frame, cap min(blurCap, 20)). New code in the kit; `src/video4/components/NumberRoll.tsx` is untouched and not migrated.
+- `<Caption>` max 2 lines, inside the title safe area, optional glass backing, pagination (`paginateCaptions`, `pageAt`), word highlight, fade-out, pill hugs the text.
+- RTL (`direction` ltr/rtl/auto, logical alignment) and auto-fit (`fit` prop, `fitText`) on a precomputed width table: `scripts/kit-font-metrics.py` (fontTools) generated `fonts/inter-600.json` and `inter-700.json`. No DOM measurement at render time.
+- Demo: `src/kit/demo/TextDemo.tsx` (`Kit-Text-Demo`, `-Vertical`, `-30fps`, `-RTL`), registered in `demo/entry.tsx`. README in `src/kit/text/README.md`.
+- Stills: `docs/previews/kit/text-*.jpg` (landscape 60 at 0.8/3.4/5.6/7.9/9.5 s, vertical 60, landscape 30, RTL), rendered after the code was pushed and re-rendered after each fix.
+
+Verified:
+- `npx tsc --noEmit` clean (strict). It was run more than once: a first run found two errors (a `Direction` export clash with `kit/transitions`, now `TextDirection`; demo prop typing) which I fixed and re-ran.
+- Pure functions run under `tsx`: `layoutText` (wraps and flags overflow), `fitText` (largest size fitting for three boxes), `wordActivity`/`activeWordIndex`/`validateTimings`, `rollValueAt` with chained segments, `columnPosition` (settled 2715 sits exactly on digits; carries only in the last tenth), `paginateCaptions`/`pageAt`, `detectDirection`/`hasConnectedScript`.
+- Rule checks by grep: no imports from `src/video2|3|4`; no `useCurrentFrame`/`useVideoConfig` in `src/kit/text` (only in the demo wrapper); no `Math.random`; `src/motion.ts` and `src/clock.ts` identical to `origin/video-4`.
+- Stills viewed by eye: headline reveal, word-synced sentence with the underline emphasis, number roll mid-flight and settled ($2,715 / 41.5%), caption pill, vertical layout, Hebrew RTL (right-anchored, correct bidi, underline on the right word).
+
+Not verified:
+- **No video render, no Studio session, no parallel (`--concurrency > 1`) render.** Parallel safety is by construction (pure functions of `frame`). Only single stills.
+- **Stills used a third-party Chromium** (`@sparticuz/chromium`, `--gl=swangle`); Remotion's own Chrome download is blocked here. Backdrop-filter on the caption glass may differ in your Chrome.
+- **Fonts:** stills render with Inter installed in this sandbox, not the project's loaded fonts. Width tables are Inter 600/700; other fonts need `scripts/kit-font-metrics.py`.
+- **Width table accuracy was not measured against the browser.** No kerning/shaping is applied; 3 % slack is a guess. I did not compare predicted vs real line widths in Chrome. Hebrew/Arabic/CJK/emoji widths are rough per-script averages, so line breaks in those scripts may differ from the browser.
+- **Arabic was not rendered** (Hebrew only). `mode="chars"` falling back to words for connected scripts is untested visually, as is `mode="chars"` in general (still frames only; no stills of chars mode).
+- Motion feel (spring timing, stagger, mask rise, blur streaks at speed) is judged from still frames only; 30 fps checked with one still.
+- Caption glass backing: while the page fades, the glass shows its un-blurred fill (documented Glass limitation); not checked on a video.
+- Caption page 2 of the demo falls after the last still moment, so page switching/fade-out between pages was not seen.
+- `Emphasis` `glass` variant and `RevealText` `mask` + `chars` combinations were not rendered.
+- Demo copy uses `\n` line breaks and a fake VO timing generator; real alignment data (e.g. from TTS word timestamps) was not tried.
+
+Left to do (text):
+- Visual check of `chars` mode, Emphasis `glass`, masked lines in vertical, and caption page transitions.
+- Measure the width table against Chrome (script that renders strings and compares `getBoundingClientRect`), then tune slack.
+- Real Arabic/Hebrew tables; kerning from GPOS if line-break accuracy matters.
+- Exit animation for RevealText (`exitAt`) — Caption has its own fade only.
+- Migrate video4 off `NumberRoll`/`HookScene` onto `<NumberText>` and confirm parity.
 
 ## Security note
 

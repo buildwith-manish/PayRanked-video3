@@ -36,13 +36,15 @@ export const fakeTimings = (sentence: string, startAt: number): TimedWord[] => {
 
 /** Props for {@link TextDemoFrame}. */
 export interface TextDemoProps {
-  theme: Theme;
+  /** Theme (default: createTheme() = midnight at 1920x1080@60). */
+  theme?: Theme;
   /** Right-to-left variant (Hebrew copy). */
   rtl?: boolean;
 }
 
 /** Pure demo frame: headline reveal, word-synced sentence with an emphasis, number rolls, burned-in caption. */
-export const TextDemoFrame: React.FC<TextDemoProps & {frame: number}> = ({frame, theme, rtl = false}) => {
+export const TextDemoFrame: React.FC<TextDemoProps & {frame: number}> = ({frame, theme: themeProp, rtl = false}) => {
+  const theme = themeProp ?? createTheme();
   const copy = rtl ? HE : EN;
   const {width, height} = theme.canvas;
   const u = unit(theme);

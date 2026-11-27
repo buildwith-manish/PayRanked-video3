@@ -5,7 +5,7 @@ import {rgba} from '../tokens/color';
 import {useTheme} from '../tokens/ThemeProvider';
 import type {Theme} from '../tokens/types';
 import {detectDirection} from './metrics';
-import type {Direction} from './types';
+import type {TextDirection} from './types';
 
 /** Props for {@link Emphasis}. */
 export interface EmphasisProps {
@@ -25,7 +25,7 @@ export interface EmphasisProps {
   /** Underline thickness in em. Default 0.09. */
   thickness?: number;
   /** Direction the highlight draws in. Default 'auto' (from the text if it is a string, else 'ltr'). */
-  direction?: Direction;
+  direction?: TextDirection;
   theme?: Theme;
   /** Frame rate override (default theme.canvas.fps). */
   fps?: number;

@@ -139,14 +139,14 @@ export const NumberText: React.FC<NumberTextProps> = (props) => {
     const cont = columnPosition(absCur, e, e === lowestE);
     // The ones column is always shown; higher columns appear as the value grows into them.
     const visible = e === 0 ? 1 : clamp01((absCur / 10 ** e) * 4);
-    nodes.push(<DigitColumn key={`i${i}`} cont={cont} prevCont={columnPosition(absPrev, e, e === lowestE)} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} visible={visible} />);
+    nodes.push(<DigitColumn key={`i${i}`} cont={cont} prevCont={columnPosition(absPrev, e, e === lowestE)} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={Math.min(20, blurCap)} visible={visible} />);
     if (groupSep && e > 0 && e % 3 === 0) nodes.push(staticCell(`g${i}`, groupSep, {opacity: visible}));
   }
   if (decimals > 0) {
     nodes.push(staticCell('dot', decimalSep));
     for (let j = 0; j < decimals; j++) {
       const e = -(j + 1);
-      nodes.push(<DigitColumn key={`d${j}`} cont={columnPosition(absCur, e, e === lowestE)} prevCont={columnPosition(absPrev, e, e === lowestE)} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} visible={1} />);
+      nodes.push(<DigitColumn key={`d${j}`} cont={columnPosition(absCur, e, e === lowestE)} prevCont={columnPosition(absPrev, e, e === lowestE)} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={Math.min(20, blurCap)} visible={1} />);
     }
   }
 
