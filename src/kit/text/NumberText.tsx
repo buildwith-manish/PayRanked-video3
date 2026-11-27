@@ -1,0 +1,152 @@
+import React from 'react';
+import type {CSSProperties} from 'react';
+import {MotionBlur} from '../transitions/MotionBlur';
+import {useTheme} from '../tokens/ThemeProvider';
+import {textStyle, tabularNums} from '../tokens/text';
+import type {Theme, TypeRole} from '../tokens/types';
+import {metricsForWeight, type FontMetrics} from './metrics';
+import {buildRollSegments, rollValueAt} from './numberRoll';
+
+/** Props for {@link NumberText}. */
+export interface NumberTextProps {
+  /** Value the roll ends on. */
+  to: number;
+  /** Value it starts from. Default 0. */
+  from?: number;
+  /** Current frame number (passed in). */
+  frame: number;
+  /** Second the roll begins. Default 0. */
+  start?: number;
+  /** Seconds the roll takes. Default 0.9. */
+  duration?: number;
+  /** Further updates after the first roll: each rolls on from the previous value. Times in seconds. */
+  then?: ReadonlyArray<{at: number; to: number; duration?: number}>;
+  /** Digits after the decimal point. Default 0. */
+  decimals?: number;
+  /** Text before the number, e.g. '$'. */
+  prefix?: string;
+  /** Text after the number, e.g. '%' or '/mo'. */
+  suffix?: string;
+  /** Thousands separator; '' for none. Default ','. */
+  groupSep?: string;
+  /** Decimal separator. Default '.'. */
+  decimalSep?: string;
+  /** Directional blur on rolling digits (only above 1 px/frame, capped at blurCap). Default true. */
+  motionBlur?: boolean;
+  /** Max digit blur in px (kit cap is 20). Default 14. */
+  blurCap?: number;
+  role?: TypeRole;
+  color?: 'primary' | 'secondary' | 'tertiary' | 'accent' | (string & {});
+  weight?: 'regular' | 'bold';
+  /** Font size in canvas px. Default: the role's size scaled to the canvas. */
+  fontSize?: number;
+  metrics?: FontMetrics;
+  theme?: Theme;
+  /** Frame rate override (default theme.canvas.fps). */
+  fps?: number;
+  style?: CSSProperties;
+}
+
+const LINE_BOX = 1.12;
+const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
+
+interface ColumnProps {
+  /** Continuous place value: floor() is the digit centred, the fraction rolls into the next. */
+  cont: number;
+  prevCont: number;
+  width: number;
+  lineBoxPx: number;
+  blur: boolean;
+  cap: number;
+}
+
+const DigitColumn: React.FC<ColumnProps> = ({cont, prevCont, width, lineBoxPx, blur, cap}) => {
+  const base = Math.floor(cont);
+  const frac = cont - base;
+  const d0 = ((base % 10) + 10) % 10;
+  const d1 = (d0 + 1) % 10;
+  const land = clamp01(1 - Math.min(frac, 1 - frac) * 2);
+  const cell: CSSProperties = {position: 'absolute', left: 0, width: '100%', height: lineBoxPx, lineHeight: `${lineBoxPx}px`, textAlign: 'center'};
+  return (
+    <MotionBlur
+      dy={blur ? (cont - prevCont) * lineBoxPx : 0}
+      cap={cap}
+      style={{display: 'inline-block', position: 'relative', width, height: lineBoxPx, overflow: 'hidden', transform: `scale(${1 + land * 0.015}, ${1 - land * 0.025})`}}
+    >
+      <span style={{...cell, top: 0, transform: `translateY(${-frac * lineBoxPx}px)`}}>{d0}</span>
+      <span style={{...cell, top: lineBoxPx, transform: `translateY(${-frac * lineBoxPx}px)`}}>{d1}</span>
+    </MotionBlur>
+  );
+};
+
+/**
+ * Money / percent / counter text with tabular figures, prefix + suffix, and an odometer roll: each digit column
+ * slides continuously (no hard cut) with vertical directional blur that only appears above 1 px/frame. Further
+ * updates chain with `then`. Numbers always lay out left-to-right (isolated), also inside RTL text.
+ * Pure: a function of `frame` (the previous frame's value is recomputed, never stored).
+ *
+ * @example
+ * <NumberText prefix="$" to={2480} suffix="/mo" frame={frame} start={1.0} role="number" />
+ */
+export const NumberText: React.FC<NumberTextProps> = (props) => {
+  const ctx = useTheme();
+  const theme = props.theme ?? ctx;
+  const {frame, start = 0, duration = 0.9, from = 0, to, then, decimals = 0, prefix = '', suffix = '', groupSep = ',', decimalSep = '.', motionBlur = true, blurCap = 14, role = 'number'} = props;
+  const fps = props.fps ?? theme.canvas.fps;
+  const base = textStyle(theme, role, {color: props.color, weight: props.weight, tabular: true});
+  const fontPx = props.fontSize ?? (base.fontSize as number);
+  const metrics = props.metrics ?? metricsForWeight(theme.weights[props.weight ?? theme.type[role].weight]);
+  const colW = metrics.digit * fontPx;
+  const lineBoxPx = fontPx * LINE_BOX;
+
+  const segs = buildRollSegments({from, to, start, duration, then});
+  const valueAt = (f: number): number => rollValueAt(f / fps, segs);
+  const cur = valueAt(frame);
+  const prev = valueAt(frame - 1);
+  const absCur = Math.abs(cur);
+  const absPrev = Math.abs(prev);
+  // Fixes the width of the whole component from the largest magnitude it will ever show.
+  const maxAbs = segs.reduce((m, s) => Math.max(m, Math.abs(s.from), Math.abs(s.to)), 0);
+  const intDigits = Math.max(1, Math.round(maxAbs).toString().length);
+
+  const staticCell = (key: string, ch: string, style?: CSSProperties) => (
+    <span key={key} style={{display: 'inline-block', height: lineBoxPx, lineHeight: `${lineBoxPx}px`, ...style}}>
+      {ch}
+    </span>
+  );
+  const nodes: React.ReactNode[] = [];
+  for (let i = 0; i < intDigits; i++) {
+    const e = intDigits - 1 - i;
+    nodes.push(<DigitColumn key={`i${i}`} cont={absCur / 10 ** e} prevCont={absPrev / 10 ** e} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} />);
+    if (groupSep && e > 0 && e % 3 === 0) nodes.push(staticCell(`g${i}`, groupSep));
+  }
+  if (decimals > 0) {
+    nodes.push(staticCell('dot', decimalSep));
+    for (let j = 0; j < decimals; j++) {
+      const e = -(j + 1);
+      nodes.push(<DigitColumn key={`d${j}`} cont={absCur / 10 ** e} prevCont={absPrev / 10 ** e} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} />);
+    }
+  }
+
+  return (
+    <span
+      style={{
+        ...base,
+        ...tabularNums(),
+        fontSize: fontPx,
+        lineHeight: `${lineBoxPx}px`,
+        display: 'inline-flex',
+        alignItems: 'center',
+        direction: 'ltr',
+        unicodeBidi: 'isolate',
+        whiteSpace: 'nowrap',
+        ...props.style,
+      }}
+    >
+      {prefix ? staticCell('pre', prefix, {marginRight: '0.04em'}) : null}
+      {cur < -1e-9 ? staticCell('neg', '\u2212', {marginRight: '0.02em'}) : null}
+      {nodes}
+      {suffix ? staticCell('suf', suffix, {marginLeft: '0.08em'}) : null}
+    </span>
+  );
+};

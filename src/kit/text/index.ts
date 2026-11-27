@@ -5,3 +5,5 @@ export * from './unitMotion';
 export * from './timing';
 export * from './RevealText';
 export * from './Emphasis';
+export * from './numberRoll';
+export * from './NumberText';
