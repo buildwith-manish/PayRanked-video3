@@ -1,7 +1,7 @@
 import React from 'react';
 import {Composition, useCurrentFrame} from 'remotion';
 import {CANVAS, createTheme, Glass, rgba, safeRect, space, springProgress, textStyle, ThemeProvider, unit, type Canvas, type DvRect, type Theme} from '../index';
-import {Delta, LineDraw, Ring, ShortfallBars, Sparkline, SpringBar, Ticker, type TickerStep} from '../dataviz';
+import {Callout, Delta, formatValue, LineDraw, lineLayout, Ring, ShortfallBars, Sparkline, SpringBar, Ticker, type TickerStep} from '../dataviz';
 
 /** Demo length in seconds. */
 export const DATAVIZ_DEMO_SECONDS = 10;
@@ -122,6 +122,11 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
   const line = inner(L, 'line');
   const lineW = line.w / u;
   const lineH = Math.min(line.h / u, L.portrait ? 420 : 340);
+  // Same geometry LineDraw itself computes (same width/height/padding), so the Callout anchors land exactly
+  // on the drawn line's own points: a peak mid-series and the latest value.
+  const lineGeom = lineLayout(theme, {data: LINE_DATA, width: lineW, height: lineH, padding: Math.ceil(8 * 1.8)});
+  const peakIdx = LINE_DATA.reduce((best, v, idx) => (v > LINE_DATA[best] ? idx : best), 0);
+  const lastIdx = LINE_DATA.length - 1;
   const tick = inner(L, 'ticker');
   const ring = inner(L, 'ring');
   const ringSize = L.portrait ? 250 : 250;
@@ -168,6 +173,16 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
         </div>
         <div style={place(line)}>
           <LineDraw frame={frame} start={1.3} width={lineW} height={lineH} grid={4} data={LINE_DATA} />
+          <Callout
+            frame={frame}
+            start={2.8}
+            width={lineGeom.width}
+            height={lineGeom.height}
+            data={[
+              {at: lineGeom.points[peakIdx], text: 'Best week', tone: 'positive', delay: 0},
+              {at: lineGeom.points[lastIdx], text: `Latest ${formatValue(LINE_DATA[lastIdx], {prefix: '$'})}`, tone: 'accent', delay: 0.18},
+            ]}
+          />
         </div>
 
         <div style={place(tick)}>

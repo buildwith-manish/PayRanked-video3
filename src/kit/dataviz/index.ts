@@ -10,4 +10,6 @@ export {Ticker, type TickerProps} from './Ticker';
 export {lineGeometry, lineLayout, pointAtFraction, polylineUpTo, type LinePoint, type LineGeometry, type LineGeometryInput} from './linePath';
 export {LineDraw, Sparkline, type LineDrawProps, type SparklineProps} from './LineDraw';
 export {Delta, resolveDelta, type DeltaProps, type DeltaData, type ResolvedDelta} from './Delta';
+export {layoutCallout, type CalloutData, type CalloutSide, type CalloutLayoutInput, type CalloutLayout, type CalloutItemLayout} from './callout';
+export {Callout, type CalloutProps} from './Callout';
 export {useSpringProgress} from './hooks';
