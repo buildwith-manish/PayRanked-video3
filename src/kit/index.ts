@@ -7,3 +7,4 @@ export * from './audio';
 export * from './camera';
 export * from './text';
 export * from './qa';
+export * from './dataviz';
