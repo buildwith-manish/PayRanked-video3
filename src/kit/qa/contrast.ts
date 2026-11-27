@@ -99,3 +99,32 @@ export const measureTextContrast = (pixels: readonly GlyphPixel[], cssColor: str
  * @example toHex([10, 29, 56]) // "#0a1d38"
  */
 export const toHex = (c: Rgb): string => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+
+/** Where a low-contrast text was in one sample. */
+export interface Sighting {
+  /** Index of the sample (consecutive samples have consecutive indices). */
+  index: number;
+  text: string;
+  x: number;
+  y: number;
+  /** On-screen font size in px: sets how much movement still counts as "holding still". */
+  fontSize: number;
+}
+
+/**
+ * Longest run of consecutive samples showing the same words in nearly the same place (moved less than a quarter of
+ * the font size per sample). A rolling digit or a flying word never builds a run; a held or slowly drifting line does.
+ * @example longestStableRun([{index: 0, text: 'a', x: 0, y: 0, fontSize: 40}, {index: 1, text: 'a', x: 3, y: 0, fontSize: 40}]) // 2
+ */
+export const longestStableRun = (sightings: readonly Sighting[]): number => {
+  const list = [...sightings].sort((a, b) => a.index - b.index);
+  let best = 0;
+  let run = 0;
+  list.forEach((s, i) => {
+    const p = list[i - 1];
+    const stable = !!p && s.index === p.index + 1 && s.text === p.text && Math.hypot(s.x - p.x, s.y - p.y) <= s.fontSize * 0.25;
+    run = stable ? run + 1 : 1;
+    best = Math.max(best, run);
+  });
+  return best;
+};

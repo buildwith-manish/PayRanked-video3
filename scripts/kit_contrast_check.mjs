@@ -11,7 +11,8 @@ const usage = `usage: node scripts/kit_contrast_check.mjs (--comp <id[,id]> | --
   --min <ratio>           required contrast (default 4.5)
   --min-opacity <0-1>     skip text fainter than this, i.e. fading in or out (default 0.35)
   --max-blur <px>         skip text blurred more than this, i.e. mid-reveal (default 0.5)
-  --min-samples <n>       low in fewer samples than this = "transient", reported but not failing (default 2)
+  --min-samples <n>       must stay low, same words and roughly the same place, for this many consecutive samples
+                          to fail; otherwise "transient": reported, not failing (default 2)
 ${SAMPLED_USAGE}
 Mark decorative text with data-qa-ignore. WCAG allows 3:1 for large text; such rows are marked "large".`;
 const args = parseArgs({...SAMPLED_SPEC, min: 'number', 'min-opacity': 'number', 'max-blur': 'number', 'min-samples': 'number'}, usage);
@@ -27,6 +28,8 @@ const {results, outDir} = await runSampled({
   visit({comp, sample, dom, shot, state}) {
     state.hits ??= [];
     state.measured ??= new Set();
+    state.sightings ??= new Map();
+    state.index = (state.index ?? -1) + 1;
     state.skipped ??= {faint: 0, blurred: 0, notPainted: 0};
     const frameBoxes = [];
     for (const t of dom.texts) {
@@ -39,6 +42,8 @@ const {results, outDir} = await runSampled({
       if (m.ratio >= required) continue;
       // CSS large text: 24px, or 18.66px bold.
       const large = t.fontSize >= 24 || (t.fontSize >= 18.66 && t.fontWeight >= 700);
+      if (!state.sightings.has(t.path)) state.sightings.set(t.path, []);
+      state.sightings.get(t.path).push({index: state.index, text: t.text, x: t.rects[0].left, y: t.rects[0].top, fontSize: t.fontSize});
       state.hits.push({key: t.path, time: sample.time, severity: required - m.ratio, data: {text: t.text.slice(0, 60), fontSize: Math.round(t.fontSize), large, opacity: Number(t.opacity.toFixed(2)), ...m, foreground: qa.toHex(m.foreground), background: qa.toHex(m.background)}});
       for (const r of t.rects) {
         const ink = inkBox(shot, r, comp);
@@ -49,7 +54,10 @@ const {results, outDir} = await runSampled({
   },
   async finish({comp, state, browser, outDir, samples}) {
     const needed = Math.min(minSamples, samples.length);
-    const findings = qa.mergeHits(state.hits).map((f) => ({...f, status: f.samples >= needed ? 'fail' : 'transient'}));
+    const findings = qa.mergeHits(state.hits).map((f) => {
+      const stableSamples = qa.longestStableRun(state.sightings.get(f.key));
+      return {...f, stableSamples, status: stableSamples >= needed ? 'fail' : 'transient'};
+    });
     let image = null;
     if (state.shown && !args['no-images']) {
       image = path.join(outDir, `contrast-${comp.id}.png`);
