@@ -67,8 +67,8 @@ const DigitColumn: React.FC<DigitColumnProps> = ({continuousValue, prevContinuou
         transform: proximity > 0.0005 ? `scale(${scaleX}, ${scaleY})` : undefined,
       }}
     >
-      <span style={{position: 'absolute', left: 0, top: 0, transform: `translateY(${-frac * fontSize}px)`}}>{d0}</span>
-      <span style={{position: 'absolute', left: 0, top: fontSize, transform: `translateY(${-frac * fontSize}px)`}}>{d1}</span>
+      <span style={{position: 'absolute', left: 0, width: '100%', textAlign: 'center', top: 0, transform: `translateY(${-frac * fontSize}px)`}}>{d0}</span>
+      <span style={{position: 'absolute', left: 0, width: '100%', textAlign: 'center', top: fontSize, transform: `translateY(${-frac * fontSize}px)`}}>{d1}</span>
     </MotionBlur>
   );
 };
