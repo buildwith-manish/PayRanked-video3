@@ -31,6 +31,7 @@ import {NumberRoll} from './components/NumberRoll';
 import {MorphPill} from './components/MorphPill';
 import {SlowPush} from './components/SlowPush';
 import {AmbientBackground} from './components/AmbientBackground';
+import {Icon} from './components/Icon';
 import finalTable from './data/final_table.json';
 
 const row = (finalTable as Array<Record<string, number | string>>).find((r) => r.city === 'Washington')!;
@@ -169,8 +170,8 @@ export const HookScene: React.FC<HookSceneProps> = ({motionBlur = false}) => {
               <MorphPill
                 frame={frame}
                 expandAtFrame={pillStart}
-                compact={<span style={{fontSize: 28, fontWeight: 600, color: C.text}}>👶 2 KIDS</span>}
-                expanded={<span style={{fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', color: C.text}}>👶 2 KIDS IN DAYCARE</span>}
+                compact={<span style={{display: 'inline-flex', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 600, color: C.text}}><Icon name="people" size={32} />2 KIDS</span>}
+                expanded={<span style={{display: 'inline-flex', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', color: C.text}}><Icon name="baby" size={32} />2 KIDS IN DAYCARE</span>}
                 response={SPRING.SNAPPY}
               />
             </div>

@@ -154,6 +154,13 @@ export const glassRim = (tier: GlassTier): CSSProperties => ({
   WebkitMaskComposite: 'xor',
 });
 
+/** Legacy near-black pill (MorphPill variant 'solid'). */
+export const SOLID_PILL = {
+  background: rgba('#141416', 0.72),
+  border: `1px solid ${rgba(WHITE, 0.12)}`,
+  boxShadow: `0 12px 32px ${rgba(shadowInk, 0.45)}`,
+} as const;
+
 /** One-shot card shimmer sweep colour. */
 export const SHIMMER = `linear-gradient(115deg, transparent 0%, ${rgba(WHITE, 0.4)} 50%, transparent 100%)`;
 
