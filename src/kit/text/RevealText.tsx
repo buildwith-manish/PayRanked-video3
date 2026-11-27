@@ -4,15 +4,33 @@ import {useTheme} from '../tokens/ThemeProvider';
 import {safeRect, unit} from '../tokens/helpers';
 import {textStyle} from '../tokens/text';
 import type {Theme, TypeRole} from '../tokens/types';
-import {layoutText} from './layout';
+import {layoutText, layoutWords} from './layout';
 import {detectDirection, hasConnectedScript, metricsForWeight, type FontMetrics} from './metrics';
-import type {Direction, RevealMode, TextAlign} from './types';
+import {wordActivity} from './timing';
+import type {Direction, RevealMode, TextAlign, TimedWord} from './types';
 import {unitEnter, unitStyle, type UnitMotion} from './unitMotion';
 
 /** Props for {@link RevealText}. */
 export interface RevealTextProps {
-  /** The text. "\n" forces a line break. */
-  text: string;
+  /** The text. "\n" forces a line break. Optional when `timings` is given. */
+  text?: string;
+  /**
+   * Voice-over word timings in seconds. Each word appears on its own `start` (plus `start` prop as an offset) instead
+   * of a fixed stagger. Words must contain no spaces.
+   */
+  timings?: readonly TimedWord[];
+  /** 'timings' (default when timings are given) or 'stagger' (fixed gap; timings are then used only for highlight). */
+  appear?: 'timings' | 'stagger';
+  /** Karaoke style: brighten the word being spoken, dim the rest. Needs `timings`. Default false. */
+  highlightActive?: boolean;
+  /** Opacity of words that are not active. Default 0.4. */
+  inactiveOpacity?: number;
+  /** Keep already-spoken words fully bright (only upcoming words dim). Default false. */
+  keepSpoken?: boolean;
+  /** Seconds the active/inactive cross-fade lasts. Default 0.12. */
+  activeFade?: number;
+  /** Wraps each word, e.g. in <Emphasis>. Receives the word's index, text and timing (if any). */
+  renderWord?: (word: {text: string; index: number; start?: number; end?: number}, node: React.ReactNode) => React.ReactNode;
   /** Current frame number (passed in; no Remotion hook is read). */
   frame: number;
   /** What enters as one unit. Default 'words'. 'chars' falls back to words for connected scripts (Arabic, Indic). */
@@ -74,10 +92,12 @@ const MASK_PAD_X = 0.5;
 export const RevealText: React.FC<RevealTextProps> = (props) => {
   const ctx = useTheme();
   const theme = props.theme ?? ctx;
-  const {text, frame, start = 0, mask = false, align = 'start', role = 'display', maxWidth, maxLines, style, className} = props;
+  const {timings, highlightActive = false, inactiveOpacity = 0.4, keepSpoken = false, activeFade = 0.12, renderWord, frame, start = 0, mask = false, align = 'start', role = 'display', maxWidth, maxLines, style, className} = props;
   const fps = props.fps ?? theme.canvas.fps;
   const time = frame / fps;
   const u = unit(theme);
+  const text = props.text ?? (timings ? timings.map((w) => w.text).join(' ') : '');
+  const timed = !!timings && timings.length > 0 && props.appear !== 'stagger';
 
   const base = textStyle(theme, role, {color: props.color, weight: props.weight});
   const fontSize = props.fontSize ?? (base.fontSize as number);
@@ -101,7 +121,17 @@ export const RevealText: React.FC<RevealTextProps> = (props) => {
     fastFade: mask,
   };
 
-  const layout = layoutText(text, {fontSize, metrics, letterSpacingEm: trackingEm, maxWidth: width, maxLines, lineHeight});
+  const layoutOpts = {fontSize, metrics, letterSpacingEm: trackingEm, maxWidth: width, maxLines, lineHeight};
+  const layout = timings && timings.length > 0 ? layoutWords(timings.map((w) => w.text), layoutOpts) : layoutText(text, layoutOpts);
+  /** Opacity multiplier from karaoke state. */
+  const lit = (index: number): number => {
+    const t = timings?.[index];
+    if (!highlightActive || !t) return 1;
+    const a = wordActivity(time, t.start + start, t.end + start, activeFade);
+    const spoken = keepSpoken && time >= t.end + start ? 1 : 0;
+    return inactiveOpacity + (1 - inactiveOpacity) * Math.max(a, spoken);
+  };
+  const wordStart = (index: number): number => (timed && timings ? timings[index].start + start : start + wordCounter * gap);
   let wordCounter = 0;
   let charCounter = 0;
 
@@ -110,17 +140,24 @@ export const RevealText: React.FC<RevealTextProps> = (props) => {
       const isLast = wi === line.words.length - 1;
       const space = isLast ? null : ' ';
       if (mode === 'words') {
-        const s = unitEnter(time, start + wordCounter++ * gap, motion);
+        const s = unitEnter(time, wordStart(w.index), motion);
+        wordCounter++;
+        const us = unitStyle(s);
+        const node = <span style={{display: 'inline-block', ...us, opacity: s.opacity * lit(w.index)}}>{w.text}</span>;
         return (
           <React.Fragment key={wi}>
-            <span style={{display: 'inline-block', ...unitStyle(s)}}>{w.text}</span>
+            {renderWord ? renderWord({text: w.text, index: w.index, start: timings?.[w.index]?.start, end: timings?.[w.index]?.end}, node) : node}
             {space}
           </React.Fragment>
         );
       }
       if (mode === 'chars') {
-        const chars = Array.from(w.text).map((ch, ci) => {
-          const s = unitEnter(time, start + charCounter++ * gap, motion);
+        const glyphs = Array.from(w.text);
+        const t = timings?.[w.index];
+        const step = timed && t ? Math.min(gap, Math.max(t.end - t.start, 0.001) / glyphs.length) : gap;
+        const chars = glyphs.map((ch, ci) => {
+          const s = unitEnter(time, timed && t ? t.start + start + ci * step : start + charCounter * gap, motion);
+          charCounter++;
           return (
             <span key={ci} style={{display: 'inline-block', ...unitStyle(s)}}>
               {ch}
@@ -129,14 +166,15 @@ export const RevealText: React.FC<RevealTextProps> = (props) => {
         });
         return (
           <React.Fragment key={wi}>
-            <span style={{display: 'inline-block'}}>{chars}</span>
+            {renderWord ? renderWord({text: w.text, index: w.index, start: timings?.[w.index]?.start, end: timings?.[w.index]?.end}, <span style={{display: 'inline-block', opacity: lit(w.index)}}>{chars}</span>) : <span style={{display: 'inline-block', opacity: lit(w.index)}}>{chars}</span>}
             {space}
           </React.Fragment>
         );
       }
+      const plain = highlightActive || renderWord ? <span style={{opacity: lit(w.index)}}>{w.text}</span> : w.text;
       return (
         <React.Fragment key={wi}>
-          {w.text}
+          {renderWord ? renderWord({text: w.text, index: w.index, start: timings?.[w.index]?.start, end: timings?.[w.index]?.end}, plain) : plain}
           {space}
         </React.Fragment>
       );
@@ -144,7 +182,7 @@ export const RevealText: React.FC<RevealTextProps> = (props) => {
     const lineStyle: CSSProperties = {whiteSpace: 'nowrap'};
     const inner =
       mode === 'lines' ? (
-        <div style={{...lineStyle, ...unitStyle(unitEnter(time, start + li * gap, motion))}}>{words}</div>
+        <div style={{...lineStyle, ...unitStyle(unitEnter(time, timed && timings ? timings[line.words[0].index].start + start : start + li * gap, motion))}}>{words}</div>
       ) : (
         <div style={lineStyle}>{words}</div>
       );
