@@ -1,6 +1,14 @@
 /** Pure WCAG 2.x contrast maths and the per-text measurement. Colours are sRGB 0-255. No React, no Node APIs. */
 
+/**
+ * sRGB colour, channels 0-255.
+ * @example const white: Rgb = [255, 255, 255];
+ */
 export type Rgb = readonly [number, number, number];
+/**
+ * sRGB colour 0-255 with alpha 0-1.
+ * @example const half: Rgba = [0, 0, 0, 0.5];
+ */
 export type Rgba = readonly [number, number, number, number];
 
 /**
@@ -39,7 +47,10 @@ export const parseCssColor = (css: string): Rgba | null => {
   return [Number(m[1]) * k, Number(m[2]) * k, Number(m[3]) * k, alpha];
 };
 
-/** Result for one text run in one frame. */
+/**
+ * Result for one text run in one frame.
+ * @example const weak = (m: ContrastMeasure) => m.ratio < 4.5;
+ */
 export interface ContrastMeasure {
   /** 10th percentile of the per-pixel ratios: the weakest tenth of the area behind the glyphs. This is what is judged. */
   ratio: number;
@@ -53,7 +64,10 @@ export interface ContrastMeasure {
   pixels: number;
 }
 
-/** One pixel under a glyph: as rendered, and the same pixel with the text hidden. */
+/**
+ * One pixel under a glyph: as rendered, and the same pixel with the text hidden.
+ * @example const p: GlyphPixel = {shown: [255, 255, 255], behind: [10, 29, 56]};
+ */
 export interface GlyphPixel {
   shown: Rgb;
   behind: Rgb;
@@ -100,7 +114,10 @@ export const measureTextContrast = (pixels: readonly GlyphPixel[], cssColor: str
  */
 export const toHex = (c: Rgb): string => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
-/** Where a low-contrast text was in one sample. */
+/**
+ * Where a low-contrast text was in one sample.
+ * @example const s: Sighting = {index: 0, text: 'Title', x: 96, y: 54, fontSize: 64};
+ */
 export interface Sighting {
   /** Index of the sample (consecutive samples have consecutive indices). */
   index: number;

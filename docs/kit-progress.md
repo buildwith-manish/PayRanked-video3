@@ -202,6 +202,80 @@ Left to do (text):
 - Exit animation for RevealText (`exitAt`) — Caption has its own fade only.
 - Migrate video4 off `NumberRoll`/`HookScene` onto `<NumberText>` and confirm parity.
 
+## QA tools (`src/kit/qa/`, `scripts/kit_*.mjs`)
+
+Checked first: `kit-ios` had no `src/kit/qa/` and no QA scripts (its earlier `kit_*` files are audio generators), so this
+was built new. Commands: `src/kit/qa/README.md`.
+
+| Task | Script | Fix found by running it after the push |
+| --- | --- | --- |
+| 1 | `kit_contact_sheet.mjs` | A blocked Remotion browser download crashed the script before any fallback. |
+| 2 | `kit_motion_audit.mjs` + `Kit-Qa-Demo` (4 variants) | Progress output flooded piped logs. |
+| 3 | `kit_safe_area_check.mjs` | Font boxes caused false positives on headlines (now measures glyph pixels); words were joined; live text split into many findings. |
+| 4 | `kit_contrast_check.mjs` | Rolling digits counted as failures. A later real-scene run also showed clipped digit slivers. |
+| 5 | `kit_render.mjs` (draft / review / final + timing report) | **Remotion 4.0.250's MP4 audio was 42.67 ms (2048 samples) late.** All profiles now mux AAC from a lossless mix. |
+| 6 | `kit_loudness.mjs` | Silence printed as `-Infinity`. |
+
+Process: one `kit:` commit per task, pushed, then rendered; problems went into separate `kit: ... fix` commits. Two
+fixes are shared or late (clipped slivers + network error message after task 6). Another session pushed
+`kit/dataviz` to the same branch meanwhile; these commits were rebased on top, with no force push.
+
+### Verified
+
+- Test card (landscape 60, vertical 60, landscape 30): motion audit reports exactly 3.00-5.50 s and ignores the 0.6 s
+  hold; safe area reports exactly `EDGE LABEL` and `unsafe-box`; contrast reports exactly the two planted texts
+  (2.21:1 and 1.47:1, matching a separate Python calculation). `Kit-Qa-Demo-Clean` has no findings in all three.
+- Loudness: a reference tone with -21.1 dBFS peak reads -21.1 LUFS; after the suggested gain ffmpeg's `ebur128` reads
+  -14.0 LUFS (loudnorm: -13.9). Silent and audio-less files are handled.
+- Render profiles on `Kit-Audio-Demo`: frame count, size, fps, x264 CRF and preset effect, bt709 tags checked with
+  ffprobe / the x264 header; audio of all three is at 0.00 ms against the lossless mix. Audio bitrates averaged about
+  175k / 269k / 323k (AAC is variable around the 160k / 256k / 320k targets).
+- `@sparticuz/chromium@123.0.1` fallback: contrast and motion audit give the same results as the Playwright shell.
+- `tsc --noEmit` clean (strict), run once at the end. `src/kit/qa` has no video imports, `useCurrentFrame` or
+  `Math.random`; `src/motion.ts` and `src/clock.ts` match `origin/video-4`.
+
+### Timing (this sandbox: 2 CPUs, software GL; `Kit-Audio-Demo`, 10 s)
+
+| profile | output | total | s/frame |
+| --- | --- | --- | --- |
+| draft | 960x540, 30 fps, 300 frames | 29.1 s | 0.097 |
+| review | 1920x1080, 60 fps, 600 frames | 46.6 s | 0.078 |
+| final | 1920x1080, 60 fps, 600 frames | 81.2 s | 0.135 |
+
+A light demo. Time your own composition (`--start/--end` for a slice); heavy scenes will be much slower.
+
+### What the checks found in existing work (not changed)
+
+- Text kit demo: dimmed karaoke words about 2.0:1, tertiary labels about 3.0:1, caption text about 2.9-3.2:1.
+- Tokens demo: several labels outside the title-safe area. Vertical camera demo: text in the top and bottom insets.
+- Transitions demo: seven 1.1-1.2 s static holds (designed holds). Text demo: still from 0.9 to 2.4 s.
+- Kit audio demo mix: -25.0 LUFS (11 LU under the YouTube target).
+- `V4-Hook-Test` (**with Google Fonts stubbed, so fallback fonts**): no static stretch, nothing outside title-safe;
+  low contrast on `RENT` / `DAYCARE` / `LEFT/MONTH, AFTER TAX` (about 1.8-3.0:1), the red amount (about 1.6-2.2:1) and the
+  amber daycare figure (about 3.3-3.6:1). Re-run with real fonts before acting on exact ratios.
+
+### Not verified
+
+- Remotion's own browser (its download is blocked here) and your machine (macOS / Windows). Nothing was run there.
+- `src/index.ts` compositions with real fonts: Google Fonts is unreachable here; the scripts exit 2 with a message.
+- Long videos (full Video 2 / 3 / 4): run time and memory of the audit and renders are untested.
+- `--scale 2` (4K), `--concurrency` above the default, `--serve-url` for the render script, `--kind action`.
+- DOM checks with `<OffthreadVideo>` (not supported), WebGL scenes, gradient-clipped text, SVG text, emoji, RTL
+  contrast. The page protocol is Remotion-internal: re-test after any Remotion upgrade.
+- "Samples low": review passes `kitRender.motionBlurSamples = 3`, but **no composition reads it yet**, so today
+  review and final differ in encoding and frame format only. This is my reading of the brief.
+- Colour: decoded frames of the three profiles differ from a lossless still by 2.6-4.5 levels mean (of 255); not
+  judged on a calibrated display. Loudness was checked by numbers, not listening.
+- README commands: every script's `--help` ran, and most flows ran; not every example line was run verbatim.
+  The 10-line TypeScript example uses placeholder frame data and was not compiled.
+
+### Left to do
+
+- Raise the low-contrast defaults in `kit/text` and the themes (design decision), and tidy the demo layouts.
+- Have compositions read `motionBlurSamples`; wire the checks into CI; unit tests in a test runner.
+- Run the checks on the full videos with real fonts.
+- Register the QA card in `src/Root.tsx` if you want it in the main Studio (it is only in the kit demo entry).
+
 ## Security note
 
 The GitHub token was used for clone and push only (the camera session cloned with it in the URL, then I reset `origin` to the plain URL; `.git/config` holds no token and nothing is committed). Please revoke it.

@@ -3,7 +3,10 @@ import {Composition, useCurrentFrame} from 'remotion';
 import {CANVAS, createTheme, safeRect, unit, type Canvas, type Theme} from '../tokens';
 import {QA_FIXTURE, qaMotionTime} from '../qa';
 
-/** Props for {@link QaDemoFrame}. */
+/**
+ * Props for {@link QaDemoFrame}.
+ * @example const clean: QaDemoProps = {faults: false};
+ */
 export interface QaDemoProps {
   /** Theme (default: createTheme() = midnight at 1920x1080@60). The QA scripts read it for the title-safe area. */
   theme?: Theme;
@@ -63,7 +66,10 @@ export const QaDemoFrame: React.FC<QaDemoProps & {frame: number}> = ({frame, the
   );
 };
 
-/** Remotion wrapper: reads the frame once, here, and passes it down. */
+/**
+ * Remotion wrapper: reads the frame once, here, and passes it down.
+ * @example <Composition id="Card" component={QaDemo} durationInFrames={600} fps={60} width={1920} height={1080} />
+ */
 export const QaDemo: React.FC<QaDemoProps> = (props) => <QaDemoFrame frame={useCurrentFrame()} {...props} />;
 
 const VARIANTS: Array<{id: string; canvas: Canvas; faults: boolean}> = [

@@ -1,6 +1,9 @@
 /** Pure time-sampling helpers shared by the QA scripts. Times are in seconds. No React, no Node APIs. */
 
-/** One sampled moment: the requested time snapped to a real frame. */
+/**
+ * One sampled moment: the requested time snapped to a real frame.
+ * @example const first: Sample = {frame: 0, time: 0};
+ */
 export interface Sample {
   /** Frame number in the composition's own fps. */
   frame: number;
@@ -8,7 +11,10 @@ export interface Sample {
   time: number;
 }
 
-/** Options for {@link sampleTimes}. */
+/**
+ * Options for {@link sampleTimes}.
+ * @example const opts: SampleOptions = {duration: 10, fps: 60, every: 1};
+ */
 export interface SampleOptions {
   /** Composition length in seconds. */
   duration: number;

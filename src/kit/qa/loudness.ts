@@ -1,6 +1,9 @@
 /** Pure parsing and judging of ffmpeg loudnorm analysis. No React, no Node APIs. */
 
-/** What to hit. */
+/**
+ * What to hit.
+ * @example const podcast: LoudnessTarget = {integrated: -16, tolerance: 1, truePeak: -1};
+ */
 export interface LoudnessTarget {
   /** Integrated loudness, LUFS. */
   integrated: number;
@@ -10,10 +13,16 @@ export interface LoudnessTarget {
   truePeak: number;
 }
 
-/** YouTube plays at about -14 LUFS; -1 dBTP leaves room for lossy transcoding. */
+/**
+ * YouTube plays at about -14 LUFS; -1 dBTP leaves room for lossy transcoding.
+ * @example judgeLoudness(measure, YOUTUBE_LOUDNESS).ok
+ */
 export const YOUTUBE_LOUDNESS: LoudnessTarget = {integrated: -14, tolerance: 1, truePeak: -1};
 
-/** Measured values. Silence gives -Infinity. */
+/**
+ * Measured values. Silence gives -Infinity.
+ * @example const m: LoudnessMeasure = {integrated: -14.2, truePeak: -1.4, range: 5, threshold: -24.5};
+ */
 export interface LoudnessMeasure {
   integrated: number;
   truePeak: number;
@@ -38,7 +47,10 @@ export const parseLoudnorm = (stderr: string): LoudnessMeasure => {
   return {integrated: num('input_i'), truePeak: num('input_tp'), range: num('input_lra'), threshold: num('input_thresh')};
 };
 
-/** Pass or fail, with the reason and the plain gain that would hit the target. */
+/**
+ * Pass or fail, with the reason and the plain gain that would hit the target.
+ * @example const why = (v: LoudnessVerdict) => v.problems.join('; ');
+ */
 export interface LoudnessVerdict {
   ok: boolean;
   problems: string[];

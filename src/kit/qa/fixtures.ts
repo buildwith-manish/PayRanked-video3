@@ -3,7 +3,10 @@
  * Pure data and maths so scripts and the demo share it.
  */
 
-/** Demo length and motion holds, in seconds. */
+/**
+ * Demo length and motion holds, in seconds.
+ * @example QA_FIXTURE.longHold.start // 3
+ */
 export const QA_FIXTURE = {
   seconds: 10,
   /** Held for 2.5 s: the motion audit must report this. */

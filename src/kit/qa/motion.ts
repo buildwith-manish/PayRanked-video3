@@ -1,6 +1,9 @@
 /** Pure motion-audit maths: frame difference and "static stretch" detection. No React, no Node APIs. */
 
-/** Difference between two frames. */
+/**
+ * Difference between two frames.
+ * @example const same: FrameDiff = {mean: 0, changed: 0};
+ */
 export interface FrameDiff {
   /** Mean absolute channel difference over all pixels, 0-255. */
   mean: number;
@@ -30,13 +33,19 @@ export const diffFrames = (a: Uint8Array, b: Uint8Array, {channels = 3, pixelTol
   return {mean: sum / a.length, changed: changed / pixels};
 };
 
-/** The difference between two consecutive samples, with their times in seconds. */
+/**
+ * The difference between two consecutive samples, with their times in seconds.
+ * @example const pair: DiffSample = {from: 0, to: 0.1, mean: 0, changed: 0};
+ */
 export interface DiffSample extends FrameDiff {
   from: number;
   to: number;
 }
 
-/** When a pair of samples counts as static: BOTH values must be at or under their limit. */
+/**
+ * When a pair of samples counts as static: BOTH values must be at or under their limit.
+ * @example const strict: StaticThresholds = {mean: 0.05, changed: 0.0002};
+ */
 export interface StaticThresholds {
   /** Mean difference limit, 0-255 (default 0.15). */
   mean: number;
@@ -44,10 +53,16 @@ export interface StaticThresholds {
   changed: number;
 }
 
-/** Default thresholds, tuned for 0.25-scale renders. */
+/**
+ * Default thresholds, tuned for 0.25-scale renders.
+ * @example findStaticStretches(pairs, {thresholds: STATIC_THRESHOLDS})
+ */
 export const STATIC_THRESHOLDS: StaticThresholds = {mean: 0.15, changed: 0.001};
 
-/** A run of consecutive static sample pairs. */
+/**
+ * A run of consecutive static sample pairs.
+ * @example const label = (s: StaticStretch) => `${s.start}-${s.end}`;
+ */
 export interface StaticStretch {
   /** Time of the first sample of the run, seconds. */
   start: number;

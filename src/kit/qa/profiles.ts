@@ -1,6 +1,9 @@
 /** Render profiles (draft / review / final) and the pure planning behind scripts/kit_render.mjs. No React, no Node APIs. */
 
-/** One render profile. */
+/**
+ * One render profile.
+ * @example const half: RenderProfile = {...RENDER_PROFILES.review, scale: 0.5};
+ */
 export interface RenderProfile {
   description: string;
   /** Output size relative to the composition (1 = full resolution, 2 on a 1080p composition = 4K). */
@@ -30,7 +33,10 @@ export const RENDER_PROFILES = {
   final: {description: 'full size, 60 fps, CRF 16 slow, PNG frames, 320k audio', scale: 1, fps: 60, crf: 16, x264Preset: 'slow', imageFormat: 'png', jpegQuality: 100, audioBitrate: '320k', motionBlurSamples: 8},
 } as const satisfies Record<string, RenderProfile>;
 
-/** Name of a render profile. */
+/**
+ * Name of a render profile.
+ * @example const name: RenderProfileName = 'draft';
+ */
 export type RenderProfileName = keyof typeof RENDER_PROFILES;
 
 /**
@@ -40,7 +46,10 @@ export type RenderProfileName = keyof typeof RENDER_PROFILES;
 export const motionBlurSamples = (props: {kitRender?: {motionBlurSamples?: number}} | undefined, fallback: number): number =>
   props?.kitRender?.motionBlurSamples ?? fallback;
 
-/** What will actually be rendered. */
+/**
+ * What will actually be rendered.
+ * @example const seconds = (p: RenderPlan) => p.frames / p.outputFps;
+ */
 export interface RenderPlan {
   /** Render every Nth composition frame. 1 = all frames. */
   everyNthFrame: number;

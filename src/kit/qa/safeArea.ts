@@ -4,7 +4,10 @@ import {safeRect} from '../tokens/helpers';
 import type {ThemeName} from '../tokens/themes';
 import type {SafeKind, SafeRect, Theme} from '../tokens/types';
 
-/** An axis-aligned box in canvas px. */
+/**
+ * An axis-aligned box in canvas px.
+ * @example const box: Box = {left: 0, top: 0, right: 100, bottom: 40};
+ */
 export interface Box {
   left: number;
   top: number;
@@ -12,7 +15,10 @@ export interface Box {
   bottom: number;
 }
 
-/** How far (px, >= 0) a box sticks out past each side of the safe area. */
+/**
+ * How far (px, >= 0) a box sticks out past each side of the safe area.
+ * @example const worst = (o: Overshoot) => Math.max(o.left, o.top, o.right, o.bottom);
+ */
 export type Overshoot = Box;
 
 /**
@@ -54,7 +60,10 @@ export const safeOvershoot = (box: Box, safe: SafeRect, canvas: {width: number; 
   return Math.max(o.left, o.top, o.right, o.bottom) > tolerance ? o : null;
 };
 
-/** One observation of a problem at one sampled time. */
+/**
+ * One observation of a problem at one sampled time.
+ * @example const hit: Hit<null> = {key: 'title', time: 1, severity: 4, data: null};
+ */
 export interface Hit<T> {
   /** Identifies "the same thing" across samples. */
   key: string;
@@ -64,7 +73,10 @@ export interface Hit<T> {
   data: T;
 }
 
-/** All observations of one problem, merged. */
+/**
+ * All observations of one problem, merged.
+ * @example const once = (f: Finding<unknown>) => f.samples === 1;
+ */
 export interface Finding<T> {
   key: string;
   firstTime: number;
