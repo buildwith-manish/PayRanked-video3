@@ -1,7 +1,7 @@
 import React from 'react';
 import {Composition, useCurrentFrame} from 'remotion';
 import {CANVAS, createTheme, Glass, rgba, safeRect, space, springProgress, textStyle, ThemeProvider, unit, type Canvas, type DvRect, type Theme} from '../index';
-import {ShortfallBars, SpringBar} from '../dataviz';
+import {Ring, ShortfallBars, SpringBar} from '../dataviz';
 
 /** Demo length in seconds. */
 export const DATAVIZ_DEMO_SECONDS = 10;
@@ -90,6 +90,8 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
 
   const bars = inner(L, 'bars');
   const vbars = inner(L, 'vbars');
+  const ring = inner(L, 'ring');
+  const ringSize = Math.min(300, ring.h / u - (L.portrait ? 120 : 10), ring.w / u);
   const vLen = Math.max(120, Math.min(190, vbars.h / u - 150));
 
   return (
@@ -119,6 +121,10 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
           ].map((d, i) => (
             <SpringBar key={d.label} frame={frame} start={0.9 + i * 0.1} orientation="vertical" length={vLen} max={4200} nameRole="caption" valueRole="body" data={{...d, prefix: '$'}} />
           ))}
+        </div>
+
+        <div style={{...place(ring), display: 'flex', alignItems: 'flex-start', justifyContent: 'center'}}>
+          <Ring frame={frame} start={1.1} size={ringSize} data={{value: 72, suffix: '%', label: 'Funded'}} />
         </div>
       </ThemeProvider>
     </div>
