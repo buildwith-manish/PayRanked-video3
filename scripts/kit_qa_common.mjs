@@ -8,6 +8,17 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
+// Remotion can throw outside its own promises (for example when a composition's web font cannot be fetched).
+// Without this the process dies with a bare stack and exit code 1, which here means "checks found problems".
+for (const event of ['uncaughtException', 'unhandledRejection']) {
+  process.on(event, (e) => {
+    const message = e?.message ?? String(e);
+    console.error(`\ncould not run: ${message}`);
+    if (/network|ERR_NAME_NOT_RESOLVED|fetch/i.test(message)) console.error('A composition (or the browser) could not load something from the network, such as a web font. Check the connection, or use an --entry that needs no network.');
+    process.exit(2);
+  });
+}
+
 export const DEFAULT_ENTRY = 'src/kit/demo/entry.tsx';
 export const DEFAULT_OUT = 'out/kit-qa';
 export const CHROMIUM_OPTIONS = {gl: 'swangle'};

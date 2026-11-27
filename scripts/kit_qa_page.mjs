@@ -137,8 +137,10 @@ export const collectDom = (page) => page.evaluate(() => {
     if (cs.visibility === 'hidden' || cs.display === 'none') continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    const rects = [...range.getClientRects()].map((r) => clip(r, el)).filter(Boolean);
+    const full = [...range.getClientRects()];
+    const rects = full.map((r) => clip(r, el)).filter(Boolean);
     if (!rects.length) continue;
+    const area = (list) => list.reduce((sum, r) => sum + (r.right - r.left) * (r.bottom - r.top), 0);
     let entry = byParent.get(el);
     if (!entry) {
       const svg = el instanceof SVGElement;
@@ -148,11 +150,13 @@ export const collectDom = (page) => page.evaluate(() => {
       const gradient = cs.webkitBackgroundClip === 'text' || cs.backgroundClip === 'text';
       // The label keeps the whitespace-only nodes that sit between words.
       const label = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
-      entry = {path: domPath(el), text: label, rects: [], color: svg ? cs.fill : cs.webkitTextFillColor || cs.color, gradient, fontSize: size, fontWeight: Number(cs.fontWeight) || 400, ...info(el)};
+      entry = {path: domPath(el), text: label, rects: [], fullArea: 0, shownArea: 0, color: svg ? cs.fill : cs.webkitTextFillColor || cs.color, gradient, fontSize: size, fontWeight: Number(cs.fontWeight) || 400, ...info(el)};
       byParent.set(el, entry);
       texts.push(entry);
     }
     entry.rects.push(...rects);
+    entry.fullArea += area(full);
+    entry.shownArea += area(rects);
   }
   const elements = [];
   const canvasArea = window.innerWidth * window.innerHeight;
@@ -168,6 +172,7 @@ export const collectDom = (page) => page.evaluate(() => {
     elements.push({path: domPath(el), label: el.getAttribute('data-qa-safe') || `<${el.tagName.toLowerCase()}>`, tagged, box, ...info(el)});
   }
   // Word-by-word reveals put each word in its own wrapper; read the spaced label from the nearest line.
+  for (const t of texts) t.visibleFraction = t.fullArea ? t.shownArea / t.fullArea : 0;
   for (const t of texts) t.text = t.text.replace(/\s+/g, ' ').trim();
   return {texts, elements};
 });
