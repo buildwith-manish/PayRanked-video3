@@ -10,7 +10,7 @@
 | `kit: tokens demo…` | `src/kit/demo/`: `Kit-Tokens-Demo` (16:9 @ 60), `Kit-Tokens-Demo-Vertical` (9:16 @ 60), `Kit-Tokens-Demo-30fps`; kit-only `entry.tsx`; stills in `docs/previews/kit/` (JPEG q92). |
 | `kit: transitions…` | `src/kit/transitions/`: `<TransitionScene>` (outgoing/incoming, start + duration in **seconds**, `theme` for canvas/fps), six transitions (`push`, `blurDissolve`, `sheet`, `zoomThrough`, `matchedGeometry` with `<MatchedElement id rect>`, `wipeMask`) as pure `(progress, ctx) => layers` functions, `transitionProgress` (iOS spring renormalised to land on exactly 1, or `iosEase`), kit-local `<MotionBlur>` (px/frame, gated at 1 px/frame, <= 20px), `auditTransition`, optional `useTransitionProgress` hook. Demo: `Kit-Transitions-Demo` (16:9 @ 60), `-Vertical` (9:16 @ 60), `-30fps`; 42 JPEG stills (25/50/75% of every transition at 16:9 and 9:16, 50% at 30 fps) in `docs/previews/kit/transitions-*.jpg`. Scripts: `scripts/kit-audit.mjs`, `scripts/kit-stills.mjs`. |
 
-READMEs: `motion/`, `tokens/`, `glass/`, `transitions/`, `audio/`, `demo/`. Everything is exported through `src/kit/index.ts`.
+READMEs: `motion/`, `tokens/`, `glass/`, `transitions/`, `audio/`, `camera/`, `demo/`. Everything is exported through `src/kit/index.ts`.
 
 ## Audio (`src/kit/audio/`) — built in this pass
 
@@ -52,6 +52,57 @@ READMEs: `motion/`, `tokens/`, `glass/`, `transitions/`, `audio/`, `demo/`. Ever
 - The `ducking` envelope on a real voice-over (only a synthetic one and its MP3 version were tried).
 - Stills were rendered with `@sparticuz/chromium` (`--gl=swangle`) again, not Remotion's own browser.
 - 30 fps was checked with one still and the node checks; no frame-accurate listening test of sub-frame cue offsets (up to half a frame).
+
+## Camera (`src/kit/camera/`): built
+
+| Piece | What |
+| --- | --- |
+| `<CameraRig>` | Pan / zoom / roll between keyframes `{t, x, y, scale, rotate, ease, response}` (seconds). Easing per segment: `'ios'` (default, `iosEase`), `'spring'` (renormalised to land exactly on the next keyframe), `'linear'`, bezier tuple or function. Zoom interpolates in log space. Children can be nodes or `(cam) => nodes`. |
+| `<Tilt3D>` | `perspective()` + rotateX/rotateY, clamped to 6 deg by default, explicit `transform-origin`, optional slow sway. |
+| `<DepthLayers>` / `<DepthLayer depth>` | 2.5D parallax from the rig pose and/or a slow idle drift (translation + tiny scale). Reads each child's `depth` (0 far .. 1 near). |
+| `<RackFocus>` / `<RackLayer layer>` | One `filter: blur()` per layer, sprung between layers; max 10 px default, hard cap 20; no filter at all when in focus. |
+| `handheld()` | Seeded value-noise shake, <= 2 px and <= 0.15 deg (hard clamps), off by default. |
+| Camera motion blur | `motionBlur` on the rig, off by default; velocity-gated (default 3 px/frame, never below 1), ramps from 0, cap 14 (hard 20). |
+
+Also: pure `cameraAt` / `sampleCamera` / `cameraScreenDelta` / `rackBlur` / `depthTransform` / `tiltAngles`, thin hook `useCameraSample`, README
+with API table and render-cost note, demo `Kit-Camera-Demo` (+ `-Vertical`, `-30fps`; 10 s: pan, push-in, rack focus between two glass cards, then a
+roll), 13 stills in `docs/previews/kit/camera-*.jpg`, `scripts/kit-camera-stills.mjs`, `scripts/kit-camera-audit.ts`.
+
+### Camera: deviations and caveats (please check)
+
+1. **Branch.** `origin/kit-ios` already existed with the earlier kit work, so I continued on it (fast-forward). Nothing was created off `video-4`.
+2. **"On a spring ... iosEase default".** I read this as: default segment easing is `iosEase`, with `'spring'` as an option. If you wanted springs everywhere, flip the default in `resolveEase` (one line).
+3. **`src/Root.tsx`** has one more line (`<KitCameraCompositions />`), like the earlier kit demos.
+4. **Camera blur reuses `MotionBlur` from `kit/transitions`** (so camera depends on transitions inside the kit). It blurs per axis (axis-aligned smear on diagonals) and only translation, not zoom or roll.
+5. **Motion move was not redone**: `src/kit/motion/` and the `src/video4/motion4.ts` re-export were already in place from the earlier session.
+6. **`tsc` was run four times** (after writing the code, on the final camera commit, and twice back to back on the tree after rebasing onto the audio work on `origin/kit-ios`), not once. All clean.
+7. **README example** is ~12 lines, not 10, and was not compiled on its own (the demo exercises the same API).
+8. **Demo framing:** at the end of the vertical demo card A touches the top edge during the roll/drift. Cosmetic.
+
+### Camera: verified
+
+- `npx tsx scripts/kit-camera-audit.ts`: 36 checks pass. Keyframes land exactly on their times; every ease maps 0 to 0 and 1 to 1; the same time gives the same pose at 60 fps / 1920x1080 and 30 fps / 1080x1920; the same frame twice is identical; handheld stays within 2 px / 0.15 deg even when asked for 50 px / 9 deg, is deterministic, and moves at most 0.11 px per frame at 60 fps; blur is 0 at or below threshold, continuous above it, capped at 20; rack blur is monotonic, capped at 20, and a pull interrupted by another has no jump; `depthTransform` is the identity with no camera or idle; tilt is clamped.
+- Stills viewed (16:9 contact sheet and 9:16 sheet): pan, push-in, rack mid-pull, roll; at 30 fps one still. Rack focus reads correctly (focus card sharp, other soft), no edge exposure in landscape.
+- One motion-blur still at the fastest demo frame looks directional and plausible.
+- No imports from `src/video2|3|4` in `src/kit/camera`; `useCurrentFrame` appears only in `hooks.ts` (and the demos); no `Math.random`; `src/motion.ts` and `src/clock.ts` untouched.
+
+### Camera: not verified
+
+- **No video render, no Studio session, no `--concurrency > 1` run.** Parallel safety is by construction (pure functions of `frame`).
+- **Motion-blur cost is a rough single measurement** (~+4 s on a blurred still, software GL, unrelated Chromium, includes browser launch); a real render was not timed, and frames below the threshold pay nothing.
+- **Real-time feel of the move** (spring timing, parallax strength, handheld at speed) is unchecked beyond single frames.
+- **Glass inside a defocused layer** shows its flat fill while blurred (CSS backdrop-root rule); it looked fine in stills but I did not compare against a pixel reference or against a normal Chrome.
+- **`<Tilt3D>` around glass with `backdrop-filter`** was seen in stills only; not checked in other browsers.
+- **Handheld** was checked numerically, not by eye in motion; 2 px / 0.15 deg may be invisible or just visible depending on the scene.
+- Zoom / roll are not part of the blur direction; not tested visually.
+- Fonts in the stills are the fallback stack; the earlier kit notes about the third-party Chromium (`@sparticuz/chromium`, `--gl=swangle`) apply here too.
+
+### Camera: left to do
+
+- Switch video4's `SlowPush` wrappers over to `<DepthLayers idle>` and compare against current renders.
+- Easing variants that add overshoot (spring with bounce) and a look-at helper (keyframe by target element instead of x/y).
+- True along-the-path directional blur and zoom/roll blur.
+- Unit tests in a test runner (the audit is a script).
 
 ## Deviations from the brief (please check)
 
@@ -104,7 +155,7 @@ READMEs: `motion/`, `tokens/`, `glass/`, `transitions/`, `audio/`, `demo/`. Ever
 
 ## Left to do
 
-- Kits not started: ambient background, number roll, morph pill, icon set, slow push / camera, directional `MotionBlur`; these still live in `src/video4/components` and `src/components`.
+- Kits not started: ambient background, number roll, morph pill, icon set; these still live in `src/video4/components` and `src/components`.
 - Migrate video4 (`GlassCard`, `MorphPill`, `tokens4`) onto `<Glass>` + a `video4` theme, and confirm pixel parity.
 - Unit tests for the pure functions (`createTheme`, `safeRect`, `shimmerState`, motion).
 - A top-level `src/kit/README.md` index.
@@ -112,4 +163,4 @@ READMEs: `motion/`, `tokens/`, `glass/`, `transitions/`, `audio/`, `demo/`. Ever
 
 ## Security note
 
-The GitHub token was used as a one-off auth header for clone, fetch and push only. It is not stored in the repo, remote URL or git config. Please revoke it now.
+The GitHub token was used for clone and push only (the camera session cloned with it in the URL, then I reset `origin` to the plain URL; `.git/config` holds no token and nothing is committed). Please revoke it.
