@@ -1,6 +1,7 @@
 // Shared plumbing for scripts/kit_*.mjs: CLI args, browser lookup, bundling, composition selection, loading src/kit/qa.
 import {bundle} from '@remotion/bundler';
-import {ensureBrowser, getCompositions, openBrowser} from '@remotion/renderer';
+import {getCompositions, openBrowser} from '@remotion/renderer';
+import {spawnSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -58,6 +59,20 @@ const sparticuz = async () => {
   return p;
 };
 
+/**
+ * Remotion's own browser (found, or downloaded on first use). Runs in a child process because in 4.0.250 a blocked
+ * download throws outside the promise and would kill this script before any fallback could run.
+ */
+const remotionBrowser = () => {
+  if (process.env.KIT_NO_DOWNLOAD) return null;
+  const code = "require('@remotion/renderer').ensureBrowser({logLevel:'error'}).then((s)=>{console.log('KIT_BROWSER='+(s.path||''));process.exit(0)})";
+  const run = spawnSync(process.execPath, ['-e', code], {encoding: 'utf8', timeout: 300000});
+  const found = /KIT_BROWSER=(.+)/.exec(run.stdout ?? '')?.[1]?.trim();
+  if (run.status === 0 && found && existsSync(found)) return found;
+  console.warn("Remotion's browser is unavailable here, trying fallbacks");
+  return null;
+};
+
 let browserPromise = null;
 /** Order: KIT_CHROME, Remotion's own browser, a Playwright headless shell, @sparticuz/chromium. */
 export const resolveBrowser = () => (browserPromise ??= (async () => {
@@ -66,14 +81,8 @@ export const resolveBrowser = () => (browserPromise ??= (async () => {
     if (!existsSync(env)) fail(`KIT_CHROME does not exist: ${env}`);
     return {executable: env, source: 'KIT_CHROME'};
   }
-  if (!process.env.KIT_NO_DOWNLOAD) {
-    try {
-      const status = await ensureBrowser({logLevel: 'error'});
-      if (status && 'path' in status && existsSync(status.path)) return {executable: status.path, source: 'remotion'};
-    } catch (e) {
-      console.warn(`Remotion browser unavailable (${String(e.message).split('\n')[0]}), trying fallbacks`);
-    }
-  }
+  const remotion = remotionBrowser();
+  if (remotion) return {executable: remotion, source: 'remotion'};
   const pre = findPreinstalled();
   if (pre) return {executable: pre, source: 'playwright'};
   const sp = await sparticuz();
