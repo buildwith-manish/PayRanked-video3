@@ -1,10 +1,15 @@
 import React from 'react';
 import type {ReactNode} from 'react';
-import {iosSpring, SPRING} from '../motion4';
+import {MotionBlur} from '../../components/MotionBlur';
+import {iosSpring, SPRING, travelBlur} from '../motion4';
 import {sec} from '../clock4';
 import {COLOR, GLASS, RADIUS, SOLID_PILL, glassSurface, glassRim} from '../tokens4';
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+
+/** The content blur is meant to be slight: the width moves up to ~50px/frame, so scale it down and cap it hard. */
+const CONTENT_BLUR_SCALE = 0.5;
+const CONTENT_BLUR_CAP = 6;
 
 export interface MorphPillProps {
   /** Compact content: shown collapsed (e.g. an icon + short label). */
@@ -46,19 +51,21 @@ export const MorphPill: React.FC<MorphPillProps> = ({
   variant = 'glass',
   background,
 }) => {
-  // openness: 0 = fully compact, 1 = fully expanded.
-  let openness: number;
-  if (frame < expandAtFrame) {
-    openness = 0;
-  } else if (collapseAtFrame !== undefined && frame >= collapseAtFrame) {
-    const tClose = (frame - collapseAtFrame) / sec(response * 1.6);
-    openness = clamp01(1 - iosSpring(tClose, response));
-  } else {
-    const tOpen = (frame - expandAtFrame) / sec(response * 1.6);
-    openness = clamp01(iosSpring(tOpen, response));
-  }
+  // openness: 0 = fully compact, 1 = fully expanded. A pure function of the frame, so the width travel this frame is
+  // widthAt(frame) - widthAt(frame - 1) from the very same curve.
+  const opennessAt = (f: number): number => {
+    if (f < expandAtFrame) return 0;
+    if (collapseAtFrame !== undefined && f >= collapseAtFrame) {
+      return clamp01(1 - iosSpring((f - collapseAtFrame) / sec(response * 1.6), response));
+    }
+    return clamp01(iosSpring((f - expandAtFrame) / sec(response * 1.6), response));
+  };
+  const openness = opennessAt(frame);
+  const widthAt = (f: number) => compactWidth + (expandedWidth - compactWidth) * opennessAt(f);
 
-  const width = compactWidth + (expandedWidth - compactWidth) * openness;
+  const width = widthAt(frame);
+  // Slight horizontal blur on the content cross-fade while the width is changing; nothing when the pill is at rest.
+  const dx = travelBlur(widthAt(frame) - widthAt(frame - 1)) * CONTENT_BLUR_SCALE;
   const radius = RADIUS.pill(height); // pill stays fully rounded at every width, like the Dynamic Island
 
   const surface =
@@ -85,8 +92,12 @@ export const MorphPill: React.FC<MorphPillProps> = ({
         ...surface,
       }}
     >
-      <div style={{position: 'absolute', opacity: clamp01(1 - openness * 1.6), transform: `scale(${1 - openness * 0.08})`}}>{compact}</div>
-      <div style={{position: 'absolute', opacity: clamp01(openness * 1.6 - 0.6), transform: `scale(${0.92 + openness * 0.08})`}}>{expanded}</div>
+      <MotionBlur dx={dx} shutter={0.5} cap={CONTENT_BLUR_CAP} style={{position: 'absolute', opacity: clamp01(1 - openness * 1.6), transform: `scale(${1 - openness * 0.08})`}}>
+        {compact}
+      </MotionBlur>
+      <MotionBlur dx={dx} shutter={0.5} cap={CONTENT_BLUR_CAP} style={{position: 'absolute', opacity: clamp01(openness * 1.6 - 0.6), transform: `scale(${0.92 + openness * 0.08})`}}>
+        {expanded}
+      </MotionBlur>
       {variant === 'glass' ? <div aria-hidden style={glassRim(GLASS.pill)} /> : null}
     </div>
   );

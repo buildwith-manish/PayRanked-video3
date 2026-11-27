@@ -10,6 +10,7 @@
  */
 import type {CSSProperties} from 'react';
 import {bezier} from '../motion';
+import {K} from '../clock';
 import {sec, FPS4} from './clock4';
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
@@ -48,6 +49,12 @@ export interface EnterState {
   scale: number;
   /** px, Gaussian blur radius to apply via CSS filter. */
   blur: number;
+  /**
+   * px travelled on y since the previous render frame (signed, negative = moving up). Derived from the same pure
+   * curve as `y` (y(frame) - y(frame - 1)), so it is also a pure function of the frame. Feed it to
+   * `travelBlur()` and <MotionBlur> for an optional directional blur along the move.
+   */
+  vy: number;
 }
 
 const ENTER_MOVE_PX = 18; // within the 12-24px range
@@ -69,15 +76,20 @@ const LEAVE_BLUR_TO_PX = ENTER_BLUR_FROM_PX;
 export const enter = (frame: number, startFrame: number, response: number = SPRING.SMOOTH): EnterState => {
   const elapsed = frame - startFrame;
   if (elapsed <= 0) {
-    return {opacity: 0, y: ENTER_MOVE_PX, scale: ENTER_SCALE_FROM, blur: ENTER_BLUR_FROM_PX};
+    return {opacity: 0, y: ENTER_MOVE_PX, scale: ENTER_SCALE_FROM, blur: ENTER_BLUR_FROM_PX, vy: 0};
   }
   const t = elapsed / FPS4;
   const p = iosSpring(t, response);
+  const y = (1 - p) * ENTER_MOVE_PX;
+  // y one render frame earlier, from the same curve (hidden state is y = ENTER_MOVE_PX before the start frame).
+  const prevElapsed = elapsed - 1;
+  const yPrev = prevElapsed <= 0 ? ENTER_MOVE_PX : (1 - iosSpring(prevElapsed / FPS4, response)) * ENTER_MOVE_PX;
   return {
     opacity: p,
-    y: (1 - p) * ENTER_MOVE_PX,
+    y,
     scale: ENTER_SCALE_FROM + (1 - ENTER_SCALE_FROM) * p,
     blur: (1 - p) * ENTER_BLUR_FROM_PX,
+    vy: y - yPrev,
   };
 };
 
@@ -91,15 +103,19 @@ export const enter = (frame: number, startFrame: number, response: number = SPRI
 export const leave = (frame: number, exitFrame: number, response: number = SPRING.SMOOTH): EnterState => {
   const elapsed = frame - exitFrame;
   if (elapsed <= 0) {
-    return {opacity: 1, y: 0, scale: 1, blur: 0};
+    return {opacity: 1, y: 0, scale: 1, blur: 0, vy: 0};
   }
   const t = elapsed / FPS4;
   const p = iosSpring(t, response);
+  const y = -p * LEAVE_MOVE_PX;
+  const prevElapsed = elapsed - 1;
+  const yPrev = prevElapsed <= 0 ? 0 : -iosSpring(prevElapsed / FPS4, response) * LEAVE_MOVE_PX;
   return {
     opacity: 1 - p,
-    y: -p * LEAVE_MOVE_PX,
+    y,
     scale: 1 + p * (LEAVE_SCALE_TO - 1),
     blur: p * LEAVE_BLUR_TO_PX,
+    vy: y - yPrev,
   };
 };
 
@@ -140,6 +156,14 @@ export const microEvent = (frame: number, cadenceSeconds: number = 2.5, pulseSec
   }
   return clamp01(1 - iosSpring((phase - halfFrames) / FPS4, response) / norm);
 };
+
+/**
+ * Pixels moved per render frame (Video 4 is 60 fps) -> the `dx`/`dy` units <MotionBlur> (src/components/MotionBlur.tsx)
+ * expects. MotionBlur's blurLength() was written for 30 fps design frames and divides by K (render frames per design
+ * frame) to get one render frame's shutter, so a 60 fps per-render-frame distance is multiplied by K here and the
+ * blur comes out as `distance * shutter` px. Pure.
+ */
+export const travelBlur = (pxPerRenderFrame: number): number => pxPerRenderFrame * K;
 
 /** EnterState -> an inline style patch (opacity + transform + filter) ready to spread onto an element. */
 export const enterStyle = (s: EnterState): CSSProperties => ({

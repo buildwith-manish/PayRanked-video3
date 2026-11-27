@@ -1,19 +1,27 @@
 import React from 'react';
-import {C, tabular} from '../../theme';
-import {iosEase} from '../motion4';
+import {MotionBlur} from '../../components/MotionBlur';
+import {iosEase, travelBlur} from '../motion4';
 import {sec} from '../clock4';
+import {COLOR, MONEY, WEIGHT} from '../tokens4';
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+
+/** Shutter fraction for digit blur (180 degree shutter = 0.5, same as the rest of the project's MotionBlur use). */
+const DIGIT_SHUTTER = 0.5;
 
 interface DigitColumnProps {
   /** A continuous (fractional) place value: floor() is the digit currently centred, the fraction drives the roll into the next digit. */
   continuousValue: number;
+  /** The same place value one render frame earlier, from the same pure function — the difference is this digit's travel. */
+  prevContinuousValue: number;
   fontSize: number;
   color: string;
+  motionBlur: boolean;
+  blurCap: number;
 }
 
 /** One rolling digit column: two stacked glyphs (current, next), both translated by the same fractional offset. */
-const DigitColumn: React.FC<DigitColumnProps> = ({continuousValue, fontSize, color}) => {
+const DigitColumn: React.FC<DigitColumnProps> = ({continuousValue, prevContinuousValue, fontSize, color, motionBlur, blurCap}) => {
   const base = Math.floor(continuousValue);
   const frac = continuousValue - base;
   const d0 = ((base % 10) + 10) % 10;
@@ -22,8 +30,15 @@ const DigitColumn: React.FC<DigitColumnProps> = ({continuousValue, fontSize, col
   const proximity = clamp01(1 - Math.min(Math.abs(frac - 0), Math.abs(frac - 1)) * 2);
   const scaleY = 1 - proximity * 0.025;
   const scaleX = 1 + proximity * 0.015;
+  // Vertical travel this frame in px (the value is continuous across digit changes, so there is no jump at the wrap).
+  // Zero when settled, so MotionBlur draws nothing and the digit is crisp.
+  const dy = motionBlur ? travelBlur((continuousValue - prevContinuousValue) * fontSize) : 0;
   return (
-    <span
+    // MotionBlur's own div IS the column box (same inline-block / overflow / baseline behaviour as before).
+    <MotionBlur
+      dy={dy}
+      shutter={DIGIT_SHUTTER}
+      cap={blurCap}
       style={{
         display: 'inline-block',
         position: 'relative',
@@ -36,7 +51,7 @@ const DigitColumn: React.FC<DigitColumnProps> = ({continuousValue, fontSize, col
     >
       <span style={{position: 'absolute', left: 0, top: 0, transform: `translateY(${-frac * fontSize}px)`}}>{d0}</span>
       <span style={{position: 'absolute', left: 0, top: fontSize, transform: `translateY(${-frac * fontSize}px)`}}>{d1}</span>
-    </span>
+    </MotionBlur>
   );
 };
 
@@ -58,6 +73,10 @@ export interface NumberRollProps {
   color?: string;
   fontWeight?: number | string;
   fontFamily?: string;
+  /** Vertical directional motion blur on each rolling digit, from its per-frame travel. Default true. */
+  motionBlur?: boolean;
+  /** Max blur in px (small by default so a fast units digit smears but stays legible). Default 14. */
+  blurCap?: number;
 }
 
 /**
@@ -75,14 +94,20 @@ export const NumberRoll: React.FC<NumberRollProps> = ({
   prefix = '',
   suffix = '',
   fontSize = 72,
-  color = C.text,
-  fontWeight = 700,
+  color = COLOR.text,
+  fontWeight = WEIGHT.number,
   fontFamily,
+  motionBlur = true,
+  blurCap = 14,
 }) => {
-  const elapsed = frame - startFrame;
-  const t = elapsed <= 0 ? 0 : clamp01(elapsed / sec(durationSeconds));
-  const p = iosEase(t);
-  const current = from + (to - from) * p;
+  // The roll position as a pure function of the frame, so travel = valueAt(frame) - valueAt(frame - 1).
+  const valueAt = (f: number): number => {
+    const elapsed = f - startFrame;
+    const t = elapsed <= 0 ? 0 : clamp01(elapsed / sec(durationSeconds));
+    return from + (to - from) * iosEase(t);
+  };
+  const current = valueAt(frame);
+  const prevAbs = Math.abs(valueAt(frame - 1));
 
   // Digit extraction: for a power-of-ten exponent e, floor(|value| / 10^e) mod 10 is that place's digit, whatever
   // the magnitude — this works unchanged for integer places (e >= 0) and decimal places (e < 0).
@@ -93,7 +118,18 @@ export const NumberRoll: React.FC<NumberRollProps> = ({
   for (let idx = 0; idx < intDigits; idx++) {
     const exponent = intDigits - 1 - idx;
     const continuousValue = absCurrent / Math.pow(10, exponent);
-    nodes.push(<DigitColumn key={`i${idx}`} continuousValue={continuousValue} fontSize={fontSize} color={color} />);
+    const prevContinuousValue = prevAbs / Math.pow(10, exponent);
+    nodes.push(
+      <DigitColumn
+        key={`i${idx}`}
+        continuousValue={continuousValue}
+        prevContinuousValue={prevContinuousValue}
+        fontSize={fontSize}
+        color={color}
+        motionBlur={motionBlur}
+        blurCap={blurCap}
+      />,
+    );
     const digitsRemaining = exponent; // digits still to the right of this one
     if (digitsRemaining > 0 && digitsRemaining % 3 === 0) {
       nodes.push(
@@ -112,14 +148,25 @@ export const NumberRoll: React.FC<NumberRollProps> = ({
     for (let j = 0; j < decimals; j++) {
       const exponent = -(j + 1);
       const continuousValue = absCurrent / Math.pow(10, exponent);
-      nodes.push(<DigitColumn key={`d${j}`} continuousValue={continuousValue} fontSize={fontSize} color={color} />);
+      const prevContinuousValue = prevAbs / Math.pow(10, exponent);
+      nodes.push(
+        <DigitColumn
+          key={`d${j}`}
+          continuousValue={continuousValue}
+          prevContinuousValue={prevContinuousValue}
+          fontSize={fontSize}
+          color={color}
+          motionBlur={motionBlur}
+          blurCap={blurCap}
+        />,
+      );
     }
   }
 
   return (
     <span
       style={{
-        ...tabular,
+        ...MONEY,
         display: 'inline-flex',
         alignItems: 'baseline',
         fontSize,

@@ -45,7 +45,10 @@ export const HOOK_SCENE_DURATION_S = 40;
 export const HOOK_SCENE_FRAMES = sec(HOOK_SCENE_DURATION_S);
 
 export interface HookSceneProps {
-  /** Toggle @remotion/motion-blur's CameraMotionBlur on the push-in, to compare render time with/without it. */
+  /**
+   * Deprecated and ignored. The scene no longer uses CameraMotionBlur on the push-in (the move is too slow to show
+   * blur and it costs ~8x render time). Kept only so Root.tsx's existing compositions still type-check.
+   */
   motionBlur?: boolean;
 }
 
@@ -54,7 +57,7 @@ const CARD_STAGGER_GAP = sec(0.15); // within the 0.13-0.2s stagger-gap range
 /** Frames for enter() (default response SPRING.SMOOTH) to read as "settled" — iosSpring is ~98.6% there at t=response. */
 const SETTLE_FRAMES = sec(SPRING.SMOOTH);
 
-export const HookScene: React.FC<HookSceneProps> = ({motionBlur = false}) => {
+export const HookScene: React.FC<HookSceneProps> = () => {
   const frame = useCurrentFrame();
 
   const pillStart = sec(0.3);
@@ -112,14 +115,14 @@ export const HookScene: React.FC<HookSceneProps> = ({motionBlur = false}) => {
 
       {/* Background layer: drifting gradient blobs + key light + vignette + grain, slowest parallax depth. */}
       <AbsoluteFill>
-        <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.0} motionBlur={motionBlur}>
+        <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.0}>
           <AmbientBackground frame={frame} glowX={W / 2} glowY={glowY} glowColor={C.mint} />
         </SlowPush>
       </AbsoluteFill>
 
       {/* Cards layer: mid parallax depth. */}
       <AbsoluteFill>
-        <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.3} motionBlur={motionBlur}>
+        <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.3}>
           <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
             <div style={{position: 'absolute', top: 460, display: 'flex', gap: 48}}>
               <div style={{...enterStyle(rentE), transform: `${enterStyle(rentE).transform} scale(${cardsHeartbeat})`}}>
@@ -153,7 +156,7 @@ export const HookScene: React.FC<HookSceneProps> = ({motionBlur = false}) => {
 
       {/* Numbers + pill layer: deepest parallax depth (reads as closest to camera). */}
       <AbsoluteFill>
-        <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.6} motionBlur={motionBlur}>
+        <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.6}>
           <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
             {/* Pill: compact "2 KIDS" chip morphs into the full "2 KIDS IN DAYCARE" label, with a cadence-independent
                 border-glow pulse so there's always something small moving even between narrative beats. */}

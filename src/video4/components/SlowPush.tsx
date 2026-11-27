@@ -25,6 +25,10 @@ export interface SlowPushProps {
    * closer to camera.
    */
   depthMultiplier?: number;
+  /**
+   * Wrap the push in CameraMotionBlur. Default false: a 1.00x->1.04x push over seconds moves well under a pixel per
+   * frame, so the blur is invisible while costing roughly `samples`x the render time. Only turn on for a fast move.
+   */
   motionBlur?: boolean;
   /** @remotion/motion-blur CameraMotionBlur props. Defaults match the brief: samples 8, shutterAngle 180. */
   samples?: number;
