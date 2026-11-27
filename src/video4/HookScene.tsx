@@ -15,11 +15,16 @@
  * number is currently active, a one-shot shimmer on each GlassCard just after it settles, a cadence-independent
  * microEvent() glow on the pill, and 3 SlowPush layers (background/cards/numbers) at different depths for 2.5D
  * parallax instead of one uniform push.
+ *
+ * Background v2 (top-class iOS/keynote pass): AmbientBackground is now a restrained navy + single mint-accent
+ * palette (not three competing hues), its blobs are blurred so the parallax depth reads optically rather than
+ * just positionally, a single key light tracks whichever beat is currently the hero element (glowY eases between
+ * beats on the same iosSpring as everything else), and a centre vignette pulls focus back to the numbers.
  */
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {C} from '../theme';
-import {enter, enterStyle, stagger, heartbeat, microEvent, SPRING} from './motion4';
+import {C, W} from '../theme';
+import {enter, enterStyle, stagger, heartbeat, microEvent, iosSpring, SPRING} from './motion4';
 import {sec} from './clock4';
 import {GlassCard} from './components/GlassCard';
 import {NumberRoll} from './components/NumberRoll';
@@ -78,11 +83,29 @@ export const HookScene: React.FC<HookSceneProps> = ({motionBlur = false}) => {
   // Cadence-independent "always something moving" pulse — a small border-glow on the pill.
   const pillPulse = microEvent(frame, 2.5, 0.3);
 
+  // Key light: one soft glow that follows whichever beat is currently the hero element, instead of sitting static
+  // at the centre of the frame. Eases (on the same iosSpring used everywhere else) from the previous beat's
+  // position to the new one over SETTLE_FRAMES whenever the active beat changes.
+  const GLOW_BEATS = [
+    {frame: pillStart, y: 96 + 36},
+    {frame: incomeStart, y: 260 + 44},
+    {frame: rentStart, y: 460 + 100},
+    {frame: leftStart, y: 760 + 56},
+  ];
+  let glowBeatIdx = 0;
+  for (let i = 0; i < GLOW_BEATS.length; i++) {
+    if (frame >= GLOW_BEATS[i].frame) glowBeatIdx = i;
+  }
+  const glowTarget = GLOW_BEATS[glowBeatIdx].y;
+  const glowPrev = glowBeatIdx > 0 ? GLOW_BEATS[glowBeatIdx - 1].y : glowTarget;
+  const glowP = iosSpring((frame - GLOW_BEATS[glowBeatIdx].frame) / sec(SPRING.SMOOTH), SPRING.SMOOTH);
+  const glowY = glowPrev + (glowTarget - glowPrev) * glowP;
+
   return (
     <AbsoluteFill>
-      {/* Background layer: drifting gradient blobs + grain, slowest parallax depth. */}
+      {/* Background layer: drifting gradient blobs + key light + vignette + grain, slowest parallax depth. */}
       <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.0} motionBlur={motionBlur}>
-        <AmbientBackground frame={frame} />
+        <AmbientBackground frame={frame} glowX={W / 2} glowY={glowY} glowColor={C.mint} />
       </SlowPush>
 
       {/* Cards layer: mid parallax depth. */}

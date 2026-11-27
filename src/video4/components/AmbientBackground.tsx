@@ -1,24 +1,30 @@
 /**
- * AmbientBackground: Video 4's "always alive" background layer. Replaces HookScene's previously-static
- * `linear-gradient(160deg, navy3 -> navy2 -> navy1)` with the same base gradient plus 2-3 soft radial-gradient
- * "blobs" that each drift independently (different idleDrift() period/phase, so they never move in sync), and a
- * subtle animated grain on top.
+ * AmbientBackground: Video 4's "always alive" background layer, v2 — built to read as a top-class iOS/Apple-keynote
+ * background rather than flat decorated gradient:
+ *  - a restrained 2-colour palette (navy depth + a single mint accent, not three competing hues)
+ *  - the accent blob is blurred so the foreground glass/text reads as genuinely in focus in front of it (real
+ *    depth of field, not just layers sliding at different parallax speeds)
+ *  - a single key light (glowX/glowY/glowColor) that can be aimed at whatever the current hero element is, the
+ *    same technique src/components/Background.tsx already uses for video2/3
+ *  - a vignette pulling the eye back to centre, same as Background.tsx / Background3.tsx
+ *  - the same animated feTurbulence grain technique already used in src/video3/components/Background3.tsx (no new
+ *    @remotion/noise dependency pulled in for something this file already solves)
  *
- * The grain technique (a tiled feTurbulence SVG, shifted a couple of pixels every other frame) is not new: it
- * reuses src/video3/components/Background3.tsx's GRAIN_SVG approach rather than pulling in @remotion/noise for
- * something this file already solves.
- *
- * Pure function of `frame` only — no useCurrentFrame() inside this file — so it is safe for Remotion's parallel
- * (multi-process) renderer, same as every other Video 4 motion primitive.
+ * Pure function of (frame, glowX, glowY, glowColor) only — no useCurrentFrame() inside this file — so it is safe
+ * for Remotion's parallel (multi-process) renderer, same as every other Video 4 motion primitive.
  */
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
-import {C} from '../../theme';
+import {C, W, H} from '../../theme';
 import {idleDrift} from '../motion4';
 
 export interface AmbientBackgroundProps {
   /** Current render frame (Video 4's 60fps clock). */
   frame: number;
+  /** Key light centre, in px (Video 4's 1920x1080 frame) — aim it at whatever the current hero element is. Defaults to centre. */
+  glowX?: number;
+  glowY?: number;
+  glowColor?: string;
 }
 
 const GRAIN_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -40,20 +46,22 @@ interface Blob {
   height: number;
 }
 
+// Two colours only: a deep navy blob for far-plane depth, one mint accent doing all the "colour" work — not three
+// hues competing for attention. (Emerald/amber stay reserved for data semantics on the cards themselves.)
 const BLOBS: Blob[] = [
-  {color: C.navy1, cx: 22, cy: 24, rangeX: 7, rangeY: 5, periodSeconds: 26, phaseFrames: 0, width: 1100, height: 820},
-  {color: C.emerald, cx: 78, cy: 76, rangeX: 6, rangeY: 6, periodSeconds: 19, phaseFrames: 140, width: 980, height: 760},
-  {color: C.mint, cx: 54, cy: 46, rangeX: 5, rangeY: 4, periodSeconds: 33, phaseFrames: 260, width: 820, height: 620},
+  {color: C.navy1, cx: 24, cy: 26, rangeX: 7, rangeY: 5, periodSeconds: 26, phaseFrames: 0, width: 1200, height: 900},
+  {color: C.mint, cx: 74, cy: 72, rangeX: 6, rangeY: 6, periodSeconds: 21, phaseFrames: 140, width: 900, height: 700},
 ];
 
-export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({frame}) => {
+export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({frame, glowX = W / 2, glowY = H / 2, glowColor = C.mint}) => {
   // Grain: shifts a couple of pixels every other frame, same cadence Background3 uses.
   const gx = Math.floor(frame / 2) * 37;
   const gy = Math.floor(frame / 2) * 53;
 
   return (
     <AbsoluteFill style={{background: `linear-gradient(160deg, ${C.navy3} 0%, ${C.navy2} 55%, ${C.navy1} 100%)`}}>
-      <AbsoluteFill style={{pointerEvents: 'none', mixBlendMode: 'screen'}}>
+      {/* Depth blobs: blurred so the parallax depth is optical (simulated focus pull), not just layers sliding. */}
+      <AbsoluteFill style={{pointerEvents: 'none', mixBlendMode: 'screen', filter: 'blur(50px)'}}>
         {BLOBS.map((b, i) => {
           const dx = idleDrift(frame + b.phaseFrames, b.periodSeconds) * b.rangeX;
           const dy = idleDrift(frame + b.phaseFrames, b.periodSeconds * 1.3) * b.rangeY;
@@ -69,6 +77,22 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({frame}) => 
           );
         })}
       </AbsoluteFill>
+
+      {/* Key light: one soft glow, aimed behind whatever the current hero element is — not symmetric decoration. */}
+      <AbsoluteFill
+        style={{
+          pointerEvents: 'none',
+          background: `radial-gradient(circle at ${glowX}px ${glowY}px, ${glowColor} 0%, transparent 42%)`,
+          opacity: 0.16,
+        }}
+      />
+
+      {/* Vignette: pulls the eye back to centre every frame. */}
+      <AbsoluteFill
+        style={{pointerEvents: 'none', background: 'radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,0.42) 100%)'}}
+      />
+
+      {/* Grain: barely perceptible, sells "shot on camera" and avoids banding on the dark gradient. */}
       <AbsoluteFill
         style={{
           pointerEvents: 'none',
