@@ -103,92 +103,104 @@ export const HookScene: React.FC<HookSceneProps> = ({motionBlur = false}) => {
 
   return (
     <AbsoluteFill>
+      {/* Each layer gets its own AbsoluteFill (absolutely positioned, out of flex flow) before the SlowPush inside
+          it: AbsoluteFill itself is a flex column container, so 3 SlowPush divs (each asking for height:'100%')
+          as direct siblings-in-flow would get flex-shrunk to fit side by side instead of each full-bleed-stacking
+          over the others — that was the earlier bug (background clipped partway down the frame, cards/pill/numbers
+          all squeezed together). Wrapping each in its own AbsoluteFill takes it out of that flex layout entirely. */}
+
       {/* Background layer: drifting gradient blobs + key light + vignette + grain, slowest parallax depth. */}
-      <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.0} motionBlur={motionBlur}>
-        <AmbientBackground frame={frame} glowX={W / 2} glowY={glowY} glowColor={C.mint} />
-      </SlowPush>
+      <AbsoluteFill>
+        <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.0} motionBlur={motionBlur}>
+          <AmbientBackground frame={frame} glowX={W / 2} glowY={glowY} glowColor={C.mint} />
+        </SlowPush>
+      </AbsoluteFill>
 
       {/* Cards layer: mid parallax depth. */}
-      <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.3} motionBlur={motionBlur}>
-        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
-          <div style={{position: 'absolute', top: 460, display: 'flex', gap: 48}}>
-            <div style={{...enterStyle(rentE), transform: `${enterStyle(rentE).transform} scale(${cardsHeartbeat})`}}>
-              <GlassCard
-                width={420}
-                height={200}
-                frame={frame}
-                shimmerAtFrame={rentShimmerAt}
-                style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}
-              >
-                <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>RENT</span>
-                <NumberRoll frame={frame} startFrame={rentStart} from={0} to={RENT} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} />
-              </GlassCard>
+      <AbsoluteFill>
+        <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.3} motionBlur={motionBlur}>
+          <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
+            <div style={{position: 'absolute', top: 460, display: 'flex', gap: 48}}>
+              <div style={{...enterStyle(rentE), transform: `${enterStyle(rentE).transform} scale(${cardsHeartbeat})`}}>
+                <GlassCard
+                  width={420}
+                  height={200}
+                  frame={frame}
+                  shimmerAtFrame={rentShimmerAt}
+                  style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}
+                >
+                  <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>RENT</span>
+                  <NumberRoll frame={frame} startFrame={rentStart} from={0} to={RENT} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} />
+                </GlassCard>
+              </div>
+              <div style={{...enterStyle(daycareE), transform: `${enterStyle(daycareE).transform} scale(${cardsHeartbeat})`}}>
+                <GlassCard
+                  width={420}
+                  height={200}
+                  frame={frame}
+                  shimmerAtFrame={daycareShimmerAt}
+                  style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}
+                >
+                  <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>DAYCARE</span>
+                  <NumberRoll frame={frame} startFrame={daycareStart} from={0} to={DAYCARE} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} color={C.amber} />
+                </GlassCard>
+              </div>
             </div>
-            <div style={{...enterStyle(daycareE), transform: `${enterStyle(daycareE).transform} scale(${cardsHeartbeat})`}}>
-              <GlassCard
-                width={420}
-                height={200}
-                frame={frame}
-                shimmerAtFrame={daycareShimmerAt}
-                style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}
-              >
-                <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>DAYCARE</span>
-                <NumberRoll frame={frame} startFrame={daycareStart} from={0} to={DAYCARE} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} color={C.amber} />
-              </GlassCard>
-            </div>
-          </div>
-        </AbsoluteFill>
-      </SlowPush>
+          </AbsoluteFill>
+        </SlowPush>
+      </AbsoluteFill>
 
       {/* Numbers + pill layer: deepest parallax depth (reads as closest to camera). */}
-      <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.6} motionBlur={motionBlur}>
-        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
-          {/* Pill: compact "2 KIDS" chip morphs into the full "2 KIDS IN DAYCARE" label, with a cadence-independent
-              border-glow pulse so there's always something small moving even between narrative beats. */}
-          <div
-            style={{
-              position: 'absolute',
-              top: 96,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              borderRadius: 999,
-              boxShadow: pillPulse > 0.001 ? `0 0 ${20 * pillPulse}px ${8 * pillPulse}px ${C.mint}66` : 'none',
-            }}
-          >
-            <MorphPill
-              frame={frame}
-              expandAtFrame={pillStart}
-              compact={<span style={{fontSize: 28, fontWeight: 600, color: C.text}}>👶 2 KIDS</span>}
-              expanded={<span style={{fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', color: C.text}}>👶 2 KIDS IN DAYCARE</span>}
-              response={SPRING.SNAPPY}
-            />
-          </div>
-
-          {/* Income */}
-          <div style={{position: 'absolute', top: 260, ...enterStyle(incomeE)}}>
-            <div style={{transform: `scale(${incomeHeartbeat})`}}>
-              <NumberRoll frame={frame} startFrame={incomeStart} from={0} to={Math.round(INCOME_YEARLY / 1000)} prefix="$" suffix="K/YR" fontSize={88} durationSeconds={1.1} />
-            </div>
-          </div>
-
-          {/* What's left */}
-          <div style={{position: 'absolute', top: 760, ...enterStyle(leftE), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8}}>
-            <div style={{transform: `scale(${leftHeartbeat})`}}>
-              <NumberRoll
+      <AbsoluteFill>
+        <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.6} motionBlur={motionBlur}>
+          <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
+            {/* Pill: compact "2 KIDS" chip morphs into the full "2 KIDS IN DAYCARE" label, with a cadence-independent
+                border-glow pulse so there's always something small moving even between narrative beats. */}
+            <div
+              style={{
+                position: 'absolute',
+                top: 96,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                borderRadius: 999,
+                boxShadow: pillPulse > 0.001 ? `0 0 ${20 * pillPulse}px ${8 * pillPulse}px ${C.mint}66` : 'none',
+              }}
+            >
+              <MorphPill
                 frame={frame}
-                startFrame={leftStart}
-                from={INCOME_YEARLY / 12 - RENT - DAYCARE}
-                to={MONEY_LEFT_AFTER_TAX}
-                prefix="$"
-                fontSize={112}
-                durationSeconds={1.4}
-                color={C.red}
+                expandAtFrame={pillStart}
+                compact={<span style={{fontSize: 28, fontWeight: 600, color: C.text}}>👶 2 KIDS</span>}
+                expanded={<span style={{fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', color: C.text}}>👶 2 KIDS IN DAYCARE</span>}
+                response={SPRING.SNAPPY}
               />
             </div>
-            <span style={{fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', color: C.muted}}>LEFT/MONTH, AFTER TAX</span>
-          </div>
-        </AbsoluteFill>
-      </SlowPush>
+
+            {/* Income */}
+            <div style={{position: 'absolute', top: 260, ...enterStyle(incomeE)}}>
+              <div style={{transform: `scale(${incomeHeartbeat})`}}>
+                <NumberRoll frame={frame} startFrame={incomeStart} from={0} to={Math.round(INCOME_YEARLY / 1000)} prefix="$" suffix="K/YR" fontSize={88} durationSeconds={1.1} />
+              </div>
+            </div>
+
+            {/* What's left */}
+            <div style={{position: 'absolute', top: 760, ...enterStyle(leftE), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8}}>
+              <div style={{transform: `scale(${leftHeartbeat})`}}>
+                <NumberRoll
+                  frame={frame}
+                  startFrame={leftStart}
+                  from={INCOME_YEARLY / 12 - RENT - DAYCARE}
+                  to={MONEY_LEFT_AFTER_TAX}
+                  prefix="$"
+                  fontSize={112}
+                  durationSeconds={1.4}
+                  color={C.red}
+                />
+              </div>
+              <span style={{fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', color: C.muted}}>LEFT/MONTH, AFTER TAX</span>
+            </div>
+          </AbsoluteFill>
+        </SlowPush>
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };
