@@ -1,7 +1,7 @@
 import React from 'react';
 import {Composition, useCurrentFrame} from 'remotion';
 import {CANVAS, createTheme, Glass, rgba, safeRect, space, springProgress, textStyle, ThemeProvider, unit, type Canvas, type DvRect, type Theme} from '../index';
-import {LineDraw, Ring, ShortfallBars, Sparkline, SpringBar, Ticker, type TickerStep} from '../dataviz';
+import {Delta, LineDraw, Ring, ShortfallBars, Sparkline, SpringBar, Ticker, type TickerStep} from '../dataviz';
 
 /** Demo length in seconds. */
 export const DATAVIZ_DEMO_SECONDS = 10;
@@ -124,7 +124,7 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
   const lineH = Math.min(line.h / u, L.portrait ? 420 : 340);
   const tick = inner(L, 'ticker');
   const ring = inner(L, 'ring');
-  const ringSize = Math.min(300, ring.h / u - (L.portrait ? 120 : 10), ring.w / u);
+  const ringSize = L.portrait ? 250 : 250;
   const vLen = Math.max(120, Math.min(190, vbars.h / u - 150));
 
   return (
@@ -156,15 +156,18 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
           ))}
         </div>
 
-        <div style={{...place(ring), display: 'flex', alignItems: 'flex-start', justifyContent: 'center'}}>
+        <div style={{...place(ring), display: 'flex', flexDirection: L.portrait ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: space(theme, L.portrait ? 4 : 6)}}>
           <Ring frame={frame} start={1.1} size={ringSize} data={{value: 72, suffix: '%', label: 'Funded'}} />
+          <div style={{display: 'flex', flexDirection: L.portrait ? 'row' : 'column', alignItems: 'center', gap: space(theme, 3)}}>
+            <div style={{display: 'flex', flexDirection: L.portrait ? 'row' : 'column', gap: space(theme, 3)}}>
+              <Delta frame={frame} start={2.0} data={{from: 3150, to: 3540}} />
+              <Delta frame={frame} start={2.2} data={{value: -3.1, suffix: '%', decimals: 1}} />
+            </div>
+            <Sparkline frame={frame} start={1.5} width={L.portrait ? 150 : 210} height={L.portrait ? 80 : 90} data={SPARK_DATA} />
+          </div>
         </div>
-
         <div style={place(line)}>
           <LineDraw frame={frame} start={1.3} width={lineW} height={lineH} grid={4} data={LINE_DATA} />
-        </div>
-        <div style={{position: 'absolute', left: ring.x, top: ring.y + ring.h - 100 * u, width: ring.w, height: 100 * u, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-          <Sparkline frame={frame} start={1.5} width={Math.min(360, ring.w / u - 20)} height={88} data={SPARK_DATA} />
         </div>
 
         <div style={place(tick)}>

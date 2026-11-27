@@ -9,4 +9,5 @@ export {tickerStateAt, tickerEndTime, type TickerRow, type TickerStep, type RowS
 export {Ticker, type TickerProps} from './Ticker';
 export {lineGeometry, lineLayout, pointAtFraction, polylineUpTo, type LinePoint, type LineGeometry, type LineGeometryInput} from './linePath';
 export {LineDraw, Sparkline, type LineDrawProps, type SparklineProps} from './LineDraw';
+export {Delta, resolveDelta, type DeltaProps, type DeltaData, type ResolvedDelta} from './Delta';
 export {useSpringProgress} from './hooks';
