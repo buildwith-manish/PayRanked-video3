@@ -140,3 +140,8 @@ export const launchPlaywright = async () => {
   const {executable} = await resolveBrowser();
   return chromium.launch({executablePath: executable, args: ['--use-gl=angle', '--use-angle=swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required']});
 };
+
+/** In-place progress line on a terminal; silent when piped (CI logs would otherwise get one entry per frame). */
+export const progress = (text) => { if (process.stdout.isTTY) process.stdout.write(`\r${text}`); };
+/** Final line for a progress run. */
+export const progressDone = (text) => console.log(`${process.stdout.isTTY ? '\r' : ''}${text}`);

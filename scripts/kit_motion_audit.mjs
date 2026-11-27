@@ -6,7 +6,7 @@ import {spawn} from 'node:child_process';
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {DEFAULT_OUT, ensureDir, fail, getBundle, loadKit, openRemotionBrowser, parseArgs, parseProps, pickCompositions, remotionBrowserOptions, resolveBrowser} from './kit_qa_common.mjs';
+import {DEFAULT_OUT, ensureDir, fail, getBundle, loadKit, openRemotionBrowser, parseArgs, parseProps, pickCompositions, progress, progressDone, remotionBrowserOptions, resolveBrowser} from './kit_qa_common.mjs';
 
 const usage = `usage: node scripts/kit_motion_audit.mjs (--comp <id[,id]> | --all) [options]
   --fps <n>           sampling rate (default 10)
@@ -71,7 +71,7 @@ try {
         composition: comp, serveUrl, inputProps, puppeteerInstance, outputDir: null, imageFormat: 'png', muted: true,
         frameRange: [first, last], everyNthFrame, scale, concurrency: args.concurrency ?? null,
         onStart: () => undefined,
-        onFrameUpdate: (n) => process.stdout.write(`\r${comp.id}: rendering ${n}/${frames.length}`),
+        onFrameUpdate: (n) => progress(`${comp.id}: rendering ${n}/${frames.length}`),
         onFrameBuffer: (buf, frame) => {
           if (!index.has(frame)) throw new Error(`unexpected frame ${frame}`);
           dims ??= pngSize(buf);
@@ -93,7 +93,7 @@ try {
       const stretches = qa.findStaticStretches(pairs, {minSeconds, thresholds});
       const staticSeconds = stretches.reduce((s, x) => s + x.duration, 0);
       results.push({id: comp.id, fps: comp.fps, width: comp.width, height: comp.height, sampleFps: comp.fps / everyNthFrame, sampledFrom: first / comp.fps, sampledTo: frames.at(-1) / comp.fps, samples: frames.length, staticSeconds, stretches, wallSeconds: (Date.now() - started) / 1000, ...(args['dump-pairs'] ? {pairs} : {})});
-      process.stdout.write(`\r${comp.id}: ${frames.length} samples, ${stretches.length} static stretch(es)\n`);
+      progressDone(`${comp.id}: ${frames.length} samples, ${stretches.length} static stretch(es)`);
     } finally {
       rmSync(tmp, {recursive: true, force: true});
     }

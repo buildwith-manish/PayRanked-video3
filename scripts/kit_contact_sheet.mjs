@@ -4,7 +4,7 @@ import {renderStill} from '@remotion/renderer';
 import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {DEFAULT_OUT, ensureDir, fail, getBundle, launchPlaywright, loadKit, openRemotionBrowser, parseArgs, parseProps, pickCompositions, remotionBrowserOptions, resolveBrowser} from './kit_qa_common.mjs';
+import {DEFAULT_OUT, ensureDir, fail, getBundle, launchPlaywright, loadKit, openRemotionBrowser, parseArgs, parseProps, pickCompositions, progress, progressDone, remotionBrowserOptions, resolveBrowser} from './kit_qa_common.mjs';
 
 const usage = `usage: node scripts/kit_contact_sheet.mjs (--comp <id[,id]> | --all) [options]
   --every <s>       seconds between stills (default 1)
@@ -47,7 +47,7 @@ try {
         // Render at about 1.5x the thumbnail size: enough to downscale cleanly without paying for full resolution.
         await renderStill({composition: comp, serveUrl, output: file, frame: s.frame, inputProps, puppeteerInstance, imageFormat: 'jpeg', jpegQuality: 90, scale: Math.min(1, (thumbW * 1.5) / comp.width), ...(await remotionBrowserOptions())});
         cells.push(`<figure><img src="data:image/jpeg;base64,${readFileSync(file).toString('base64')}"><figcaption>${qa.formatTimestamp(s.time)} <span>${s.time.toFixed(2)} s · f${s.frame}</span></figcaption></figure>`);
-        process.stdout.write(`\r${comp.id}: ${cells.length}/${samples.length}`);
+        progress(`${comp.id}: ${cells.length}/${samples.length}`);
       }
     } finally {
       rmSync(tmp, {recursive: true, force: true});
@@ -66,7 +66,7 @@ try {
     const output = path.join(outDir, `contact-${comp.id}.png`);
     await page.screenshot({path: output, fullPage: true});
     await page.close();
-    process.stdout.write(`\r${comp.id}: ${cells.length} stills -> ${path.relative(process.cwd(), output)}\n`);
+    progressDone(`${comp.id}: ${cells.length} stills -> ${path.relative(process.cwd(), output)}`);
   }
 } finally {
   await sheetBrowser.close();
