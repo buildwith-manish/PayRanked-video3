@@ -119,7 +119,7 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
             {label: 'Tue', value: 3600},
             {label: 'Wed', value: 3150, target: 4200, targetLabel: 'Goal'},
           ].map((d, i) => (
-            <SpringBar key={d.label} frame={frame} start={0.9 + i * 0.1} orientation="vertical" length={vLen} max={4200} nameRole="caption" valueRole="body" data={{...d, prefix: '$'}} />
+            <SpringBar key={d.label} frame={frame} start={0.9 + i * 0.1} orientation="vertical" length={vLen} max={4200} nameRole="caption" valueRole={L.portrait ? 'caption' : 'body'} data={{...d, prefix: '$'}} />
           ))}
         </div>
 
