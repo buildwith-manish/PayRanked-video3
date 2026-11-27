@@ -8,7 +8,7 @@
 import {iosSpring, SPRING} from '../motion';
 import {unit} from '../tokens/helpers';
 import type {Theme, TypeRole, WeightRole} from '../tokens/types';
-import {measureText, metricsForWeight} from '../text/metrics';
+import {advanceOf, metricsForWeight} from '../text/metrics';
 
 /** @internal */
 export const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
@@ -128,11 +128,27 @@ export const pickFormat = (o: NumberFormat): NumberFormat => ({prefix: o.prefix,
 export const roleFontPx = (theme: Theme, role: TypeRole, scale: number = 1): number => theme.type[role].size * scale * unit(theme);
 
 /**
- * Width in px of a single line of text in a theme type role (table-based, no DOM). Pass `weight` to override the role's.
+ * Width in px of a single line of text in a theme type role (table-based, no DOM). Digits are measured at the
+ * tabular width, because every number in the kit renders with tabular figures; this is also the widest a digit gets.
+ * Pass `weight` to override the role's weight.
  * @example textWidthPx(theme, 'body', '$12,400')
  */
 export const textWidthPx = (theme: Theme, role: TypeRole, text: string, opts: {scale?: number; weight?: WeightRole; fontPx?: number} = {}): number => {
   const t = theme.type[role];
   const px = opts.fontPx ?? roleFontPx(theme, role, opts.scale ?? 1);
-  return measureText(text, px, metricsForWeight(theme.weights[opts.weight ?? t.weight]), t.tracking);
+  const m = metricsForWeight(theme.weights[opts.weight ?? t.weight]);
+  let em = 0;
+  let n = 0;
+  for (const ch of text) {
+    em += ch >= '0' && ch <= '9' ? m.digit : advanceOf(ch, m);
+    n++;
+  }
+  return (em + n * t.tracking) * px;
 };
+
+/**
+ * Width of a label's box: the measured text plus a 10% + 2 px margin, so a font that is a little wider than the
+ * width table never clips or wraps. Boxes are never `overflow: hidden`; the margin is also what collision uses.
+ * @example fitWidth(theme, textWidthPx(theme, 'body', 'Earned'))
+ */
+export const fitWidth = (theme: Theme, measured: number): number => measured * 1.1 + 2 * unit(theme);

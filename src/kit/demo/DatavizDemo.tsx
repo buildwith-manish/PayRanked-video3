@@ -29,7 +29,7 @@ export const datavizDemoLayout = (theme: Theme): DemoLayout => {
     const cw = (safe.width - 2 * gap) / 3;
     const rh = (safe.height - gap) / 2;
     return {
-      portrait, pad: space(theme, 6), titleH: space(theme, 10),
+      portrait, pad: space(theme, 6), titleH: space(theme, 12),
       panels: {
         bars: at(0, 0, cw, rh),
         vbars: at(cw + gap, 0, cw, rh),
@@ -44,7 +44,7 @@ export const datavizDemoLayout = (theme: Theme): DemoLayout => {
   const r1 = safe.height * 0.36;
   const r2 = safe.height - r0 - r1 - 2 * gap;
   return {
-    portrait, pad: space(theme, 6), titleH: space(theme, 10),
+    portrait, pad: space(theme, 6), titleH: space(theme, 12),
     panels: {
       bars: at(0, 0, cw, r0),
       vbars: at(cw + gap, 0, cw, r0),

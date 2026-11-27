@@ -6,7 +6,7 @@ import {space, unit} from '../tokens/helpers';
 import {textStyle} from '../tokens/text';
 import {useTheme} from '../tokens/ThemeProvider';
 import type {Theme, TypeRole} from '../tokens/types';
-import {clamp01, formatValue, onToneColor, pickFormat, resolveProgress, toneColor, type Timing} from './common';
+import {clamp01, formatValue, pickFormat, resolveProgress, toneColor, type Timing} from './common';
 import {barFrameAt, layoutBar, type BarData, type BarOrientation} from './bar';
 
 /** Props for {@link SpringBar}. Sizes are design px (scaled to the canvas by the theme). */
@@ -64,7 +64,7 @@ export const SpringBar: React.FC<SpringBarProps> = (props) => {
   const nameRole = props.nameRole ?? 'body';
 
   const textBox = (r: {x: number; y: number; w: number; h: number}, align: 'left' | 'right' | 'center'): CSSProperties => ({
-    ...abs(r.x, r.y, r.w, r.h), lineHeight: `${r.h}px`, textAlign: align, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'ltr', unicodeBidi: 'isolate',
+    ...abs(r.x, r.y, r.w, r.h), lineHeight: `${r.h}px`, textAlign: align, whiteSpace: 'nowrap', direction: 'ltr', unicodeBidi: 'isolate',
   });
   const small = (color: string): CSSProperties => ({...textStyle(theme, 'caption', {color}), letterSpacing: `${theme.type.caption.tracking}em`});
   const shortfallLabelText = data.shortfallLabel ?? formatValue(-F.shortfallShown, fmt);
@@ -78,11 +78,11 @@ export const SpringBar: React.FC<SpringBarProps> = (props) => {
       {F.bar ? <div style={{...abs(F.bar.x, F.bar.y, F.bar.w, F.bar.h), borderRadius: radius, background: toneColor(theme, tone), opacity: F.opacity}} /> : null}
       {F.marker ? <div style={{...abs(F.marker.x, F.marker.y, F.marker.w, F.marker.h), borderRadius: 999, background: c.text.primary, opacity: clamp01(p * 3), zIndex: 3}} /> : null}
 
-      {L.name ? <div style={{...textStyle(theme, nameRole, {color: 'secondary'}), ...textBox(L.name, horizontal ? 'left' : 'center'), opacity: labelOpacity}}>{data.label}</div> : null}
+      {L.name ? <div style={{...textStyle(theme, nameRole, {color: 'secondary'}), ...textBox(L.name, horizontal ? 'left' : 'center'), ...(horizontal ? {overflow: 'hidden', textOverflow: 'ellipsis'} : null), opacity: labelOpacity}}>{data.label}</div> : null}
       {L.value ? <div style={{...textStyle(theme, valueRole, {color: 'primary', tabular: true}), ...textBox(L.value, horizontal ? 'right' : 'center'), opacity: labelOpacity}}>{formatValue(F.shown, fmt)}</div> : null}
-      {L.targetLabel ? <div style={{...small(c.text.primary), ...textBox(L.targetLabel, 'left'), opacity: clamp01(p * 3)}}>{L.targetText}</div> : null}
+      {L.targetLabel ? <div style={{...small(c.text.primary), ...textBox(L.targetLabel, horizontal ? 'center' : 'left'), opacity: clamp01(p * 3)}}>{L.targetText}</div> : null}
       {L.shortfallLabel && L.shortfallText ? (
-        <div style={{...small(c.semantic.negative), ...textBox(L.shortfallLabel, L.shortfallInside || !horizontal ? 'left' : 'left'), opacity: clamp01((F.p2 - 0.4) / 0.6), fontVariantNumeric: 'tabular-nums'}}>{shortfallLabelText}</div>
+        <div style={{...small(c.semantic.negative), ...textBox(L.shortfallLabel, horizontal ? 'center' : 'left'), opacity: clamp01((F.p2 - 0.4) / 0.6), fontVariantNumeric: 'tabular-nums'}}>{shortfallLabelText}</div>
       ) : null}
     </div>
   );

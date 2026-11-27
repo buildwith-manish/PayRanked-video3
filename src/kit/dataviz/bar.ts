@@ -6,7 +6,7 @@
 import {iosEase} from '../motion';
 import {space, unit} from '../tokens/helpers';
 import type {Theme, TypeRole} from '../tokens/types';
-import {clamp01, formatValue, lerp, pickFormat, roleFontPx, textWidthPx, type DvRect, type NumberFormat, type Tone} from './common';
+import {clamp01, fitWidth, formatValue, lerp, pickFormat, roleFontPx, textWidthPx, type DvRect, type NumberFormat, type Tone} from './common';
 import {nudge1D} from './layout';
 
 /** Direction a bar grows. */
@@ -108,13 +108,13 @@ export const layoutBar = (i: BarLayoutInput): BarLayout => {
   const fonts = {name: roleFontPx(theme, nameRole), value: roleFontPx(theme, valueRole), small: roleFontPx(theme, 'caption')};
   const showName = !!data.label && i.showName !== false;
   const showValue = i.showValue !== false;
-  const nameW = showName ? textWidthPx(theme, nameRole, data.label!) : 0;
+  const nameW = showName ? fitWidth(theme, textWidthPx(theme, nameRole, data.label!)) : 0;
   const valueText = formatValue(data.value, fmt);
-  const valueW = showValue ? textWidthPx(theme, valueRole, valueText) : 0;
+  const valueW = showValue ? fitWidth(theme, textWidthPx(theme, valueRole, valueText)) : 0;
   const targetText = data.targetLabel ?? '';
-  const targetW = targetText ? textWidthPx(theme, 'caption', targetText) : 0;
+  const targetW = targetText ? fitWidth(theme, textWidthPx(theme, 'caption', targetText)) : 0;
   const shortfallText = shortfallLen > 0 ? data.shortfallLabel ?? formatValue(-(data.target! - data.value), fmt) : '';
-  const shortfallW = shortfallText ? textWidthPx(theme, 'caption', shortfallText) : 0;
+  const shortfallW = shortfallText ? fitWidth(theme, textWidthPx(theme, 'caption', shortfallText)) : 0;
   const smallH = fonts.small * 1.25;
   const overhang = Math.min(T * 0.16, g * 0.75);
   const pad = space(theme, 2);
