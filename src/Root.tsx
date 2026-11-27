@@ -6,6 +6,7 @@ import './fontshare/load-fonts';
 
 import React from 'react';
 import {Composition} from 'remotion';
+import {KitDemoCompositions} from './kit/demo';
 import {Grade} from './components/Grade';
 import {Video2} from './video2/Video2';
 import {Video2Audio} from './video2/Video2Audio';
@@ -91,5 +92,7 @@ export const Root: React.FC = () => (
         variants to compare render time with and without @remotion/motion-blur's CameraMotionBlur on the push-in. */}
     <Composition id="V4-Hook-Test" component={HookScene} durationInFrames={HOOK_SCENE_FRAMES} width={W} height={H} fps={FPS4} defaultProps={{motionBlur: false}} />
     <Composition id="V4-Hook-Test-MotionBlur" component={HookScene} durationInFrames={HOOK_SCENE_FRAMES} width={W} height={H} fps={FPS4} defaultProps={{motionBlur: true}} />
+    {/* Reusable kit demos (src/kit/demo) */}
+    <KitDemoCompositions />
   </>
 );
