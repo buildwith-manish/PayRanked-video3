@@ -3,17 +3,18 @@
 Every number below comes from `data/video4/video4_final_table.csv` (2025 prices). The money-left figures are AFTER federal income tax and payroll tax unless marked "before tax". Items marked VERIFY must be checked at the source before recording.
 
 ## Title, thumbnail, one idea
-- Title: "Daycare Costs More Than Rent in 9 of 10 US Cities" (alt: "I Priced Daycare in 10 Cities. One Family Is Left With $316.")
-- Thumbnail: one number, "$316", one city, "Washington, DC". Test a second version with "9 of 10".
+- Title (accurate, under 60 characters): "Two Kids in Daycare Cost More Than Rent in 9 of 10 US Cities". Alternates: "I Priced Daycare in 10 US Cities. One Family Is Left With $316" (curiosity) and "Cheapest Daycare City, Still Broke: Houston" (twist angle). The claim only holds for two kids (infant + preschooler) in center care, so keep "two kids" in the title.
+- Thumbnail: one giant number ("$316"), at most three words ("LEFT / MONTH"), one city ("Washington, DC"), a draining budget bar or a visible reaction. Make 2 to 3 versions and use YouTube's thumbnail test: "$316" vs "9 of 10" vs "$4,474". Put "estimates, illustrative family" in the description so the number is not read as every family's reality.
+- Free sheet: `data/video4/free_sheet/PayRanked_Daycare_Calculator.xlsx` (viewer picks a city, types their own income, rent, daycare, gets money left after tax; every default matches this script). Mention it in the hook tease, at #1 and in the close; pin the link. Upload to Google Sheets (File > Import) to share a link.
 - One ranking: money left each month after federal and payroll tax, for a renter household WITH A CHILD UNDER 6 (Census PUMS), in center care, after rent and daycare (`rank_left_after_tax`).
 - On-screen source corner, every scene: "NDCP 2022 prices adjusted to 2025 (BLS day-care CPI); ACS 2025 rent; Census PUMS 2024 renter-household-with-child-under-6 income, scaled to 2025 with each metro's own ACS income growth; medians; federal and payroll tax estimated, married filing jointly, 2026 rules."
 - Limits note, once, at the method: "Renter households with a child under 6 (not the all-renter median). County childcare prices, metro rent and income. Estimates. Excludes the EITC, state and local income tax, and health insurance."
 
 ## 0:00-0:40 Hook (budget bar drains)
-Meet Jess and Dan in Washington, DC. (On screen: "an illustrative family built from the city's medians", not real people.)
-- "They earn about $93,000 a year, before tax. Rent: $2,168 a month. Daycare for an infant and a four-year-old: $4,474 a month."
-- "Daycare costs twice the rent." (DC: 206% of rent) (bar drains) "After federal and payroll tax, what's left: about $316 a month. Before food, gas, or health insurance."
-- "I ran the same family through 10 US cities. In 9 of them, daycare costs more than rent. Two cities break the pattern, and at the end I'll show what actually helps."
+Open on the number, before any character: "This family earns about $93,000 a year and has $316 a month left. After rent. After daycare. After tax."
+- Then: "Meet Jess and Dan in Washington, DC." (On screen: "an illustrative family built from the city's medians", not real people.)
+- "Rent: $2,168 a month. Daycare for an infant and a four-year-old: $4,474 a month. Daycare costs twice the rent." (DC: 206% of rent) (bar drains) "What's left, after federal and payroll tax: about $316. Before food, gas, or health insurance."
+- "I ran the same family through 10 US cities. In 9 of them, two kids in daycare cost more than rent. Only one city breaks that rule. And two more flip the story once you look at what's actually left. Stay for the last part: what actually helps, and a free sheet where you can run your own city."
 
 ## 0:40-1:10 How I measured it (30 s, diagram only)
 Diagram: income - tax - rent - daycare = left. A source chip appears with each term, a new element every 2-3 seconds.
@@ -22,7 +23,7 @@ Diagram: income - tax - rent - daycare = left. A source chip appears with each t
 - Guess beat 1 (2 s on screen): "Which city leaves the least? You already know my hook. Which leaves the most?"
 
 ## 1:10-5:30 The countdown, #10 to #1 (speeds up)
-Open loop at the start: "Two cities on this list break the pattern. Keep watching."
+Open loop at the start: "Miami is the one city where daycare costs less than rent. And two cities on this list flip the story on what's left. Keep watching."
 Per city: "#N: City. Rent X, daycare D, left L after tax." One fact. #10-#7 about 14 s each, #6-#4 about 20 s, #3-#1 about 45 s with a budget-bar close-up.
 
 | # | City | Rent | Daycare (2025) | Take-home / mo | Left (after tax) | One fact |
@@ -57,7 +58,7 @@ Same Jess and Dan, DC. Assumptions on screen: married filing jointly, 2026 rules
 - Federal income tax about $2,402; payroll tax $7,116; take-home about $6,958 a month.
 - "After taxes, rent and daycare: about $316 a month left. Before health insurance, food or transport." Label: estimate.
 - Contrast: before tax the same family shows $1,110 left. Taxes take about $794 a month of it. Say which basis you are using if you show both numbers.
-- Note the change from earlier drafts: with the all-renter income basis the after-tax line was negative (about -$129). With the PUMS renter-with-young-child income basis it is positive.
+- Honesty moment (say once, about 10 seconds, on screen): "One caution. This depends on whose income you use. If I use the median of all renter households in the DC area, about $86,000, instead of renters with a child under 6, the same family has about minus $129 a month left. The order of cities holds up better than any single number, so treat this as a ranking, not a budget." (Checked with the free sheet: DC with $86,366 income gives -$129.)
 
 ## 7:30-8:30 Can they cut the bill? (home care)
 Center care vs family home care, same data (MFCC columns), 2025 prices.
@@ -67,23 +68,25 @@ Center care vs family home care, same data (MFCC columns), 2025 prices.
 - After-tax money left with home care, for reference: Atlanta $2,305, Phoenix $2,125, Dallas $2,070, Miami $1,851, Philadelphia $1,650, Chicago $1,572, New York $1,427, Houston $1,414, Los Angeles $1,271, Washington $895. (Before-tax equivalents are in `money_left_home_care`.)
 
 ## 8:30-9:20 What helps (keep it short)
+- Real-world fact (10 s): "Help exists, but it doesn't reach most families. HHS estimated that in fiscal 2018 only 15 percent of children eligible under federal rules actually received a subsidy." Source: HHS ASPE, "Estimates of Child Care Eligibility and Receipt for FY 2018". VERIFY: ASPE has newer estimates (FY 2022); check the headline figure and use the newest, with its year on screen.
 - News beat (15 s): "Washington dropped the federal requirement that states cap childcare copays at 7% of income in 2026. States now set their own copay rules." (Verified against Federal Register 2026-09382, effective July 13, 2026. Do NOT say "federal law caps copays at 7%". 7% of income remains the federal affordability benchmark, and some states keep their own cap.)
 - Dependent Care FSA: up to $7,500 for 2026 if the employer's plan allows it (employers are not required to adopt the higher limit; $3,750 if married filing separately; this is the dependent care FSA, not the $3,400 health FSA) (VERIFY IRS wording). Pre-tax, and exempt from payroll tax (VERIFY). Formula on screen: 7,500 x (12% + 7.65%) = $1,474 a year for Jess and Dan. Hypothetical higher earner in the 22% bracket: 7,500 x (22% + 7.65%) = $2,224.
 - Catch: the Child and Dependent Care Credit counts expenses up to $6,000 for two kids, and FSA dollars reduce them, so a $7,500 FSA uses up the credit. Which wins depends on income. (VERIFY 2026 credit rates in IRS Pub 503 and Form 2441.)
-- "Check your employer plan, the sign-up window, and what happens to unused money. Look up your state's subsidy program."
+- Decision tree on screen (3 questions, keep to 20 s): 1) Does your employer offer a dependent care FSA? No: claim the child and dependent care credit (Form 2441). Yes: go to 2. 2) Is your income tax already near zero after the child tax credit (like Houston and Miami in this video)? Yes: the FSA still saves the 7.65% payroll tax, and the credit is nonrefundable so it may give you little. No: go to 3. 3) Compare: the FSA saves (your tax bracket + 7.65%) on up to $7,500, while the credit is a percentage of up to $6,000 and FSA dollars reduce those expenses. Which wins depends on your income, so check Form 2441 or ask a tax professional. Always: look up your state's subsidy program, your plan's sign-up window, and what happens to unused money. (General information, not tax advice; the exact credit percentage by income was not re-verified, so don't state one.)
 - On screen for 3 s: "General information, not tax advice."
 
 ## 9:20-10:00 Close
 - Final ranking frame held. "Washington leaves the least. Atlanta leaves the most. The number to check is what's left, not just the daycare bill."
 - "To earn enough that rent plus daycare is half your pay, a family needs about $159,400 in Washington, $114,400 in New York, $86,800 in Dallas. Put your city in the comments and I'll reply with your number." (pin the sources and sheet link yourself the minute you publish)
-- One subscribe ask. "Next video: [next topic]."
+- Free sheet (10 s): "I put every number from this video into a free sheet. Pick your city, type your own income, rent and daycare, and see what's left. Link is pinned and in the description."
+- One subscribe ask, then the series hook: "This is part of the PayRanked series. Next video: [NEXT TOPIC, fill in]." (Do not say "video 4 of N" unless you know N.)
 
 ## Salary needed (rent + daycare = 50% of gross), 2025 prices
 Washington $159,400 (1.71x the PUMS renter-with-young-child median income) · New York $114,400 (1.56x) · Los Angeles $110,700 (1.40x) · Phoenix $102,500 (1.37x) · Chicago $95,800 (1.46x) · Miami $94,800 (1.34x) · Philadelphia $94,700 (1.44x) · Atlanta $90,200 (1.21x) · Dallas $86,800 (1.22x) · Houston $80,000 (1.39x). The 50% line is my assumption: say so on screen. These dollar thresholds are unchanged from earlier drafts (they depend only on rent + daycare), but the "x median income" multiples are recomputed against the new PUMS income basis.
 
 ## Open loops and where they close
-- Hook "9 of 10 cities" closes in the countdown and at the twist.
-- 1:10 "two cities break the pattern" closes at the twist (Houston: cheapest daycare, 5th worst left; Los Angeles: 3rd priciest daycare, only 6th worst) and the home-care LA result.
+- Hook "9 of 10 cities" closes in the countdown (Miami is the one exception) and at the twist. The free-sheet promise closes in the last 40 seconds.
+- 1:10 "two more flip the story" closes at the twist (Houston: cheapest daycare, 5th worst left; Los Angeles: 3rd priciest daycare, only 6th worst) and the home-care LA result.
 - "What actually helps" closes at 8:30.
 - Each guess beat closes within 15 seconds. Drop any tease the final data cannot pay off.
 
@@ -156,3 +159,13 @@ Recomputed from the repo files only (CSV, PUMS file, ACS 2025 JSON, NDCP CSV, BL
 - DC: CORRECTION to the earlier caution. DC's 2022 price is flagged 01000, so it was not carried over from 2021 under the 25% cap. The file has DC only for 2022, and DC replaced its market survey with a cost model (the DOL report says DC is the one place that published market rates alongside its cost study). DC infant $490, toddler $450.60 and preschool $392.50 are the most common six-month prices per age group, ties going to the higher price (infant six-month center prices: {'MCBto5': '490', 'MC6to11': '490', 'MC12to17': '450.6', 'MC18to23': '450.6'}).
 - CPI: unchanged. 2025 is an 11-month average (October 2025 not collected). BLS now has 2026 data through October (about 399.6, roughly 3% above the 2025 average). Prices are scaled to 2025 to match the 2025 ACS rent; scaling to 2026 would raise every daycare figure by about 3%. Decision: keep 2025 for consistency with rent and income, and say so.
 - IRS and copay items: $2,200 CTC and $32,200 standard deduction confirmed; $7,500 dependent care FSA applies only if the employer adopts it; the 7% copay is no longer a federal requirement (Federal Register 2026-09382) but is still the federal affordability benchmark.
+
+## Publish checklist
+- Title, 2 to 3 thumbnails (use the thumbnail test), chapters from the section times above, description with sources (NDCP/DOL, BLS CPI, Census PUMS 2024 and ACS 2025, IRS, HHS ASPE) and the line "estimates; illustrative family; excludes EITC, state and local tax, health insurance".
+- Pinned comment with the free-sheet link. Reply to city comments with the number from the sheet.
+- Upload `PayRanked_Daycare_Calculator.xlsx` to Google Sheets and set it to view-only, or share the .xlsx.
+
+## Added Nov 27, 2026: free sheet, honesty moment, real-world fact
+- The sheet's formulas reproduce `video4_final_table.csv` exactly for all 10 cities (rank, tax, take-home, money left, income needed, home-care money left). `scripts/video4_build_table.py` now matches the committed table exactly too; the committed table had used each metro's income growth rounded to four decimals, which the script now does.
+- DC with the all-renter median income ($86,366, ACS 2025) gives -$129 in the sheet, confirming the honesty-moment number.
+- Real-world fact: HHS ASPE FY 2018 fact sheet (15 percent of federally eligible children received subsidies). A newer FY 2022 report exists; check its headline figure before recording.

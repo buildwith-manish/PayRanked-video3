@@ -3,8 +3,7 @@
     python3 scripts/video4_build_table.py          # rebuild and compare to the committed table (no writes)
     python3 scripts/video4_build_table.py --write  # rebuild and overwrite the final table
 
-The committed table was produced with slightly different income rounding, so 13 of 150 cells differ by $1 and
-the check allows $1 on money columns; all ranks must match exactly.
+The rebuild must match the committed table exactly (money columns within $0.01, ranks exact).
 
 Inputs (all in the repo):
   data/video4/ndcp_10_metros_2018_2022.csv      DOL NDCP county rows (center + family-home weekly prices)
@@ -46,7 +45,7 @@ d = pd.DataFrame(rows)
 pums = pd.read_csv(V4 + 'pums_renter_kids_income.csv').set_index('city')
 acs = {m['name']: m for m in json.load(open('src/data/acs_extras_2025.json'))['metros']}
 d['rent_monthly'] = d.city.map(lambda c: acs[c]['medianGrossRent'])
-growth = d.city.map(lambda c: acs[c]['renterMedianHouseholdIncome'] / pums.loc[c, 'acs_table_median_renter'])
+growth = d.city.map(lambda c: round(acs[c]['renterMedianHouseholdIncome'] / pums.loc[c, 'acs_table_median_renter'], 4))  # growth factor to 4 decimals, as in the video log
 d['income_annual'] = (d.city.map(pums.median_renter_child_under6) * growth).round()
 d['income_monthly'] = (d.income_annual / 12).round()
 d['median_renter_income'] = d.income_annual
@@ -92,8 +91,8 @@ if CHECK:
     bad = False
     for c in cols[1:]:
         diff = (old[c] - new[c]).abs()
-        tol = 0 if c.startswith('rank') else 1.01
+        tol = 0.01
         if (diff > tol).any(): bad = True; print('MISMATCH', c, dict(diff[diff > tol]))
-    print('OK: rebuilt table matches committed table (money within $1, ranks exact)' if not bad else 'FAILED')
+    print('OK: rebuilt table matches committed table exactly' if not bad else 'FAILED')
     sys.exit(1 if bad else 0)
 out.to_csv(FINAL, index=False); print(out.to_string())
