@@ -10,6 +10,7 @@ import {KitTransitionsCompositions} from './TransitionsDemo';
 import {KitAudioCompositions} from './AudioDemo';
 import {KitCameraCompositions} from './CameraDemo';
 import {KitTextCompositions} from './TextDemo';
+import {KitQaCompositions} from './QaDemo';
 
 registerRoot(() => (
   <>
@@ -18,5 +19,6 @@ registerRoot(() => (
     <KitAudioCompositions />
     <KitCameraCompositions />
     <KitTextCompositions />
+    <KitQaCompositions />
   </>
 ));
