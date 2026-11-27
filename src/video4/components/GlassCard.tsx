@@ -1,6 +1,7 @@
 import React from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {sec} from '../clock4';
+import {GLASS, RADIUS, SHIMMER, glassSurface, glassRim} from '../tokens4';
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
@@ -24,10 +25,16 @@ export interface GlassCardProps {
 }
 
 /**
- * iOS "frosted glass" card: backdrop blur, translucent white fill, a 1px hairline border and a soft shadow.
- * Pure presentational component — no internal frame reads, so it composes with `enter()`/`enterStyle()` from
- * motion4.ts for its appear animation (opacity/transform/filter are left to the caller via `style`), and with the
- * optional `shimmerAtFrame` prop (driven by the `frame` prop) for a one-shot highlight sweep.
+ * iOS glass card (v2), built from tokens4 `GLASS.card`:
+ *  - faint dark underlay + 135deg translucent-white gradient (readable text over bright orbs)
+ *  - backdrop-filter blur(24px) saturate(180%)
+ *  - 1px specular rim (gradient ring via mask, bright top-left fading to ~0 bottom-right)
+ *  - inset top highlight, plus a tight contact shadow and a wide soft shadow
+ * Pure presentational component — no internal frame reads — so it composes with `enter()`/`enterStyle()` for its
+ * appear animation. NOTE: backdrop-filter only samples what is behind the card inside the nearest "backdrop root";
+ * an ancestor with opacity < 1 or a CSS filter (i.e. enterStyle() mid-entrance) is a backdrop root, so the glass
+ * shows its un-blurred underlay until the entrance settles. Keep the glass itself out of those ancestors where the
+ * background should show through.
  */
 export const GlassCard: React.FC<GlassCardProps> = ({children, width, height, style, className, frame, shimmerAtFrame}) => {
   let shimmerX = -20; // off the left edge, hidden
@@ -42,6 +49,8 @@ export const GlassCard: React.FC<GlassCardProps> = ({children, width, height, st
     }
   }
 
+  const tier = GLASS.card;
+
   return (
     <div
       className={className}
@@ -49,13 +58,9 @@ export const GlassCard: React.FC<GlassCardProps> = ({children, width, height, st
         position: 'relative',
         width,
         height,
-        borderRadius: 32,
-        background: 'rgba(255,255,255,0.08)',
-        border: '1px solid rgba(255,255,255,0.15)',
-        boxShadow: '0 24px 64px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.2)',
-        backdropFilter: 'blur(30px)',
-        WebkitBackdropFilter: 'blur(30px)',
+        borderRadius: RADIUS.card,
         overflow: 'hidden',
+        ...glassSurface(tier),
         ...style,
       }}
     >
@@ -71,11 +76,12 @@ export const GlassCard: React.FC<GlassCardProps> = ({children, width, height, st
             width: '14%',
             opacity: shimmerOpacity,
             pointerEvents: 'none',
-            background: 'linear-gradient(115deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%)',
+            background: SHIMMER,
             mixBlendMode: 'screen',
           }}
         />
       ) : null}
+      <div aria-hidden style={glassRim(tier)} />
     </div>
   );
 };
