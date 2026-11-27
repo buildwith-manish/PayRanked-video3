@@ -24,7 +24,7 @@
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {C, W} from '../theme';
-import {enter, enterStyle, stagger, heartbeat, microEvent, iosSpring, SPRING} from './motion4';
+import {enter, leave, enterStyle, stagger, heartbeat, iosSpring, SPRING} from './motion4';
 import {sec} from './clock4';
 import {GlassCard} from './components/GlassCard';
 import {NumberRoll} from './components/NumberRoll';
@@ -71,21 +71,19 @@ export const HookScene: React.FC<HookSceneProps> = () => {
   const daycareE = enter(frame, daycareStart);
   const leftE = enter(frame, leftStart);
 
-  // "Currently active" number per beat: a heartbeat scale once that beat's enter() has settled, held until the
-  // next beat's numbers take over (the last beat keeps breathing for the rest of the scene).
-  const incomeSettled = incomeStart + SETTLE_FRAMES;
-  const cardsSettled = daycareStart + SETTLE_FRAMES; // rent + daycare settle together as one beat
+  // Heartbeat is kept ONLY on the final red number, once its enter() has settled.
   const leftSettled = leftStart + SETTLE_FRAMES;
-  const incomeHeartbeat = frame >= incomeSettled && frame < rentStart ? heartbeat(frame, 2, 0.015) : 1;
-  const cardsHeartbeat = frame >= cardsSettled && frame < leftStart ? heartbeat(frame, 2, 0.015) : 1;
   const leftHeartbeat = frame >= leftSettled ? heartbeat(frame, 2, 0.015) : 1;
 
   // Shimmer each GlassCard just after its own enter() has settled.
   const rentShimmerAt = rentStart + SETTLE_FRAMES;
   const daycareShimmerAt = daycareStart + SETTLE_FRAMES;
 
-  // Cadence-independent "always something moving" pulse — a small border-glow on the pill.
-  const pillPulse = microEvent(frame, 2.5, 0.3);
+  // The pill collapses back to its compact form, then exits with leave() (continues up, fades, blurs) at the end of
+  // the hook. This is the first real use of leave() in the scene.
+  const pillCollapse = sec(36.5);
+  const pillExit = sec(37.2);
+  const pillLeave = leave(frame, pillExit);
 
   // Key light: one soft glow that follows whichever beat is currently the hero element, instead of sitting static
   // at the centre of the frame. Eases (on the same iosSpring used everywhere else) from the previous beat's
@@ -125,7 +123,7 @@ export const HookScene: React.FC<HookSceneProps> = () => {
         <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.3}>
           <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
             <div style={{position: 'absolute', top: 460, display: 'flex', gap: 48}}>
-              <div style={{...enterStyle(rentE), transform: `${enterStyle(rentE).transform} scale(${cardsHeartbeat})`}}>
+              <div style={enterStyle(rentE)}>
                 <GlassCard
                   width={420}
                   height={200}
@@ -137,7 +135,7 @@ export const HookScene: React.FC<HookSceneProps> = () => {
                   <NumberRoll frame={frame} startFrame={rentStart} from={0} to={RENT} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} />
                 </GlassCard>
               </div>
-              <div style={{...enterStyle(daycareE), transform: `${enterStyle(daycareE).transform} scale(${cardsHeartbeat})`}}>
+              <div style={enterStyle(daycareE)}>
                 <GlassCard
                   width={420}
                   height={200}
@@ -158,21 +156,21 @@ export const HookScene: React.FC<HookSceneProps> = () => {
       <AbsoluteFill>
         <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.6}>
           <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
-            {/* Pill: compact "2 KIDS" chip morphs into the full "2 KIDS IN DAYCARE" label, with a cadence-independent
-                border-glow pulse so there's always something small moving even between narrative beats. */}
+            {/* Pill: compact "2 KIDS" chip morphs into the full "2 KIDS IN DAYCARE" label, then collapses and exits. */}
             <div
               style={{
                 position: 'absolute',
                 top: 96,
                 left: '50%',
-                transform: 'translateX(-50%)',
-                borderRadius: 999,
-                boxShadow: pillPulse > 0.001 ? `0 0 ${20 * pillPulse}px ${8 * pillPulse}px ${C.mint}66` : 'none',
+                transform: `translateX(-50%) ${enterStyle(pillLeave).transform}`,
+                opacity: pillLeave.opacity,
+                filter: enterStyle(pillLeave).filter,
               }}
             >
               <MorphPill
                 frame={frame}
                 expandAtFrame={pillStart}
+                collapseAtFrame={pillCollapse}
                 compact={<span style={{display: 'inline-flex', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 600, color: C.text}}><Icon name="people" size={32} />2 KIDS</span>}
                 expanded={<span style={{display: 'inline-flex', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', color: C.text}}><Icon name="baby" size={32} />2 KIDS IN DAYCARE</span>}
                 response={SPRING.SNAPPY}
@@ -181,9 +179,7 @@ export const HookScene: React.FC<HookSceneProps> = () => {
 
             {/* Income */}
             <div style={{position: 'absolute', top: 260, ...enterStyle(incomeE)}}>
-              <div style={{transform: `scale(${incomeHeartbeat})`}}>
-                <NumberRoll frame={frame} startFrame={incomeStart} from={0} to={Math.round(INCOME_YEARLY / 1000)} prefix="$" suffix="K/YR" fontSize={88} durationSeconds={1.1} />
-              </div>
+              <NumberRoll frame={frame} startFrame={incomeStart} from={0} to={Math.round(INCOME_YEARLY / 1000)} prefix="$" suffix="K/YR" fontSize={88} durationSeconds={1.1} />
             </div>
 
             {/* What's left */}

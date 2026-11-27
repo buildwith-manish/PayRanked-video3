@@ -188,7 +188,9 @@ export const NumberRoll: React.FC<NumberRollProps> = ({
       style={{
         ...MONEY,
         display: 'inline-flex',
-        alignItems: 'baseline',
+        // flex-start, not baseline: every item is a line-height:1 box of the same height, so tops line up and the
+        // glyph baselines match. (Baseline alignment used the overflow:hidden digit boxes' bottom edge and floated the digits above the $ and suffix.)
+        alignItems: 'flex-start',
         fontSize,
         fontWeight,
         color,
