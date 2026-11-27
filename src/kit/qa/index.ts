@@ -4,3 +4,4 @@ export * from './motion';
 export * from './fixtures';
 export * from './safeArea';
 export * from './contrast';
+export * from './profiles';
