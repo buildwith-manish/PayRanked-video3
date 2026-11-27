@@ -45,7 +45,7 @@ const results = inputs.map(({name, file}) => {
   return {name, file: path.relative(process.cwd(), path.resolve(file)), measure, ...qa.judgeLoudness(measure, target)};
 });
 
-const n = (v) => (v === null ? '-' : Number.isFinite(v) ? v.toFixed(1) : String(v));
+const n = (v) => (v === null ? '-' : Number.isFinite(v) ? v.toFixed(1) : v < 0 ? '-inf' : 'inf');
 const json = path.join(outDir, 'loudness.json');
 // JSON has no Infinity: silence is written as the string "-inf".
 writeFileSync(json, JSON.stringify({generatedAt: new Date().toISOString(), target, results}, (_k, v) => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : v), 2));
