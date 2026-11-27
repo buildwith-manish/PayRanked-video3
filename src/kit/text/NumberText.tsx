@@ -58,9 +58,11 @@ interface ColumnProps {
   lineBoxPx: number;
   blur: boolean;
   cap: number;
+  /** 0..1: leading columns fade in as the value reaches them (keeps layout width, hides leading zeros). */
+  visible: number;
 }
 
-const DigitColumn: React.FC<ColumnProps> = ({cont, prevCont, width, lineBoxPx, blur, cap}) => {
+const DigitColumn: React.FC<ColumnProps> = ({cont, prevCont, width, lineBoxPx, blur, cap, visible}) => {
   const base = Math.floor(cont);
   const frac = cont - base;
   const d0 = ((base % 10) + 10) % 10;
@@ -71,7 +73,7 @@ const DigitColumn: React.FC<ColumnProps> = ({cont, prevCont, width, lineBoxPx, b
     <MotionBlur
       dy={blur ? (cont - prevCont) * lineBoxPx : 0}
       cap={cap}
-      style={{display: 'inline-block', position: 'relative', width, height: lineBoxPx, overflow: 'hidden', transform: `scale(${1 + land * 0.015}, ${1 - land * 0.025})`}}
+      style={{display: 'inline-block', position: 'relative', width, height: lineBoxPx, overflow: 'hidden', opacity: visible, transform: `scale(${1 + land * 0.015}, ${1 - land * 0.025})`}}
     >
       <span style={{...cell, top: 0, transform: `translateY(${-frac * lineBoxPx}px)`}}>{d0}</span>
       <span style={{...cell, top: lineBoxPx, transform: `translateY(${-frac * lineBoxPx}px)`}}>{d1}</span>
@@ -117,14 +119,17 @@ export const NumberText: React.FC<NumberTextProps> = (props) => {
   const nodes: React.ReactNode[] = [];
   for (let i = 0; i < intDigits; i++) {
     const e = intDigits - 1 - i;
-    nodes.push(<DigitColumn key={`i${i}`} cont={absCur / 10 ** e} prevCont={absPrev / 10 ** e} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} />);
-    if (groupSep && e > 0 && e % 3 === 0) nodes.push(staticCell(`g${i}`, groupSep));
+    const cont = absCur / 10 ** e;
+    // The ones column is always shown; higher columns appear as the value grows into them.
+    const visible = e === 0 ? 1 : clamp01(cont * 4);
+    nodes.push(<DigitColumn key={`i${i}`} cont={cont} prevCont={absPrev / 10 ** e} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} visible={visible} />);
+    if (groupSep && e > 0 && e % 3 === 0) nodes.push(staticCell(`g${i}`, groupSep, {opacity: visible}));
   }
   if (decimals > 0) {
     nodes.push(staticCell('dot', decimalSep));
     for (let j = 0; j < decimals; j++) {
       const e = -(j + 1);
-      nodes.push(<DigitColumn key={`d${j}`} cont={absCur / 10 ** e} prevCont={absPrev / 10 ** e} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} />);
+      nodes.push(<DigitColumn key={`d${j}`} cont={absCur / 10 ** e} prevCont={absPrev / 10 ** e} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} visible={1} />);
     }
   }
 
