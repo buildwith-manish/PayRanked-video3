@@ -50,6 +50,19 @@ export interface NumberTextProps {
 const LINE_BOX = 1.12;
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 
+/**
+ * Position of one odometer column for value `v` at place `e` (10^e). The lowest displayed column follows the value
+ * continuously; higher columns hold their digit and only carry (roll to the next) while the column below is in its
+ * last tenth, like a mechanical odometer. Settled values therefore always sit exactly on a digit.
+ */
+export const columnPosition = (v: number, e: number, lowest: boolean): number => {
+  const x = v / 10 ** e;
+  if (lowest) return x;
+  const base = Math.floor(x + 1e-9);
+  const frac = x - base;
+  return base + Math.min(1, Math.max(0, (frac - 0.9) / 0.1));
+};
+
 interface ColumnProps {
   /** Continuous place value: floor() is the digit centred, the fraction rolls into the next. */
   cont: number;
@@ -105,8 +118,12 @@ export const NumberText: React.FC<NumberTextProps> = (props) => {
   const valueAt = (f: number): number => rollValueAt(f / fps, segs);
   const cur = valueAt(frame);
   const prev = valueAt(frame - 1);
-  const absCur = Math.abs(cur);
+  const atRest = cur === prev;
+  const snap = 10 ** decimals;
+  // At rest, snap to the displayed precision so the lowest column sits exactly on a digit.
+  const absCur = Math.abs(atRest ? Math.round(cur * snap) / snap : cur);
   const absPrev = Math.abs(prev);
+  const lowestE = -decimals;
   // Fixes the width of the whole component from the largest magnitude it will ever show.
   const maxAbs = segs.reduce((m, s) => Math.max(m, Math.abs(s.from), Math.abs(s.to)), 0);
   const intDigits = Math.max(1, Math.round(maxAbs).toString().length);
@@ -119,17 +136,17 @@ export const NumberText: React.FC<NumberTextProps> = (props) => {
   const nodes: React.ReactNode[] = [];
   for (let i = 0; i < intDigits; i++) {
     const e = intDigits - 1 - i;
-    const cont = absCur / 10 ** e;
+    const cont = columnPosition(absCur, e, e === lowestE);
     // The ones column is always shown; higher columns appear as the value grows into them.
-    const visible = e === 0 ? 1 : clamp01(cont * 4);
-    nodes.push(<DigitColumn key={`i${i}`} cont={cont} prevCont={absPrev / 10 ** e} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} visible={visible} />);
+    const visible = e === 0 ? 1 : clamp01((absCur / 10 ** e) * 4);
+    nodes.push(<DigitColumn key={`i${i}`} cont={cont} prevCont={columnPosition(absPrev, e, e === lowestE)} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} visible={visible} />);
     if (groupSep && e > 0 && e % 3 === 0) nodes.push(staticCell(`g${i}`, groupSep, {opacity: visible}));
   }
   if (decimals > 0) {
     nodes.push(staticCell('dot', decimalSep));
     for (let j = 0; j < decimals; j++) {
       const e = -(j + 1);
-      nodes.push(<DigitColumn key={`d${j}`} cont={absCur / 10 ** e} prevCont={absPrev / 10 ** e} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} visible={1} />);
+      nodes.push(<DigitColumn key={`d${j}`} cont={columnPosition(absCur, e, e === lowestE)} prevCont={columnPosition(absPrev, e, e === lowestE)} width={colW} lineBoxPx={lineBoxPx} blur={motionBlur} cap={blurCap} visible={1} />);
     }
   }
 

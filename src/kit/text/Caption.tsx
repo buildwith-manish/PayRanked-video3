@@ -4,7 +4,7 @@ import {Glass} from '../glass/Glass';
 import {unit, safeRect, space} from '../tokens/helpers';
 import {useTheme} from '../tokens/ThemeProvider';
 import type {GlassTierName, Theme, TypeRole} from '../tokens/types';
-import {fitText} from './layout';
+import {fitText, layoutWords, splitWords} from './layout';
 import {metricsForWeight, detectDirection, type FontMetrics} from './metrics';
 import {pageAt, paginateCaptions} from './captionPages';
 import {RevealText} from './RevealText';
@@ -66,7 +66,7 @@ export const Caption: React.FC<CaptionProps> = (props) => {
   const padX = glass ? space(theme, 6) : 0;
   const padY = glass ? space(theme, 3) : 0;
   const innerW = boxW - padX * 2;
-  const baseSize = props.fontSize ?? theme.type[role].size * u * 1.1;
+  const baseSize = props.fontSize ?? theme.type[role].size * u * 1.4;
   const lineHeight = theme.type[role].lineHeight;
   const metrics = props.metrics ?? metricsForWeight(theme.weights.bold);
   const tracking = theme.type[role].tracking;
@@ -89,6 +89,9 @@ export const Caption: React.FC<CaptionProps> = (props) => {
     fontSize = fitText(text, {maxWidth: innerW, maxLines, maxFontSize: baseSize, minFontSize: baseSize * 0.6, metrics, letterSpacingEm: tracking, lineHeight}).fontSize;
   } else return null;
 
+  // Shrink the box to the text (pill hugs the words); RevealText re-wraps with the same table and 3 % slack.
+  const tight = layoutWords(words ? words.map((w) => w.text) : splitWords(text ?? ''), {fontSize, metrics, letterSpacingEm: tracking, maxWidth: innerW, lineHeight});
+  const innerTight = Math.min(innerW, Math.ceil(tight.width * 1.06) + 2);
   const fade = hold > 0 ? Math.min(1, Math.max(0, 1 - (time - pageEnd) / hold)) : 1;
   const dir = !props.direction || props.direction === 'auto' ? detectDirection(dirText) : props.direction;
   const anchor: CSSProperties =
@@ -110,10 +113,11 @@ export const Caption: React.FC<CaptionProps> = (props) => {
       weight="bold"
       color={props.color}
       fontSize={fontSize}
-      maxWidth={innerW}
+      maxWidth={innerTight}
       maxLines={maxLines}
       direction={dir}
       highlightActive={props.highlightActive ?? !!words}
+      keepSpoken
       metrics={metrics}
       theme={theme}
       fps={fps}
@@ -124,11 +128,11 @@ export const Caption: React.FC<CaptionProps> = (props) => {
     <div style={{position: 'absolute', left: safe.left, width: safe.width, display: 'flex', justifyContent: 'center', pointerEvents: 'none', ...anchor, ...props.style}}>
       <div style={{opacity: fade}}>
         {glass ? (
-          <Glass tier={glass} theme={theme} width={boxW} style={{padding: `${padY}px ${padX}px`, boxSizing: 'border-box'}}>
+          <Glass tier={glass} theme={theme} width={innerTight + padX * 2} style={{padding: `${padY}px ${padX}px`, boxSizing: 'border-box'}}>
             {body}
           </Glass>
         ) : (
-          <div style={{width: innerW, textShadow: `0 ${2 * u}px ${12 * u}px rgba(0,0,0,0.45)`}}>{body}</div>
+          <div style={{width: innerTight, textShadow: `0 ${2 * u}px ${12 * u}px rgba(0,0,0,0.45)`}}>{body}</div>
         )}
       </div>
     </div>

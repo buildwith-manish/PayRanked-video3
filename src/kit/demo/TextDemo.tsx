@@ -57,7 +57,7 @@ export const TextDemoFrame: React.FC<TextDemoProps & {frame: number}> = ({frame,
   return (
     <div style={{position: 'relative', width, height, overflow: 'hidden', background: `linear-gradient(160deg, ${bg.lift}, ${bg.base} 55%, ${bg.deep})`}}>
       <ThemeProvider theme={theme}>
-        <div style={{position: 'absolute', left: safe.left, top: safe.top, width: safe.width, display: 'flex', flexDirection: 'column', gap: space(theme, portrait ? 8 : 6), direction: dir}}>
+        <div style={{position: 'absolute', left: safe.left, top: safe.top, width: safe.width, display: 'flex', flexDirection: 'column', gap: space(theme, portrait ? 10 : 10), direction: dir}}>
           <RevealText text={copy.headline} frame={frame} mode="lines" mask start={0.3} gap={0.14} role="display" maxWidth={safe.width} fit={{maxHeight: safe.height * (portrait ? 0.22 : 0.3)}} direction={dir} />
           <RevealText
             timings={sentence}
