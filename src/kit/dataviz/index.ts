@@ -7,4 +7,6 @@ export {SpringBar, ShortfallBars, type SpringBarProps, type ShortfallBarsProps, 
 export {Ring, type RingProps, type RingData} from './Ring';
 export {tickerStateAt, tickerEndTime, type TickerRow, type TickerStep, type RowState, type FlipOptions} from './flip';
 export {Ticker, type TickerProps} from './Ticker';
+export {lineGeometry, lineLayout, pointAtFraction, polylineUpTo, type LinePoint, type LineGeometry, type LineGeometryInput} from './linePath';
+export {LineDraw, Sparkline, type LineDrawProps, type SparklineProps} from './LineDraw';
 export {useSpringProgress} from './hooks';

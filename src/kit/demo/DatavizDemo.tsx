@@ -1,7 +1,7 @@
 import React from 'react';
 import {Composition, useCurrentFrame} from 'remotion';
 import {CANVAS, createTheme, Glass, rgba, safeRect, space, springProgress, textStyle, ThemeProvider, unit, type Canvas, type DvRect, type Theme} from '../index';
-import {Ring, ShortfallBars, SpringBar, Ticker, type TickerStep} from '../dataviz';
+import {LineDraw, Ring, ShortfallBars, Sparkline, SpringBar, Ticker, type TickerStep} from '../dataviz';
 
 /** Demo length in seconds. */
 export const DATAVIZ_DEMO_SECONDS = 10;
@@ -71,6 +71,10 @@ const inner = (L: DemoLayout, id: PanelId): DvRect => {
 
 const place = (r: DvRect): React.CSSProperties => ({position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h});
 
+/** Sample series for the line (generic weekly values). */
+const LINE_DATA = [2100, 2350, 2300, 2900, 2750, 3300, 3150, 3900, 3700, 4400, 4250, 4900];
+const SPARK_DATA = [4, 6, 5, 9, 8, 12];
+
 /**
  * Sample ranking for the Ticker: first list at 1.0 s, a re-rank at 4.5 s (Birch overtakes two rows), then at 7.0 s
  * Ember replaces Dune while Cedar and Alder swap.
@@ -115,6 +119,9 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
 
   const bars = inner(L, 'bars');
   const vbars = inner(L, 'vbars');
+  const line = inner(L, 'line');
+  const lineW = line.w / u;
+  const lineH = Math.min(line.h / u, L.portrait ? 420 : 340);
   const tick = inner(L, 'ticker');
   const ring = inner(L, 'ring');
   const ringSize = Math.min(300, ring.h / u - (L.portrait ? 120 : 10), ring.w / u);
@@ -151,6 +158,13 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
 
         <div style={{...place(ring), display: 'flex', alignItems: 'flex-start', justifyContent: 'center'}}>
           <Ring frame={frame} start={1.1} size={ringSize} data={{value: 72, suffix: '%', label: 'Funded'}} />
+        </div>
+
+        <div style={place(line)}>
+          <LineDraw frame={frame} start={1.3} width={lineW} height={lineH} grid={4} data={LINE_DATA} />
+        </div>
+        <div style={{position: 'absolute', left: ring.x, top: ring.y + ring.h - 100 * u, width: ring.w, height: 100 * u, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+          <Sparkline frame={frame} start={1.5} width={Math.min(360, ring.w / u - 20)} height={88} data={SPARK_DATA} />
         </div>
 
         <div style={place(tick)}>
