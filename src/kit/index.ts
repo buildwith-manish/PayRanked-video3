@@ -2,3 +2,4 @@
 export * from './motion';
 export * from './tokens';
 export * from './glass';
+export * from './transitions';
