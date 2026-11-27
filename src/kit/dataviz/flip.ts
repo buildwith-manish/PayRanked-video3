@@ -4,7 +4,7 @@
  * teleport, even if a new step starts while the previous re-rank is still settling (the next spring begins from the
  * mid-flight position). New rows rise in, removed rows fade out. All of it is a function of `time` in seconds.
  */
-import {lerp, springProgress, type NumberFormat, type Tone} from './common';
+import {clamp01, lerp, springProgress, type NumberFormat, type Tone} from './common';
 
 /**
  * One ranked row. `id` is the identity that FLIP tracks across steps.
@@ -53,15 +53,17 @@ export interface FlipOptions {
   exitSlots?: number;
   /** The first step's values count up from 0. Default true. */
   rollFirst?: boolean;
+  /** Seconds a NEW row waits (in later steps) so a removed row has mostly faded first. Default 0.12. */
+  swapDelay?: number;
 }
 
 const applyStep = (prev: RowState[] | null, step: TickerStep, time: number, o: Required<FlipOptions>): RowState[] => {
   const before = new Map((prev ?? []).map((r) => [r.id, r]));
   const out: RowState[] = [];
   step.rows.forEach((row, i) => {
-    const delay = prev === null ? i * o.stagger : 0;
-    const p = springProgress(time - step.at - delay, o.response);
     const b = before.get(row.id);
+    const delay = b ? 0 : prev === null ? i * o.stagger : o.swapDelay;
+    const p = springProgress(time - step.at - delay, o.response);
     out.push(
       b
         ? {id: row.id, row, slot: lerp(b.slot, i, p), rank: lerp(b.rank, i + 1, p), opacity: lerp(b.opacity, 1, p), value: lerp(b.value, row.value, p)}
@@ -71,7 +73,7 @@ const applyStep = (prev: RowState[] | null, step: TickerStep, time: number, o: R
   (prev ?? []).forEach((b) => {
     if (step.rows.some((r) => r.id === b.id)) return;
     const p = springProgress(time - step.at, o.response);
-    const opacity = lerp(b.opacity, 0, p);
+    const opacity = lerp(b.opacity, 0, clamp01(p * 2.2));
     if (opacity > 0.003) out.push({...b, slot: lerp(b.slot, b.slot + o.exitSlots, p), opacity});
   });
   return out;
@@ -83,7 +85,7 @@ const applyStep = (prev: RowState[] | null, step: TickerStep, time: number, o: R
  * @example const rows = tickerStateAt(steps, frame / fps, {response: 0.6});
  */
 export const tickerStateAt = (steps: readonly TickerStep[], time: number, opts: FlipOptions = {}): RowState[] => {
-  const o: Required<FlipOptions> = {response: 0.6, stagger: 0.07, enterSlots: 0.5, exitSlots: 0.35, rollFirst: true, ...opts};
+  const o: Required<FlipOptions> = {response: 0.6, stagger: 0.07, enterSlots: 0.5, exitSlots: 0.35, rollFirst: true, swapDelay: 0.12, ...opts};
   let k = -1;
   for (let j = 0; j < steps.length; j++) if (steps[j].at <= time) k = j;
   if (k < 0) return [];

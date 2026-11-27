@@ -68,6 +68,7 @@ export const Ticker: React.FC<TickerProps> = (props) => {
   const end = tickerEndTime(data, response, stagger);
   const time = props.progress !== undefined ? lerp(first, end, Math.min(1, Math.max(0, props.progress))) : props.time ?? (props.frame !== undefined ? props.frame / fps : end);
   const rows = tickerStateAt(data, time, {response, stagger});
+  const latest = [...data].reverse().find((st) => st.at <= time);
 
   // Reserve room from the widest value any step will show, so the label gets a stable measure.
   const valueFont = theme.type.body.size * u;
@@ -98,11 +99,21 @@ export const Ticker: React.FC<TickerProps> = (props) => {
             <div style={{...textStyle(theme, 'body', {color: 'primary', weight: 'bold', tabular: true}), fontSize: valueFont, width: valueW, flex: 'none', textAlign: 'right', whiteSpace: 'nowrap'}}>{formatValue(s.value, pickFormat(s.row))}</div>
           </div>
         );
-        const place: CSSProperties = {position: 'absolute', left: 0, top: 0, width: W, height: H, transform: `translateY(${s.slot * pitch}px)`, opacity: s.opacity};
-        return props.surface === 'flat' ? (
-          <div key={s.id} style={{...place, borderRadius: rad, background: rgba(col.text.primary, 0.07)}}>{content}</div>
-        ) : (
-          <Glass key={s.id} tier="chip" radius="lg" style={place}>{content}</Glass>
+        // The row still travelling is stacked on top; leaving rows go underneath. Each row has an opaque backing so rows
+        // that cross never show each other's text through the glass.
+        const target = latest ? latest.rows.findIndex((r) => r.id === s.id) : -1;
+        const z = target < 0 ? 0 : 1 + Math.round(Math.abs(s.slot - target) * 100);
+        const wrap: CSSProperties = {position: 'absolute', left: 0, top: 0, width: W, height: H, transform: `translateY(${s.slot * pitch}px)`, opacity: s.opacity < 0.999 ? s.opacity : undefined, zIndex: z};
+        const backing: CSSProperties = {position: 'absolute', inset: 0, borderRadius: rad, background: rgba(col.background.base, 0.96)};
+        return (
+          <div key={s.id} style={wrap}>
+            <div style={backing} />
+            {props.surface === 'flat' ? (
+              <div style={{position: 'absolute', inset: 0, borderRadius: rad, background: rgba(col.text.primary, 0.07)}}>{content}</div>
+            ) : (
+              <Glass tier="chip" radius="lg" width="100%" height="100%">{content}</Glass>
+            )}
+          </div>
         );
       })}
     </div>
