@@ -7,3 +7,5 @@ export * from './RevealText';
 export * from './Emphasis';
 export * from './numberRoll';
 export * from './NumberText';
+export * from './captionPages';
+export * from './Caption';
