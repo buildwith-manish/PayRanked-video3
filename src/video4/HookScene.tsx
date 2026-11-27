@@ -1,30 +1,29 @@
 /**
- * Test scene for the Video 4 iOS motion kit: the hook, script-v3.md 0:00-0:40, Washington row of
- * data/video4/video4_final_table.csv (via src/video4/data/final_table.json).
+ * Video 4 hook scene (script-v3.md 0:00-0:40, Washington row of data/video4/video4_final_table.csv via
+ * src/video4/data/final_table.json) — the "premium iOS ad" pass.
  *
  * Numbers shown: $93K/YR (illustrative, rounded from the row's growth-adjusted PUMS income) rolling down through
  * rent and daycare to $316 LEFT/MONTH. $316 is the script's AFTER-TAX reality-check figure (money_left_after_tax),
- * not the $1,110 before-tax hook figure the script itself leads with — this scene follows the numbers given for
- * this motion test, not the script's own hook. No number here was invented: both $93K and $316 come from the CSV
- * row (fed_tax_annual + fica_annual back out an income of ~$93,024/yr; money_left_after_tax is $316).
+ * not the $1,110 before-tax hook figure the script itself leads with. No number here was invented: both $93K and $316
+ * come from the CSV row (fed_tax_annual + fica_annual back out an income of ~$93,024/yr; money_left_after_tax is $316).
  *
- * Renders at FPS4 (60fps), durationSeconds = 40 (the full 0:00-0:40 hook window).
+ * Renders at FPS4 (60fps), durationSeconds = 40 (the full 0:00-0:40 hook window). Layout and timings are unchanged
+ * from the previous pass.
  *
- * Motion pass: entrances/exits now run on iosSpring (enter()/leave()) instead of a fixed duration, and the scene
- * stays "alive" between narrative beats via AmbientBackground's drifting blobs, a heartbeat() pulse on whichever
- * number is currently active, a one-shot shimmer on each GlassCard just after it settles, a cadence-independent
- * microEvent() glow on the pill, and 3 SlowPush layers (background/cards/numbers) at different depths for 2.5D
- * parallax instead of one uniform push.
- *
- * Background v2 (top-class iOS/keynote pass): AmbientBackground is now a restrained navy + single mint-accent
- * palette (not three competing hues), its blobs are blurred so the parallax depth reads optically rather than
- * just positionally, a single key light tracks whichever beat is currently the hero element (glowY eases between
- * beats on the same iosSpring as everything else), and a centre vignette pulls focus back to the numbers.
+ * What this pass does:
+ *  - every colour/radius/blur/shadow comes from tokens4.ts (glass tiers, colour roles, type scale)
+ *  - glass cards and a glass pill (line icons, no emoji) over AmbientBackground v3 (4 colour orbs, bigger drift)
+ *  - the key light now moves on both axes, following the current hero element
+ *  - motion blur only where something moves fast: NumberRoll digits, the pill content cross-fade, and a small
+ *    directional blur on the number entrances. The camera push no longer uses CameraMotionBlur.
+ *  - gimmicks removed: no pill glow pulse, heartbeat only on the final red number; the pill collapses and exits via
+ *    leave() at the end of the hook.
  */
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {C, W} from '../theme';
-import {enter, leave, enterStyle, stagger, heartbeat, iosSpring, SPRING} from './motion4';
+import {W} from '../theme';
+import {MotionBlur} from '../components/MotionBlur';
+import {enter, leave, enterStyle, stagger, heartbeat, iosSpring, travelBlur, SPRING} from './motion4';
 import {sec} from './clock4';
 import {GlassCard} from './components/GlassCard';
 import {NumberRoll} from './components/NumberRoll';
@@ -32,6 +31,7 @@ import {MorphPill} from './components/MorphPill';
 import {SlowPush} from './components/SlowPush';
 import {AmbientBackground} from './components/AmbientBackground';
 import {Icon} from './components/Icon';
+import {COLOR, FONT, TYPE, WEIGHT} from './tokens4';
 import finalTable from './data/final_table.json';
 
 const row = (finalTable as Array<Record<string, number | string>>).find((r) => r.city === 'Washington')!;
@@ -57,6 +57,32 @@ const CARD_STAGGER_GAP = sec(0.15); // within the 0.13-0.2s stagger-gap range
 /** Frames for enter() (default response SPRING.SMOOTH) to read as "settled" — iosSpring is ~98.6% there at t=response. */
 const SETTLE_FRAMES = sec(SPRING.SMOOTH);
 
+/** Directional blur along an entrance's y-travel. The 18px rise is slow, so use a full (360 degree) shutter. */
+const ENTER_SHUTTER = 1;
+const ENTER_BLUR_CAP = 6;
+
+const labelStyle: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 10,
+  fontFamily: FONT.body,
+  fontSize: TYPE.label.size,
+  fontWeight: WEIGHT.label,
+  letterSpacing: TYPE.label.tracking,
+  color: COLOR.textMuted,
+};
+
+const pillTextStyle: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 12,
+  fontFamily: FONT.body,
+  fontSize: TYPE.pill.size,
+  fontWeight: WEIGHT.label,
+  letterSpacing: TYPE.pill.tracking,
+  color: COLOR.text,
+};
+
 export const HookScene: React.FC<HookSceneProps> = () => {
   const frame = useCurrentFrame();
 
@@ -80,41 +106,42 @@ export const HookScene: React.FC<HookSceneProps> = () => {
   const daycareShimmerAt = daycareStart + SETTLE_FRAMES;
 
   // The pill collapses back to its compact form, then exits with leave() (continues up, fades, blurs) at the end of
-  // the hook. This is the first real use of leave() in the scene.
+  // the hook. This is the scene's real use of leave().
   const pillCollapse = sec(36.5);
   const pillExit = sec(37.2);
   const pillLeave = leave(frame, pillExit);
+  const pillLeaveStyle = enterStyle(pillLeave);
 
-  // Key light: one soft glow that follows whichever beat is currently the hero element, instead of sitting static
-  // at the centre of the frame. Eases (on the same iosSpring used everywhere else) from the previous beat's
-  // position to the new one over SETTLE_FRAMES whenever the active beat changes.
+  // Key light: one soft glow that follows whichever beat is currently the hero element, on BOTH axes. Eases (on the
+  // same iosSpring used everywhere else) from the previous beat's position to the new one whenever the beat changes.
   const GLOW_BEATS = [
-    {frame: pillStart, y: 96 + 36},
-    {frame: incomeStart, y: 260 + 44},
-    {frame: rentStart, y: 460 + 100},
-    {frame: leftStart, y: 760 + 56},
+    {frame: pillStart, x: W / 2, y: 96 + 36},
+    {frame: incomeStart, x: W / 2, y: 260 + 44},
+    {frame: rentStart, x: 726, y: 460 + 100}, // rent card centre
+    {frame: daycareStart + sec(0.7), x: 1194, y: 460 + 100}, // daycare card centre
+    {frame: leftStart, x: W / 2, y: 760 + 56},
   ];
   let glowBeatIdx = 0;
   for (let i = 0; i < GLOW_BEATS.length; i++) {
     if (frame >= GLOW_BEATS[i].frame) glowBeatIdx = i;
   }
-  const glowTarget = GLOW_BEATS[glowBeatIdx].y;
-  const glowPrev = glowBeatIdx > 0 ? GLOW_BEATS[glowBeatIdx - 1].y : glowTarget;
-  const glowP = iosSpring((frame - GLOW_BEATS[glowBeatIdx].frame) / sec(SPRING.SMOOTH), SPRING.SMOOTH);
-  const glowY = glowPrev + (glowTarget - glowPrev) * glowP;
+  const beat = GLOW_BEATS[glowBeatIdx];
+  const prev = glowBeatIdx > 0 ? GLOW_BEATS[glowBeatIdx - 1] : beat;
+  const glowP = iosSpring((frame - beat.frame) / sec(SPRING.SMOOTH), SPRING.SMOOTH);
+  const glowX = prev.x + (beat.x - prev.x) * glowP;
+  const glowY = prev.y + (beat.y - prev.y) * glowP;
 
   return (
-    <AbsoluteFill>
+    <AbsoluteFill style={{fontFamily: FONT.body}}>
       {/* Each layer gets its own AbsoluteFill (absolutely positioned, out of flex flow) before the SlowPush inside
           it: AbsoluteFill itself is a flex column container, so 3 SlowPush divs (each asking for height:'100%')
           as direct siblings-in-flow would get flex-shrunk to fit side by side instead of each full-bleed-stacking
-          over the others — that was the earlier bug (background clipped partway down the frame, cards/pill/numbers
-          all squeezed together). Wrapping each in its own AbsoluteFill takes it out of that flex layout entirely. */}
+          over the others. Wrapping each in its own AbsoluteFill takes it out of that flex layout entirely. */}
 
-      {/* Background layer: drifting gradient blobs + key light + vignette + grain, slowest parallax depth. */}
+      {/* Background layer: colour orbs + key light + vignette + grain, slowest parallax depth. */}
       <AbsoluteFill>
         <SlowPush frame={frame} durationSeconds={HOOK_SCENE_DURATION_S} toScale={1.04} depthMultiplier={1.0}>
-          <AmbientBackground frame={frame} glowX={W / 2} glowY={glowY} glowColor={C.mint} />
+          <AmbientBackground frame={frame} glowX={glowX} glowY={glowY} glowColor={COLOR.mint} />
         </SlowPush>
       </AbsoluteFill>
 
@@ -131,8 +158,11 @@ export const HookScene: React.FC<HookSceneProps> = () => {
                   shimmerAtFrame={rentShimmerAt}
                   style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}
                 >
-                  <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>RENT</span>
-                  <NumberRoll frame={frame} startFrame={rentStart} from={0} to={RENT} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} />
+                  <span style={labelStyle}>
+                    <Icon name="home" size={26} color={COLOR.textMuted} />
+                    RENT
+                  </span>
+                  <NumberRoll frame={frame} startFrame={rentStart} from={0} to={RENT} prefix="$" suffix="/MO" fontSize={TYPE.numberM.size} durationSeconds={0.8} />
                 </GlassCard>
               </div>
               <div style={enterStyle(daycareE)}>
@@ -143,8 +173,11 @@ export const HookScene: React.FC<HookSceneProps> = () => {
                   shimmerAtFrame={daycareShimmerAt}
                   style={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12}}
                 >
-                  <span style={{fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: C.muted}}>DAYCARE</span>
-                  <NumberRoll frame={frame} startFrame={daycareStart} from={0} to={DAYCARE} prefix="$" suffix="/MO" fontSize={56} durationSeconds={0.8} color={C.amber} />
+                  <span style={labelStyle}>
+                    <Icon name="baby" size={26} color={COLOR.textMuted} />
+                    DAYCARE
+                  </span>
+                  <NumberRoll frame={frame} startFrame={daycareStart} from={0} to={DAYCARE} prefix="$" suffix="/MO" fontSize={TYPE.numberM.size} durationSeconds={0.8} color={COLOR.amber} />
                 </GlassCard>
               </div>
             </div>
@@ -162,41 +195,57 @@ export const HookScene: React.FC<HookSceneProps> = () => {
                 position: 'absolute',
                 top: 96,
                 left: '50%',
-                transform: `translateX(-50%) ${enterStyle(pillLeave).transform}`,
+                transform: `translateX(-50%) ${pillLeaveStyle.transform}`,
                 opacity: pillLeave.opacity,
-                filter: enterStyle(pillLeave).filter,
+                filter: pillLeaveStyle.filter,
               }}
             >
               <MorphPill
                 frame={frame}
                 expandAtFrame={pillStart}
                 collapseAtFrame={pillCollapse}
-                compact={<span style={{display: 'inline-flex', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 600, color: C.text}}><Icon name="people" size={32} />2 KIDS</span>}
-                expanded={<span style={{display: 'inline-flex', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', color: C.text}}><Icon name="baby" size={32} />2 KIDS IN DAYCARE</span>}
+                compact={
+                  <span style={pillTextStyle}>
+                    <Icon name="people" size={32} />
+                    2 KIDS
+                  </span>
+                }
+                expanded={
+                  <span style={pillTextStyle}>
+                    <Icon name="baby" size={32} />
+                    2 KIDS IN DAYCARE
+                  </span>
+                }
                 response={SPRING.SNAPPY}
               />
             </div>
 
             {/* Income */}
             <div style={{position: 'absolute', top: 260, ...enterStyle(incomeE)}}>
-              <NumberRoll frame={frame} startFrame={incomeStart} from={0} to={Math.round(INCOME_YEARLY / 1000)} prefix="$" suffix="K/YR" fontSize={88} durationSeconds={1.1} />
+              <MotionBlur dy={travelBlur(incomeE.vy)} shutter={ENTER_SHUTTER} cap={ENTER_BLUR_CAP}>
+                <NumberRoll frame={frame} startFrame={incomeStart} from={0} to={Math.round(INCOME_YEARLY / 1000)} prefix="$" suffix="K/YR" fontSize={TYPE.numberL.size} durationSeconds={1.1} />
+              </MotionBlur>
             </div>
 
-            {/* What's left */}
+            {/* What's left (shortfall = the only red on screen) */}
             <div style={{position: 'absolute', top: 760, ...enterStyle(leftE), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8}}>
-              <div style={{transform: `scale(${leftHeartbeat})`}}>
-                <NumberRoll
-                  frame={frame}
-                  startFrame={leftStart}
-                  from={INCOME_YEARLY / 12 - RENT - DAYCARE}
-                  to={MONEY_LEFT_AFTER_TAX}
-                  prefix="$"
-                  fontSize={112}
-                  durationSeconds={1.4}
-                  color={C.red}
-                />
-              </div>
-              <span style={{fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', color: C.muted}}>LEFT/MONTH, AFTER TAX</span>
+              <MotionBlur dy={travelBlur(leftE.vy)} shutter={ENTER_SHUTTER} cap={ENTER_BLUR_CAP}>
+                <div style={{transform: `scale(${leftHeartbeat})`}}>
+                  <NumberRoll
+                    frame={frame}
+                    startFrame={leftStart}
+                    from={INCOME_YEARLY / 12 - RENT - DAYCARE}
+                    to={MONEY_LEFT_AFTER_TAX}
+                    prefix="$"
+                    fontSize={TYPE.numberXL.size}
+                    durationSeconds={1.4}
+                    color={COLOR.red}
+                  />
+                </div>
+              </MotionBlur>
+              <span style={{fontFamily: FONT.body, fontSize: TYPE.labelWide.size, fontWeight: WEIGHT.label, letterSpacing: TYPE.labelWide.tracking, color: COLOR.textMuted}}>
+                LEFT/MONTH, AFTER TAX
+              </span>
             </div>
           </AbsoluteFill>
         </SlowPush>
