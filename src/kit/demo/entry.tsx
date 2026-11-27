@@ -8,11 +8,13 @@ import {registerRoot} from 'remotion';
 import {KitDemoCompositions} from './TokensDemo';
 import {KitTransitionsCompositions} from './TransitionsDemo';
 import {KitAudioCompositions} from './AudioDemo';
+import {KitCameraCompositions} from './CameraDemo';
 
 registerRoot(() => (
   <>
     <KitDemoCompositions />
     <KitTransitionsCompositions />
     <KitAudioCompositions />
+    <KitCameraCompositions />
   </>
 ));

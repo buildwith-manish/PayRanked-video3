@@ -6,7 +6,7 @@ import './fontshare/load-fonts';
 
 import React from 'react';
 import {Composition} from 'remotion';
-import {KitAudioCompositions, KitDemoCompositions, KitTransitionsCompositions} from './kit/demo';
+import {KitAudioCompositions, KitCameraCompositions, KitDemoCompositions, KitTransitionsCompositions} from './kit/demo';
 import {Grade} from './components/Grade';
 import {Video2} from './video2/Video2';
 import {Video2Audio} from './video2/Video2Audio';
@@ -96,5 +96,6 @@ export const Root: React.FC = () => (
     <KitDemoCompositions />
     <KitTransitionsCompositions />
     <KitAudioCompositions />
+    <KitCameraCompositions />
   </>
 );
