@@ -16,6 +16,9 @@ New York = Bronx, Kings, New York, Queens, Richmond (NDCP gives all five the sam
 4. NDCP county values are partly estimated; the five NYC counties are identical.
 
 ## Final tables (added later)
-- `video4_money_left_cpi2025.csv`: prices adjusted to 2025 with the day-care CPI (BLS CUUR0000SEEB03, verified; regenerate with scripts/video4_recompute.py).
+- `video4_money_left_cpi2025.csv`: prices adjusted to 2025 with the day-care CPI (BLS CUUR0000SEEB03, verified). STALE: this file uses the earlier all-renter income basis and is no longer used by script v3.
 - `video4_final_table.csv`: everything for script v3 in one place. Money left 2025 (before tax), home-care prices and savings, income needed so rent+daycare is 50% of gross, estimated federal tax and payroll tax (married filing jointly, 2026 rules, two children, no state tax), after-tax money left, and the Dependent Care FSA saving on $7,500.
 - Countdown order (Nov 27, 2026): script v3 ranks cities by `rank_left_after_tax` (federal + payroll tax, married filing jointly, 2026 rules, two children; no EITC, no state tax). `rank_left_2025` is the before-tax order. All columns were independently recomputed on Nov 27 (see the verification pass at the end of docs/video4/script-v3.md).
+
+## Reproducing the final table
+`python3 scripts/video4_build_table.py` rebuilds `video4_final_table.csv` from the raw files in this folder (NDCP rows, BLS CPI export, PUMS medians) and `src/data/acs_extras_2025.json`, including the income scaling and the 2026 tax chain, and checks it against the committed table (money columns within $1, ranks exact). Use `--write` to overwrite the table. This replaces `scripts/video4_recompute.py`, which read an input table that no longer exists and has been removed.
