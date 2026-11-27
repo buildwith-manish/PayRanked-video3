@@ -231,7 +231,8 @@ fixes are shared or late (clipped slivers + network error message after task 6).
   ffprobe / the x264 header; audio of all three is at 0.00 ms against the lossless mix. Audio bitrates averaged about
   175k / 269k / 323k (AAC is variable around the 160k / 256k / 320k targets).
 - `@sparticuz/chromium@123.0.1` fallback: contrast and motion audit give the same results as the Playwright shell.
-- `tsc --noEmit` clean (strict), run once at the end. `src/kit/qa` has no video imports, `useCurrentFrame` or
+- `tsc --noEmit` clean (strict), run once at the end. One later `kit: dataviz` commit from the other session (`7fa2e84`) was
+  rebased in after that run, so the final tip was not type-checked again. `src/kit/qa` has no video imports, `useCurrentFrame` or
   `Math.random`; `src/motion.ts` and `src/clock.ts` match `origin/video-4`.
 
 ### Timing (this sandbox: 2 CPUs, software GL; `Kit-Audio-Demo`, 10 s)
