@@ -2,9 +2,23 @@ import React from 'react';
 import {MotionBlur} from '../../components/MotionBlur';
 import {iosEase, travelBlur} from '../motion4';
 import {sec} from '../clock4';
-import {COLOR, MONEY, WEIGHT} from '../tokens4';
+import {COLOR, FONT, MONEY, WEIGHT} from '../tokens4';
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+
+/**
+ * Continuous place value for one digit column, with real odometer carry: a digit only rolls toward its next value
+ * while the places below it wrap (the last 10% before a carry), so it sits exactly on a glyph whenever the lower
+ * digits are mid-count. The lowest displayed place rolls fully continuously. Continuous across digit changes (it
+ * reaches n at the carry and is n just after), so frame-to-frame differences are true travel. Pure.
+ */
+const placeValue = (value: number, exponent: number, isLowestPlace: boolean): number => {
+  const x = value / Math.pow(10, exponent);
+  const base = Math.floor(x + 1e-9);
+  const r = Math.max(0, x - base);
+  const carry = isLowestPlace ? r : r < 0.9 ? 0 : (r - 0.9) / 0.1;
+  return base + carry;
+};
 
 /** Shutter fraction for digit blur (180 degree shutter = 0.5, same as the rest of the project's MotionBlur use). */
 const DIGIT_SHUTTER = 0.5;
@@ -26,13 +40,17 @@ const DigitColumn: React.FC<DigitColumnProps> = ({continuousValue, prevContinuou
   const frac = continuousValue - base;
   const d0 = ((base % 10) + 10) % 10;
   const d1 = (d0 + 1) % 10;
-  // Squash-and-stretch: peaks as frac approaches 0 or 1 — the moment a digit "lands" — and is 0 mid-roll.
-  const proximity = clamp01(1 - Math.min(Math.abs(frac - 0), Math.abs(frac - 1)) * 2);
+  // Squash-and-stretch: peaks as frac approaches 0 or 1 — the moment a digit "lands" — and is 0 mid-roll. It is also
+  // scaled by how fast the digit is moving (full at >= 2px/frame, fading to nothing), so a settled digit is drawn at
+  // exactly 1:1 — crisp, not permanently squashed and resampled.
+  const travelPx = (continuousValue - prevContinuousValue) * fontSize;
+  const moving = clamp01(Math.abs(travelPx) / 2);
+  const proximity = clamp01(1 - Math.min(Math.abs(frac - 0), Math.abs(frac - 1)) * 2) * moving;
   const scaleY = 1 - proximity * 0.025;
   const scaleX = 1 + proximity * 0.015;
   // Vertical travel this frame in px (the value is continuous across digit changes, so there is no jump at the wrap).
   // Zero when settled, so MotionBlur draws nothing and the digit is crisp.
-  const dy = motionBlur ? travelBlur((continuousValue - prevContinuousValue) * fontSize) : 0;
+  const dy = motionBlur ? travelBlur(travelPx) : 0;
   return (
     // MotionBlur's own div IS the column box (same inline-block / overflow / baseline behaviour as before).
     <MotionBlur
@@ -46,7 +64,7 @@ const DigitColumn: React.FC<DigitColumnProps> = ({continuousValue, prevContinuou
         height: fontSize,
         overflow: 'hidden',
         verticalAlign: 'top',
-        transform: `scale(${scaleX}, ${scaleY})`,
+        transform: proximity > 0.0005 ? `scale(${scaleX}, ${scaleY})` : undefined,
       }}
     >
       <span style={{position: 'absolute', left: 0, top: 0, transform: `translateY(${-frac * fontSize}px)`}}>{d0}</span>
@@ -96,7 +114,7 @@ export const NumberRoll: React.FC<NumberRollProps> = ({
   fontSize = 72,
   color = COLOR.text,
   fontWeight = WEIGHT.number,
-  fontFamily,
+  fontFamily = FONT.display,
   motionBlur = true,
   blurCap = 14,
 }) => {
@@ -117,8 +135,9 @@ export const NumberRoll: React.FC<NumberRollProps> = ({
 
   for (let idx = 0; idx < intDigits; idx++) {
     const exponent = intDigits - 1 - idx;
-    const continuousValue = absCurrent / Math.pow(10, exponent);
-    const prevContinuousValue = prevAbs / Math.pow(10, exponent);
+    const isLowest = decimals === 0 && exponent === 0;
+    const continuousValue = placeValue(absCurrent, exponent, isLowest);
+    const prevContinuousValue = placeValue(prevAbs, exponent, isLowest);
     nodes.push(
       <DigitColumn
         key={`i${idx}`}
@@ -147,8 +166,9 @@ export const NumberRoll: React.FC<NumberRollProps> = ({
     );
     for (let j = 0; j < decimals; j++) {
       const exponent = -(j + 1);
-      const continuousValue = absCurrent / Math.pow(10, exponent);
-      const prevContinuousValue = prevAbs / Math.pow(10, exponent);
+      const isLowest = j === decimals - 1;
+      const continuousValue = placeValue(absCurrent, exponent, isLowest);
+      const prevContinuousValue = placeValue(prevAbs, exponent, isLowest);
       nodes.push(
         <DigitColumn
           key={`d${j}`}

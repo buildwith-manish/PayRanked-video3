@@ -10,7 +10,7 @@
  *    text, icons or data.
  */
 import type {CSSProperties} from 'react';
-import {C, tabular} from '../theme';
+import {C, F, tabular} from '../theme';
 
 export {tabular};
 
@@ -41,6 +41,9 @@ export const COLOR = {
   white: WHITE,
   black: BLACK,
 } as const;
+
+/** Font stacks: display (Clash Display) for numbers, body (Satoshi) for labels and chrome. */
+export const FONT = {display: F.display, body: F.body} as const;
 
 /** Two weights only. 600 for labels and chrome, 700 for numbers. */
 export const WEIGHT = {label: 600, number: 700} as const;
