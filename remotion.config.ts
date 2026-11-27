@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {Config} from '@remotion/cli/config';
 
 // PNG frames: no JPEG artifacts or banding in the dark navy gradients.
@@ -13,3 +14,12 @@ Config.setChromiumOpenGlRenderer('angle');
 // 300 s: the countdown's 3D map reveals (Shot 4) compile 50-state WebGL geometry + shadows on the first frame,
 // and on GitHub's 2-core runners with --concurrency=2 two Chromium instances do this at once. 120 s was not enough.
 Config.setDelayRenderTimeoutInMilliseconds(300000);
+
+// ios-motion-kit (git submodule at src/kit-vendor): resolve the 'ios-motion-kit' import (matches tsconfig paths).
+Config.overrideWebpackConfig((config) => ({
+  ...config,
+  resolve: {
+    ...config.resolve,
+    alias: {...(config.resolve?.alias ?? {}), 'ios-motion-kit': path.resolve(process.cwd(), 'src/kit-vendor/src/kit')},
+  },
+}));

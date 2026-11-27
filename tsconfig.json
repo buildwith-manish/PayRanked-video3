@@ -8,7 +8,9 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {"ios-motion-kit": ["src/kit-vendor/src/kit"]}
   },
   "include": ["src"]
 }

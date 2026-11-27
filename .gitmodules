@@ -1,0 +1,3 @@
+[submodule "src/kit-vendor"]
+	path = src/kit-vendor
+	url = https://github.com/buildwith-manish/ios-motion-kit.git
