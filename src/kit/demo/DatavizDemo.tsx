@@ -1,7 +1,7 @@
 import React from 'react';
 import {Composition, useCurrentFrame} from 'remotion';
 import {CANVAS, createTheme, Glass, rgba, safeRect, space, springProgress, textStyle, ThemeProvider, unit, type Canvas, type DvRect, type Theme} from '../index';
-import {Ring, ShortfallBars, SpringBar} from '../dataviz';
+import {Ring, ShortfallBars, SpringBar, Ticker, type TickerStep} from '../dataviz';
 
 /** Demo length in seconds. */
 export const DATAVIZ_DEMO_SECONDS = 10;
@@ -71,6 +71,31 @@ const inner = (L: DemoLayout, id: PanelId): DvRect => {
 
 const place = (r: DvRect): React.CSSProperties => ({position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h});
 
+/**
+ * Sample ranking for the Ticker: first list at 1.0 s, a re-rank at 4.5 s (Birch overtakes two rows), then at 7.0 s
+ * Ember replaces Dune while Cedar and Alder swap.
+ */
+const TICKER_STEPS: TickerStep[] = [
+  {at: 1.0, rows: [
+    {id: 'alder', label: 'Alder', value: 4200, prefix: '$'},
+    {id: 'cedar', label: 'Cedar', value: 3900, prefix: '$'},
+    {id: 'dune', label: 'Dune', value: 3400, prefix: '$'},
+    {id: 'birch', label: 'Birch', value: 2900, prefix: '$'},
+  ]},
+  {at: 4.5, rows: [
+    {id: 'birch', label: 'Birch', value: 4600, prefix: '$'},
+    {id: 'alder', label: 'Alder', value: 4300, prefix: '$'},
+    {id: 'cedar', label: 'Cedar', value: 3950, prefix: '$'},
+    {id: 'dune', label: 'Dune', value: 3400, prefix: '$'},
+  ]},
+  {at: 7.0, rows: [
+    {id: 'birch', label: 'Birch', value: 4700, prefix: '$'},
+    {id: 'cedar', label: 'Cedar', value: 4500, prefix: '$'},
+    {id: 'alder', label: 'Alder', value: 4300, prefix: '$'},
+    {id: 'ember', label: 'Ember', value: 3600, prefix: '$'},
+  ]},
+];
+
 /** Props for {@link DatavizDemoFrame}. */
 export interface DatavizDemoProps {
   /** Theme (default: createTheme() = midnight at 1920x1080@60). */
@@ -90,6 +115,7 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
 
   const bars = inner(L, 'bars');
   const vbars = inner(L, 'vbars');
+  const tick = inner(L, 'ticker');
   const ring = inner(L, 'ring');
   const ringSize = Math.min(300, ring.h / u - (L.portrait ? 120 : 10), ring.w / u);
   const vLen = Math.max(120, Math.min(190, vbars.h / u - 150));
@@ -125,6 +151,10 @@ export const DatavizDemoFrame: React.FC<DatavizDemoProps & {frame: number}> = ({
 
         <div style={{...place(ring), display: 'flex', alignItems: 'flex-start', justifyContent: 'center'}}>
           <Ring frame={frame} start={1.1} size={ringSize} data={{value: 72, suffix: '%', label: 'Funded'}} />
+        </div>
+
+        <div style={place(tick)}>
+          <Ticker frame={frame} width={tick.w / u} rowHeight={L.portrait ? 68 : 76} rowGap={10} highlight="birch" data={TICKER_STEPS} />
         </div>
       </ThemeProvider>
     </div>

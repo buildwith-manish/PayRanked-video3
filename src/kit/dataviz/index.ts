@@ -5,4 +5,6 @@ export {csvToRows, columnNumbers, type DataRow} from './data';
 export {layoutBar, barFrameAt, type BarData, type BarOrientation, type BarLayout, type BarLayoutInput, type BarFrame} from './bar';
 export {SpringBar, ShortfallBars, type SpringBarProps, type ShortfallBarsProps, type ShortfallBarsData} from './SpringBar';
 export {Ring, type RingProps, type RingData} from './Ring';
+export {tickerStateAt, tickerEndTime, type TickerRow, type TickerStep, type RowState, type FlipOptions} from './flip';
+export {Ticker, type TickerProps} from './Ticker';
 export {useSpringProgress} from './hooks';
