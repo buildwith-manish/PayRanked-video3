@@ -7,10 +7,12 @@ import React from 'react';
 import {registerRoot} from 'remotion';
 import {KitDemoCompositions} from './TokensDemo';
 import {KitTransitionsCompositions} from './TransitionsDemo';
+import {KitAudioCompositions} from './AudioDemo';
 
 registerRoot(() => (
   <>
     <KitDemoCompositions />
     <KitTransitionsCompositions />
+    <KitAudioCompositions />
   </>
 ));

@@ -1,2 +1,4 @@
 export * from './TokensDemo';
 export * from './TransitionsDemo';
+export * from './AudioDemo';
+export * from './AudioDemoCues';

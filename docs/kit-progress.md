@@ -10,7 +10,48 @@
 | `kit: tokens demo…` | `src/kit/demo/`: `Kit-Tokens-Demo` (16:9 @ 60), `Kit-Tokens-Demo-Vertical` (9:16 @ 60), `Kit-Tokens-Demo-30fps`; kit-only `entry.tsx`; stills in `docs/previews/kit/` (JPEG q92). |
 | `kit: transitions…` | `src/kit/transitions/`: `<TransitionScene>` (outgoing/incoming, start + duration in **seconds**, `theme` for canvas/fps), six transitions (`push`, `blurDissolve`, `sheet`, `zoomThrough`, `matchedGeometry` with `<MatchedElement id rect>`, `wipeMask`) as pure `(progress, ctx) => layers` functions, `transitionProgress` (iOS spring renormalised to land on exactly 1, or `iosEase`), kit-local `<MotionBlur>` (px/frame, gated at 1 px/frame, <= 20px), `auditTransition`, optional `useTransitionProgress` hook. Demo: `Kit-Transitions-Demo` (16:9 @ 60), `-Vertical` (9:16 @ 60), `-30fps`; 42 JPEG stills (25/50/75% of every transition at 16:9 and 9:16, 50% at 30 fps) in `docs/previews/kit/transitions-*.jpg`. Scripts: `scripts/kit-audit.mjs`, `scripts/kit-stills.mjs`. |
 
-READMEs: `motion/`, `tokens/`, `glass/`, `transitions/`, `demo/`. Everything is exported through `src/kit/index.ts`.
+READMEs: `motion/`, `tokens/`, `glass/`, `transitions/`, `audio/`, `demo/`. Everything is exported through `src/kit/index.ts`.
+
+## Audio (`src/kit/audio/`) — built in this pass
+
+| Commit | What |
+| --- | --- |
+| `kit: audio SFX synth…` | `scripts/kit_make_sfx.py` (numpy + scipy only, seeded): 13 families x 3 variants (`tap`, `tick`, `pop`, `whoosh-soft`, `whoosh-fast`, `swipe`, `slide`, `rise`, `fall`, `chime-success`, `soft-warn`, `number-tick`, `impact-soft`), 48 kHz / 24-bit, 6 ms fade-in / 10 ms fade-out, every file peak -3.00 dBFS. `public/kit/sfx/manifest.json` (name, duration, peak time, active RMS, LUFS estimate), copy in `src/kit/audio/sfx-manifest.json`. Pre-panned stereo `@L` / `@R` files for pan (118 files, ~9 MB). |
+| `kit: cue system…` | `cues.ts`: `cue(name, atSeconds, {gain, pan, variant, anchor})`, `resolveCues` (seeded variants, limits), `<CueTrack>` (`<Sequence><Audio/></Sequence>` per cue), `formatCueTable`. Limits: max 3 simultaneous, no identical file within 120 ms. |
+| `kit: motion-linked cues…` | `motionCues.ts`: `enterEvents` (start / peak velocity / 99% settle), `transitionEvents` (start / mid / settle), `numberRollEvents` (start + ticks that thin out as the roll decelerates), `cuesFromMotion(events, rules)`, `anchor: 'peak'` alignment. Reuses `iosSpring` / `iosEase` from `kit/motion`. |
+| `kit: ducking…` | `scripts/kit_vo_envelope.py` (RMS per 1/30 s -> JSON; `--demo` writes a synthetic voice + envelope), `ducking.ts` (`createDuck`, `getDuck`, `duckGainPerFrame`, `voiceLevelAt`), `mix.ts` (`sfxGainAt`: SFX duck 6 dB + ceiling so SFX RMS <= voice RMS - 3 dB). |
+| `kit: music bed…` | `scripts/kit_make_music.py`: 64 s seamless ambient pad (static open D chord, detuned beating voices, slowly moving harmonic brightness, faint drifting air), 48 kHz / 16-bit stereo, -28 LUFS, peak -17.9 dBFS, ~12 MB. `<MusicBed>` with fades + ducking. |
+| `kit: audio demo…` | `Kit-Audio-Demo` (16:9 @ 60), `-Vertical` (9:16 @ 60), `-30fps`: 10 s timeline with every family, fake VO, duck curve, playhead; `docs/kit-audio-cues.txt`; 8 stills `docs/previews/kit/audio-*.jpg`; README. Scripts: `kit-audio-check.mjs`, `kit-audio-table.mjs`, `kit-audio-stills.mjs`. |
+
+### Audio: deviations and judgment calls (please check)
+
+1. **Branch.** Both `video-4` and `kit-ios` exist on origin; I continued on `kit-ios` (it already holds the motion/tokens/glass/transitions kit). The `video-4` branch is untouched.
+2. **"No identical SFX within 120 ms" = same file (family + variant).** A different variant of the same family is allowed, so rapid taps alternate variants. If all three variants started within 120 ms the cue is dropped. Consequence: in the demo a 3-digit number roll drops 3 of its 12 ticks. If you meant "same family", `minRepeatSeconds` and the `blocked()` rule in `cues.ts` are the one place to change.
+3. **Pan is 3 positions.** Remotion's `<Audio>` has no pan prop, so `pan` selects pre-rendered `@L` / `@R` / centre files (equal-power, +-0.75). Continuous pan would need a different mixing path.
+4. **Ducking has a `holdSeconds` (default 0.15)** that is not in your brief, so the duck does not release and re-engage between words. Attack 80 ms / release 400 ms are defined as time to ~95% (time constant = T/3). Default depth 7.5 dB for music, 6 dB for SFX.
+5. **"Never louder than the voice-over"** is implemented as SFX RMS (from the manifest, while sounding) <= voice RMS - 3 dB, evaluated per frame on the VO envelope (max over +-0.1 s), only when the voice is above -50 dBFS. It is an RMS rule, not a peak or LUFS rule.
+6. **Per-family default levels** (`FAMILY_DEFAULTS`) are my estimates because all files are peak-normalised to -3 dBFS; they have not been tuned by ear.
+7. **LUFS in the manifest is an estimate**: K-weighted, ungated mean square over each (<400 ms) file, so useful relatively, not a BS.1770 integrated value.
+8. **Music is 16-bit** (SFX are 24-bit as specified) and ~12 MB; the SFX folder is ~9 MB. Both are committed.
+9. **`src/Root.tsx`** has one more kit line (`<KitAudioCompositions />`); `kit/demo/entry.tsx` too.
+10. **`tsc`** was run once, at the end of the code work (clean, strict, whole repo). Stills, README and this section were written after it; none touch types beyond the demo files already checked.
+
+### Audio: verified
+
+- `node scripts/kit-audio-check.mjs` passes: same seed -> identical resolve; different seed -> different variants; 200 dense random timelines (60 cues each over 8 s) never exceed 3 simultaneous sounds and never start the same file twice within 120 ms; forced duplicate is dropped; peak anchoring lands the loudest sample on the cue time; duck attack reaches ~95% of depth at +80 ms, release ~95% recovered 400 ms after the hold ends, depths 6 and 9 dB reached, and the same curve at 60 and 30 fps; SFX RMS stays >= 3 dB under the voice for all 39 sounds at voice levels -48..-14 dBFS; `enterEvents` settle is exactly 99% of the spring, peak-velocity matches the numeric maximum, `transitionProgressAt` equals the kit's `transitionProgress` (max diff 2.6e-15); number-roll ticks thin out.
+- Every SFX file: 48 kHz, 24-bit, peak -3.00 dBFS (read back from the manifest); `ffprobe` confirms format on two files. Energy above 8 kHz is <= 0.65% in the files I spot-checked (no hiss band).
+- Music loop: tiled twice, the step across the seam (0.00043) is smaller than the median sample step (0.00082); RMS before/after the seam 0.0316 / 0.0325.
+- VO envelope: re-running the script on the written WAV reproduces the stored JSON exactly; an MP3 round-trip through ffmpeg stays within 0.7 dB in speech.
+- Demo stills viewed: landscape at 2.0 s and vertical at 9.1 s (cue lanes, dropped cues, duck curve, playhead).
+
+### Audio: NOT verified
+
+- **Nothing has been listened to.** I cannot hear audio here. Timbre, taste, balance between families, whether `chime-success` / `soft-warn` read as gentle, whether `impact-soft` is audible on laptop speakers (centroid ~44 Hz), and whether the three variants of a family differ enough are all unjudged. The numbers above only say the files are clean, correctly levelled and not hissy.
+- **No video / audio render and no Studio session.** `<Audio volume={fn}>`, `<Sequence layout="none">`, `<MusicBed loop loopVolumeCurveBehavior="extend">` and the per-frame volume callbacks are type-checked and unit-tested as pure functions, but never played through Remotion's mixer. Parallel rendering (`--concurrency > 1`) is untested; the code is pure, with module-level memoisation only.
+- Whether the looped bed keeps its volume curve across the loop boundary under `loopVolumeCurveBehavior="extend"` in a real render.
+- The `ducking` envelope on a real voice-over (only a synthetic one and its MP3 version were tried).
+- Stills were rendered with `@sparticuz/chromium` (`--gl=swangle`) again, not Remotion's own browser.
+- 30 fps was checked with one still and the node checks; no frame-accurate listening test of sub-frame cue offsets (up to half a frame).
 
 ## Deviations from the brief (please check)
 
