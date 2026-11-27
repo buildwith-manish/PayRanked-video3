@@ -122,6 +122,11 @@ export const collectDom = (page) => page.evaluate(() => {
     }
     return right - left >= 1 && bottom - top >= 1 ? {left, top, right, bottom} : null;
   };
+  const domPath = (el) => {
+    const parts = [];
+    for (let n = el; n && n !== document.body; n = n.parentElement) parts.push(`${n.localName}:${n.parentElement ? Array.prototype.indexOf.call(n.parentElement.children, n) : 0}`);
+    return parts.reverse().join('/');
+  };
   const texts = [];
   const byParent = new Map();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -141,11 +146,12 @@ export const collectDom = (page) => page.evaluate(() => {
       // On-screen size: includes CSS transforms (camera zoom, scale-in) via the box height ratio.
       if (!svg && el.offsetHeight > 0) size *= el.getBoundingClientRect().height / el.offsetHeight || 1;
       const gradient = cs.webkitBackgroundClip === 'text' || cs.backgroundClip === 'text';
-      entry = {text: '', rects: [], color: svg ? cs.fill : cs.webkitTextFillColor || cs.color, gradient, fontSize: size, fontWeight: Number(cs.fontWeight) || 400, ...info(el)};
+      // The label keeps the whitespace-only nodes that sit between words.
+      const label = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
+      entry = {path: domPath(el), text: label, rects: [], color: svg ? cs.fill : cs.webkitTextFillColor || cs.color, gradient, fontSize: size, fontWeight: Number(cs.fontWeight) || 400, ...info(el)};
       byParent.set(el, entry);
       texts.push(entry);
     }
-    entry.text += node.textContent;
     entry.rects.push(...rects);
   }
   const elements = [];
@@ -159,26 +165,32 @@ export const collectDom = (page) => page.evaluate(() => {
     if (!box) continue;
     // Untagged media that covers a quarter of the frame or more is treated as background art.
     if (!tagged && (box.right - box.left) * (box.bottom - box.top) >= canvasArea * 0.25) continue;
-    elements.push({label: el.getAttribute('data-qa-safe') || `<${el.tagName.toLowerCase()}>`, tagged, box, ...info(el)});
+    elements.push({path: domPath(el), label: el.getAttribute('data-qa-safe') || `<${el.tagName.toLowerCase()}>`, tagged, box, ...info(el)});
   }
+  // Word-by-word reveals put each word in its own wrapper; read the spaced label from the nearest line.
   for (const t of texts) t.text = t.text.replace(/\s+/g, ' ').trim();
   return {texts, elements};
 });
 
-/** True when hiding the text changed pixels inside its boxes, i.e. it is really on screen and not covered or clipped. */
-export const isPainted = (shot, rects, {width, height}) => {
-  let changed = 0;
-  for (const r of rects) {
-    for (let y = Math.max(0, Math.floor(r.top)); y < Math.min(height, Math.ceil(r.bottom)); y++) {
-      for (let x = Math.max(0, Math.floor(r.left)); x < Math.min(width, Math.ceil(r.right)); x++) {
-        const i = (y * width + x) * 3;
-        if (Math.max(Math.abs(shot.rgb[i] - shot.background[i]), Math.abs(shot.rgb[i + 1] - shot.background[i + 1]), Math.abs(shot.rgb[i + 2] - shot.background[i + 2])) > 4) {
-          if (++changed >= 6) return true;
-        }
-      }
+/**
+ * Tight box around the glyph pixels inside a text box: the pixels that change when text is hidden. Returns null when
+ * nothing changes (covered, clipped by clip-path, same colour as the background, or colour emoji).
+ * Font boxes are taller than the glyphs, so measuring them instead would flag text that is visibly inside.
+ */
+export const inkBox = (shot, rect, {width, height}) => {
+  let left = Infinity; let top = Infinity; let right = -1; let bottom = -1; let changed = 0;
+  for (let y = Math.max(0, Math.floor(rect.top)); y < Math.min(height, Math.ceil(rect.bottom)); y++) {
+    for (let x = Math.max(0, Math.floor(rect.left)); x < Math.min(width, Math.ceil(rect.right)); x++) {
+      const i = (y * width + x) * 3;
+      if (Math.max(Math.abs(shot.rgb[i] - shot.background[i]), Math.abs(shot.rgb[i + 1] - shot.background[i + 1]), Math.abs(shot.rgb[i + 2] - shot.background[i + 2])) <= 4) continue;
+      changed++;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
     }
   }
-  return false;
+  return changed >= 6 ? {left, top, right: right + 1, bottom: bottom + 1} : null;
 };
 
 /** Saves the frame with boxes drawn on it. boxes: [{left, top, right, bottom, color, label}] */

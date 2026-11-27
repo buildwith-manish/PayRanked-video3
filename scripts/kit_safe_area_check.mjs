@@ -4,7 +4,7 @@
 import {writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fail, loadKit, parseArgs} from './kit_qa_common.mjs';
-import {isPainted, saveAnnotated} from './kit_qa_page.mjs';
+import {inkBox, saveAnnotated} from './kit_qa_page.mjs';
 import {runSampled, SAMPLED_SPEC, SAMPLED_USAGE} from './kit_qa_sampled.mjs';
 
 const usage = `usage: node scripts/kit_safe_area_check.mjs (--comp <id[,id]> | --all) [options]
@@ -28,19 +28,22 @@ const {results, outDir} = await runSampled({
     state.safe ??= qa.qaSafeRect(comp, comp.props?.theme, args.theme, kind);
     state.hits ??= [];
     const frameBoxes = [];
-    const add = (type, label, box) => {
+    const add = (type, path, label, box) => {
       const over = qa.safeOvershoot(box, state.safe.rect, comp, tolerance);
       if (!over) return;
       const worst = Math.max(over.left, over.top, over.right, over.bottom);
-      state.hits.push({key: `${type}|${label}`, time: sample.time, severity: worst, data: {type, label, box, overshoot: over, worstPx: worst}});
+      state.hits.push({key: `${type}|${path}`, time: sample.time, severity: worst, data: {type, label, box, overshoot: over, worstPx: worst}});
       frameBoxes.push({...box, color: '#ff4d6d', label: `${label} +${Math.round(worst)}px`});
     };
     for (const t of dom.texts) {
-      if (t.ignored || t.opacity < minOpacity || !isPainted(shot, t.rects, comp)) continue;
-      for (const r of t.rects) add('text', t.text.slice(0, 60), r);
+      if (t.ignored || t.opacity < minOpacity) continue;
+      for (const r of t.rects) {
+        const ink = inkBox(shot, r, comp);
+        if (ink) add('text', t.path, t.text.slice(0, 60), ink);
+      }
     }
     for (const e of dom.elements) {
-      if (!e.ignored && e.opacity >= minOpacity) add('element', e.label, e.box);
+      if (!e.ignored && e.opacity >= minOpacity) add('element', e.path, e.label, e.box);
     }
     if (frameBoxes.length > (state.shown?.boxes.length ?? 0)) state.shown = {png: shot.png, boxes: frameBoxes, time: sample.time};
   },
