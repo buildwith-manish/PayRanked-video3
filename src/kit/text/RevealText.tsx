@@ -4,7 +4,7 @@ import {useTheme} from '../tokens/ThemeProvider';
 import {safeRect, unit} from '../tokens/helpers';
 import {textStyle} from '../tokens/text';
 import type {Theme, TypeRole} from '../tokens/types';
-import {layoutText, layoutWords} from './layout';
+import {fitText, layoutText, layoutWords} from './layout';
 import {detectDirection, hasConnectedScript, metricsForWeight, type FontMetrics} from './metrics';
 import {wordActivity} from './timing';
 import type {Direction, RevealMode, TextAlign, TimedWord} from './types';
@@ -67,6 +67,11 @@ export interface RevealTextProps {
   maxWidth?: number;
   /** Line limit used for the overflow flag and wrapping decisions. */
   maxLines?: number;
+  /**
+   * Auto-fit: shrink the font from `fontSize` (or the role's size) until the text fits `maxWidth` x `maxHeight`
+   * within `maxLines`, using the width table (no DOM measurement). `minFontSize` defaults to a third of the start size.
+   */
+  fit?: {maxHeight: number; minFontSize?: number};
   /** Width table of the font. Default: the shipped Inter table nearest the weight. */
   metrics?: FontMetrics;
   /** Overrides the theme (default: nearest ThemeProvider). */
@@ -100,12 +105,15 @@ export const RevealText: React.FC<RevealTextProps> = (props) => {
   const timed = !!timings && timings.length > 0 && props.appear !== 'stagger';
 
   const base = textStyle(theme, role, {color: props.color, weight: props.weight});
-  const fontSize = props.fontSize ?? (base.fontSize as number);
+  const requestedSize = props.fontSize ?? (base.fontSize as number);
   const lineHeight = props.lineHeight ?? (base.lineHeight as number);
   const numericWeight = theme.weights[props.weight ?? theme.type[role].weight];
   const metrics = props.metrics ?? metricsForWeight(numericWeight);
   const trackingEm = theme.type[role].tracking;
   const width = maxWidth ?? safeRect(theme, 'title').width;
+  const fontSize = props.fit
+    ? fitText(text || ' ', {maxWidth: width, maxHeight: props.fit.maxHeight, maxFontSize: requestedSize, minFontSize: props.fit.minFontSize, maxLines, metrics, letterSpacingEm: trackingEm, lineHeight}).fontSize
+    : requestedSize;
 
   const dir = !props.direction || props.direction === 'auto' ? detectDirection(text) : props.direction;
   const requested = props.mode ?? 'words';
