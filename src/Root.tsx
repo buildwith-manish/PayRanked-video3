@@ -5,7 +5,7 @@
 import './fontshare/load-fonts';
 
 import React from 'react';
-import {Composition} from 'remotion';
+import {Composition, Still} from 'remotion';
 import {Grade} from './components/Grade';
 import {Video2} from './video2/Video2';
 import {Video2Audio} from './video2/Video2Audio';
@@ -31,6 +31,8 @@ import {Part8, PART8_FRAMES} from './video3/parts/Part8';
 import {Part9, PART9_FRAMES} from './video3/parts/Part9';
 import {Full3, V3_FULL_FRAMES} from './video3/Full3';
 import {Video3Audio} from './video3/Video3Audio';
+import {Thumb3, THUMB_H, THUMB_W} from './thumb3/Thumb3';
+import type {Thumb3Variant} from './thumb3/content';
 
 /** Every composition goes through the same filmic grade (bloom, S-curve, split tone, lens dust). */
 const GradedVideo2: React.FC = () => (
@@ -44,6 +46,8 @@ const V3AudioOnly: React.FC = () => <Video3Audio end={V3_FULL_FRAMES} />;
 
 export const Root: React.FC = () => (
   <>
+    {/* Video 3 thumbnail concepts: pass --props '{"variant":"gap"}' for the second one; render with --scale=1 */}
+    <Still id="Thumb3" component={Thumb3} width={THUMB_W} height={THUMB_H} defaultProps={{variant: 'strip' as Thumb3Variant}} />
     <Composition id="Video2" component={GradedVideo2} durationInFrames={toReal(VIDEO2_FRAMES)} width={W} height={H} fps={FPS} />
     {/* Soundtrack only (no visuals): what the CI audio job renders, see Video2Audio.tsx. Small frame size, it is never drawn. */}
     <Composition id="Video2Audio" component={Video2Audio} durationInFrames={toReal(VIDEO2_FRAMES)} width={320} height={180} fps={FPS} />
