@@ -64,7 +64,7 @@ export const Thumb3: React.FC<{variant: Thumb3Variant}> = ({variant}) => {
       <Face />
       {variant === 'strip' ? (
         <>
-          <Headline lines={copy.headline} top={88} size={150} />
+          <Headline lines={copy.headline} top={146} size={106} />
           <Strip />
         </>
       ) : (

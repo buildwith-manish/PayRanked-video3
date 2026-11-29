@@ -9,7 +9,7 @@ export const VARIANTS: readonly Thumb3Variant[] = ['strip', 'gap'];
 export const UNKNOWN = 'UNKNOWN';
 
 /** Red is the only accent and marks the loss only. */
-export const COLORS = {bg: '#050E1D', panel: '#24344F', text: '#FFFFFF', red: '#FF5C5C', base: '#33445F', wage: '#8DA2BB'} as const;
+export const COLORS = {bg: '#050E1D', panel: '#24344F', text: '#FFFFFF', red: '#FF5C5C', base: '#33445F', wage: '#566783'} as const;
 
 export const WORK_DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'] as const;
 
