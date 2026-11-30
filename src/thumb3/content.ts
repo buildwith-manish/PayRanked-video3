@@ -7,21 +7,14 @@ import data from '../data/affordability.json';
 export const UNKNOWN = 'UNKNOWN';
 
 /** One red accent (the loss only), white text, calm navy. */
-export const COLORS = {bg: '#050E1D', panel: '#24344F', text: '#FFFFFF', red: '#FF7070', wage: '#566783', outline: '#DCE6F5'} as const;
+export const COLORS = {bg: '#050E1D', panel: '#24344F', text: '#FFFFFF', red: '#FF7070', wage: '#566783', rim: '#7FA8FF'} as const;
 
-const miami = data.metros.find((m) => m.name === 'Miami');
-if (!miami) throw new Error('Thumb3: Miami is not in affordability.json');
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-
-export const gap = num(miami.gap);
-export const wage = num(miami.medianWageAnnual);
-export const needed = num(miami.neededSalary30pct);
+// The 30% of the rent rule comes from the data's own method note.
+const pctMatch = /(\d+)%/.exec(String(data.method.rule));
+export const rulePct = pctMatch ? Number(pctMatch[1]) : null;
 export const cityCount = data.metros.length;
 export const citiesAffordable = data.metros.filter((m) => m.gap >= 0).length;
 
-const money = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US')}`;
-
 export const COPY = {
-  headline: [`${citiesAffordable}/${cityCount} CITIES`, 'AFFORDABLE'],
-  figure: gap === null ? UNKNOWN : money(gap),
+  headline: [`THE ${rulePct ?? UNKNOWN}%`, 'LIE'],
 };
