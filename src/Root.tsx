@@ -29,8 +29,7 @@ import {Part6, PART6_FRAMES} from './video3/parts/Part6';
 import {Part7, PART7_FRAMES} from './video3/parts/Part7';
 import {Part8, PART8_FRAMES} from './video3/parts/Part8';
 import {Part9, PART9_FRAMES} from './video3/parts/Part9';
-import {Full3, V3_FULL_FRAMES} from './video3/Full3';
-import {Video3Audio} from './video3/Video3Audio';
+import {Full3, V3_FULL_FRAMES, V3Soundtrack} from './video3/Full3';
 import {Thumb3, THUMB_H, THUMB_W} from './thumb3/Thumb3';
 
 /** Every composition goes through the same filmic grade (bloom, S-curve, split tone, lens dust). */
@@ -41,7 +40,7 @@ const GradedVideo2: React.FC = () => (
 );
 
 /** Soundtrack of V3-Full with no visuals: what the video 3 CI workflow (render-video3.yml) renders once to a wav. Same Video3Audio that Full3 mounts. */
-const V3AudioOnly: React.FC = () => <Video3Audio end={V3_FULL_FRAMES} />;
+const V3AudioOnly: React.FC = () => <V3Soundtrack />;
 
 export const Root: React.FC = () => (
   <>
