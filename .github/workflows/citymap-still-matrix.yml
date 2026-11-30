@@ -1,0 +1,154 @@
+# 40 jobs = 10 city scenes x 4 variants, max-parallel 40. Each job renders TWO stills of V3-Full (not V3-StreetMap-Test)
+# at the real render scale AND at 1x, so every point of the street-map lifecycle is compared scale-2 vs scale-1:
+#   variant a: zoom start + 25 % of the zoom
+#   variant b: 50 % + 75 % of the zoom
+#   variant c: 100 % of the zoom + just before the dim cut
+#   variant d: just after the dim cut + 1 s after
+# Frames come from scripts/citymap_frames.ts (cue()-exact, like the scenes) - no hardcoded numbers.
+# The compare job builds a contact sheet per city (8 lifecycle points x [1x, 2x downsized]) plus a table, and commits
+# them to docs/previews/citymap-still-matrix/ (committed files are readable without downloading artifacts).
+# Reuse of streetmap-scale-test.yml's structure; runs on push of this file or by hand.
+name: City map still matrix
+on:
+  workflow_dispatch:
+  push:
+    branches: [map-fix]
+    paths:
+      - .github/workflows/citymap-still-matrix.yml
+permissions:
+  contents: write
+jobs:
+  still:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    name: city ${{ matrix.idx }} / ${{ matrix.v }}
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix:
+        idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        v: [a, b, c, d]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: System libraries for Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 fonts-dejavu-core
+      - run: npm ci
+      - name: Work out this job's frames (cue-exact, from the code)
+        run: |
+          npx --yes tsx@4.19.2 scripts/citymap_frames.ts > frames.json
+          cat > pick.py <<'PY'
+          import json, sys
+          d = json.load(open('frames.json'))
+          c = d['cities'][int(sys.argv[1])]
+          print(c['slug'])
+          points = {'a': ['z0', 'z25'], 'b': ['z50', 'z75'], 'c': ['z100', 'dimM1'], 'd': ['dimP1', 'dimS1']}[sys.argv[2]]
+          for p in points:
+              print(f"{p}={c[p]}")
+          PY
+          python3 pick.py ${{ matrix.idx }} ${{ matrix.v }} | tee points.txt
+          CITY=$(sed -n 1p points.txt)
+          P1=$(sed -n 2p points.txt); P2=$(sed -n 3p points.txt)
+          echo "CITY=$CITY" >> "$GITHUB_ENV"
+          echo "P1=${P1%%=*}" >> "$GITHUB_ENV"; echo "F1=${P1##*=}" >> "$GITHUB_ENV"
+          echo "P2=${P2%%=*}" >> "$GITHUB_ENV"; echo "F2=${P2##*=}" >> "$GITHUB_ENV"
+      - name: Render the stills (both scales)
+        run: |
+          mkdir -p out
+          for spec in "$P1:$F1" "$P2:$F2"; do
+            P="${spec%%:*}"; F="${spec##*:}"
+            for S in 1 2; do
+              NAME="out/c${{ matrix.idx }}-${CITY}-${P}-f${F}-x${S}.png"
+              echo "frame $F ($P) scale $S -> $NAME"
+              npx remotion still src/index.ts V3-Full "$NAME" --frame=$F --scale=$S --gl=angle --timeout=300000 --log=info
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: still-${{ matrix.idx }}-${{ matrix.v }}
+          path: out/*.png
+          retention-days: 14
+  compare:
+    needs: still
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: still-*
+          merge-multiple: true
+          path: stills
+      - run: pip install pillow numpy
+      - name: Contact sheets + table
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          import numpy as np
+          from PIL import Image, ImageDraw, ImageFont
+
+          POINTS = ['z0', 'z25', 'z50', 'z75', 'z100', 'dimM1', 'dimP1', 'dimS1']
+          T = (960, 540)
+          HERO = (slice(520, 950), slice(110, 560))  # map-only region on 1920x1080 (content-free in the city scenes)
+
+          def mapvis(im):
+              a = np.asarray(im.convert('L'), np.float32)[HERO]
+              return (np.abs(np.diff(a, axis=1)) > 6).sum() + (np.abs(np.diff(a, axis=0)) > 6).sum()
+
+          rows = ['| city | point | frame | mean diff 1x vs 2x | map edges 1x |', '|---|---|---|---|---|']
+          try:
+              font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 20)
+          except Exception:
+              font = ImageFont.load_default()
+          os.makedirs('docs/previews/citymap-still-matrix', exist_ok=True)
+          for a in sorted(glob.glob('stills/c*-z0-f*-x1.png')):
+              m = re.match(r'stills/c(\d+)-(.+)-z0-f(\d+)-x1\.png', a)
+              idx, city = int(m.group(1)), m.group(2)
+              sheet = Image.new('RGB', (T[0] * 2, T[1] * len(POINTS) + 30 * len(POINTS) + 30), (11, 20, 38))
+              d = ImageDraw.Draw(sheet)
+              d.text((8, 4), f'{city} (city {idx}): left = 1x, right = 2x downsized to 1x', fill=(255, 255, 0), font=font)
+              for r, p in enumerate(POINTS):
+                  g = glob.glob(f'stills/c{idx}-{city}-{p}-f*-x1.png')
+                  if not g:
+                      rows.append(f'| {city} | {p} | ? | missing | missing |'); continue
+                  f1 = g[0]
+                  f2 = f1[:-6] + 'x2.png'
+                  frame = re.search(r'-f(\d+)-x1', f1).group(1)
+                  if not os.path.exists(f2):
+                      rows.append(f'| {city} | {p} | {frame} | missing | ? |'); continue
+                  i1 = Image.open(f1).convert('RGB')
+                  i2 = Image.open(f2).convert('RGB').resize(i1.size, Image.LANCZOS)
+                  diff = np.abs(np.asarray(i1, np.int16) - np.asarray(i2, np.int16)).mean()
+                  v = mapvis(i1)
+                  rows.append(f'| {city} | {p} | {frame} | {diff:.2f} | {int(v)} |')
+                  y = 30 + r * (T[1] + 30)
+                  sheet.paste(i1.resize(T, Image.LANCZOS), (0, y))
+                  sheet.paste(i2.resize(T, Image.LANCZOS), (T[0], y))
+                  d.text((8, y + 6), f'{p} (frame {frame})  map edges {int(v)}', fill=(255, 255, 0), font=font)
+              sheet.save(f'docs/previews/citymap-still-matrix/sheet-{idx:02d}-{city}.jpg', quality=86)
+          open('docs/previews/citymap-still-matrix/table.md', 'w').write(
+              '\n'.join(rows) +
+              '\n\nmean diff = mean absolute pixel difference (0-255) between the 1x still and the 2x still shrunk to 1x '
+              '(normal is ~1-2, anti-aliasing only). map edges = street-map edge energy in the lower-left map-only region '
+              '(about 6k-25k when the map is there; near 0 = the map layer missing on that still).\n')
+          print('\n'.join(rows))
+          PY
+      - name: Commit the sheets and table
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/previews/citymap-still-matrix
+          git commit -m "ci: city map still matrix results [skip ci]" || exit 0
+          git push origin HEAD:${{ github.ref_name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: still-matrix-sheets
+          path: |
+            docs/previews/citymap-still-matrix/*.jpg
+            stills/*.png
+          retention-days: 14

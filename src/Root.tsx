@@ -20,6 +20,7 @@ import {SHORT_W, SHORT_H} from './video2/short/ColdOpenVertical';
 import type {CtaVariant} from './video2/short/EndCard';
 import {ComponentSheet3, COMPONENT_SHEET3_FRAMES} from './video3/ComponentSheet';
 import {StreetMapTest, STREETMAP_TEST_FRAMES} from './video3/map/StreetMapTest';
+import {FlickerProbe, FLICKER_PROBE_FRAMES} from './video3/map/FlickerProbe';
 import {Part1, PART1_FRAMES} from './video3/parts/Part1';
 import {Part2, PART2_FRAMES} from './video3/parts/Part2';
 import {Part3, PART3_FRAMES} from './video3/parts/Part3';
@@ -87,5 +88,7 @@ export const Root: React.FC = () => (
     <Composition id="V3-Components" component={ComponentSheet3} durationInFrames={COMPONENT_SHEET3_FRAMES} width={W} height={H} fps={FPS} />
     {/* Video 3 street map: country-to-city zoom for all ten cities, 4 s each (StreetMap) */}
     <Composition id="V3-StreetMap-Test" component={StreetMapTest} durationInFrames={STREETMAP_TEST_FRAMES} width={W} height={H} fps={FPS} />
+    {/* Video 3 flicker probe: Philadelphia's street-map dim window with the layers above it switchable (citymap-flicker.yml) */}
+    <Composition id="V3-Flicker-Probe" component={FlickerProbe} durationInFrames={FLICKER_PROBE_FRAMES} width={W} height={H} fps={FPS} />
   </>
 );

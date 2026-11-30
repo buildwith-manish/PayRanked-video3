@@ -168,7 +168,7 @@ type Cam = ReturnType<typeof useCamera>;
 
 type Kind = 'crisp' | 'glowMajor' | 'glowMinor';
 
-const Scene: React.FC<{kind: Kind; cityId: StreetCityId; cam: Cam; hasFrom: boolean; gapPct?: number; dim: boolean; dimP: number}> = ({kind, cityId, cam, hasFrom, gapPct, dim, dimP}) => {
+const Scene: React.FC<{kind: Kind; cityId: StreetCityId; cam: Cam; hasFrom: boolean; gapPct?: number; dim: boolean; dimP: number; layerOp?: number}> = ({kind, cityId, cam, hasFrom, gapPct, dim, dimP, layerOp}) => {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const id = (n: string) => `sm${n}${kind}${uid}`;
   const {a, file, t, s, P} = cam;
@@ -286,7 +286,7 @@ const Scene: React.FC<{kind: Kind; cityId: StreetCityId; cam: Cam; hasFrom: bool
           <stop offset={1} stopColor={ROLE3.gap} stopOpacity={0.34} />
         </radialGradient>
       </defs>
-      <g mask={`url(#${id('hero')})`} opacity={dim ? 1 : 1}>
+      <g mask={`url(#${id('hero')})`} opacity={layerOp ?? 1}>
         <g transform={camTransform}>
           {kind === 'crisp' && countryOp > 0.001 && (
             <g opacity={countryOp}>
@@ -388,17 +388,49 @@ export interface StreetMapProps {
 /** The dock the country map starts from (DOCK3, top right): use as `from`. */
 export const DOCK_FROM = {x: DOCK3.left + DOCK3.width / 2, y: DOCK3.top + DOCK3.height / 2, scale: Math.min(DOCK3.width / VB_W, DOCK3.height / VB_H)} as const;
 
+/**
+ * Dim-fade variants for the CI flicker hunt (docs/previews/citymap-flicker). On the 4K chunk renders the whole street map
+ * vanishes on scattered single frames, but only once the dim fade has settled: a full-frame SVG behind a CONSTANT fractional
+ * CSS opacity on this component's outer div. REMOTION_V3_MAP_FIX selects a variant while the hunt runs; the winner becomes
+ * the only code path.
+ *   none        the original: the outer div carries the dim opacity.
+ *   svgdim      from 90 % into the fade the dim opacity moves INSIDE each Scene's SVG root group (baked into the raster, so
+ *               there is no fractional CSS opacity anywhere once the fade settles). The handover point is layerOp ~0.41,
+ *               above the deepest opacity that rendered clean in the real render (~0.38), and by then every glow layer is
+ *               already under ~1.6 % effective opacity, so no visible pixel changes at the switch.
+ *   willchange  the original plus willChange: 'opacity' on the div.
+ *   wobble      once 99 % faded the settled opacity keeps a sub-visible oscillation, so the layer never stops animating.
+ */
+type MapFixVariant = 'none' | 'svgdim' | 'willchange' | 'wobble';
+const MAP_FIX = (process.env.REMOTION_V3_MAP_FIX ?? 'none') as MapFixVariant;
+
 export const StreetMap: React.FC<StreetMapProps> = ({cityId, at, dur = 66, gapPct, from, metroLabel, dim = false, dimAt, dimFrames = 18, labelStyle, style}) => {
   const cam = useCamera(cityId, at, dur, from);
   const dimP = dim ? 1 : dimAt !== undefined ? smooth((cam.f - dimAt) / dimFrames) : 0;
-  const layerOp = lerp(1, DIM.opacity, dimP);
-  const common = {cityId, cam, hasFrom: !!from, gapPct, dim, dimP};
+  let layerOp = lerp(1, DIM.opacity, dimP);
+  if (MAP_FIX === 'wobble' && dimP >= 0.99) layerOp = layerOp + 0.003 * Math.sin((2 * Math.PI * cam.f) / 13);
+  const baked = MAP_FIX === 'svgdim' && (dim || dimP >= 0.9);
+  const common = {cityId, cam, hasFrom: !!from, gapPct, dim, dimP, layerOp: baked ? layerOp : undefined};
   return (
-    <div style={{position: 'absolute', left: 0, top: 0, width: FRAME_W, height: FRAME_H, pointerEvents: 'none', opacity: layerOp, ...style}}>
+    <div
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: FRAME_W,
+        height: FRAME_H,
+        pointerEvents: 'none',
+        opacity: baked ? 1 : layerOp,
+        ...(MAP_FIX === 'willchange' ? {willChange: 'opacity' as const} : null),
+        ...style,
+      }}
+    >
       {!dim && dimP < 0.999 && <Scene kind="glowMajor" {...common} />}
       {!dim && dimP < 0.999 && <Scene kind="glowMinor" {...common} />}
       <Scene kind="crisp" {...common} />
-      {metroLabel && !dim && METROS[cityId] && <MetroTag text={metroLabel} o={metroOpacity(cam.t) * (1 - dimP)} style={labelStyle} />}
+      {metroLabel && !dim && METROS[cityId] && (
+        <MetroTag text={metroLabel} o={metroOpacity(cam.t) * (1 - dimP) * (baked ? layerOp : 1)} style={labelStyle} />
+      )}
     </div>
   );
 };
