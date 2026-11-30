@@ -162,9 +162,12 @@ jobs:
             SCALE_FLAG="--scale=1"
           fi
 
-          # --concurrency=4: as many browser tabs as the runner has cores (4 on a public repo, 2 on a private one; Remotion
-          # refuses more than the core count), so this works whichever the repo is.
-          CONC=4
+          # --concurrency=1: ONE browser tab. Multi-tab (4) caused the street-map flicker: when several tabs rasterize
+          # 4K full-screen SVGs on the runner's shared cores, a tab's screenshot can beat the tile rasterization and the
+          # map layer is captured unpainted (single-frame drops in every city's dimmed state; proven by
+          # docs/previews/citymap-flicker/isolate-table.md - conc 1 clean, conc 2/4 flicker, on the exact frames).
+          # A 4K piece is memory-bound anyway, so one tab costs little.
+          CONC=1
           echo "Piece $ID: frames $START-$END at $QUALITY (x264 fast, crf 16, video only, concurrency $CONC)"
           T0=$(date +%s)
           npx remotion render src/index.ts V3-Full "out/clips/chunk-$ID.mp4" \
@@ -251,7 +254,7 @@ jobs:
           mkdir -p out/audio
           echo "audio piece ${{ matrix.piece }}: frames $START-$END of $TOTAL"
           npx remotion render src/index.ts V3-Full "out/audio/a-${{ matrix.piece }}.wav" \
-            --frames=$START-$END --config=remotion.audio.config.ts --codec=wav --concurrency=4 --log=error
+            --frames=$START-$END --config=remotion.audio.config.ts --codec=wav --concurrency=1 --log=error
           ls -la out/audio
       - name: Upload audio piece
         uses: actions/upload-artifact@v4

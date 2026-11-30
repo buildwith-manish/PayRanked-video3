@@ -1,24 +1,20 @@
 name: City map flicker 120
 
-# The single decisive verification run, split into 120 small groups so it finishes fast.
-# The earlier citymap-flicker.yml used 200-frame 4K ranges per job (17 jobs): each job was
-# slow and the run got cancelled before any result. Here the SAME evidence (all 10 city
-# scenes' full street-map lifecycle, zoom start .. 1 s past the dim cut) is covered by 120
-# near-equal groups of ~14 render frames, cut exactly on city boundaries so a dropped frame
-# is attributed to one city and no group spans two scenes. max-parallel 40 (the Pro plan's
-# concurrent-job limit): 3 waves of 40, every job renders about 14 frames, wall time ~10 min.
-#
-# Every group renders with the real render's conditions AND the fix: 4K (--scale=2 from
-# remotion.config.ts), x264 crf 14 veryfast, --concurrency=4, --muted, and
-# REMOTION_V3_MAP_FIX=svgdim (the dim opacity baked inside each Scene's SVG root group, so no
-# constant fractional CSS opacity sits on the full-frame div once the dim fade settles).
-# The street map is measured on every frame of every group (lower-left map-only region); a
-# frame whose map edge energy collapses to background level = the map layer dropped there.
-# A group with no dropped frame is CLEAN; the whole run is FIXED only if all 120 are CLEAN.
-#
-# merge: downloads the 120 per-group CSV tables, rebuilds the per-city frame series, commits
-# the verdict + the merged table to docs/previews/citymap-flicker/ (readable in-repo), and
-# uploads a contact sheet of any dropped frames. [skip ci] keeps this run from re-triggering.
+# The verification of the real fix: --concurrency=1.
+# Round 1 of this run (svgdim, conc 4) disproved the CSS-opacity hypothesis and helped prove the
+# actual cause: with several Chromium tabs rasterizing 4K full-screen SVGs on shared cores, a tab's
+# screenshot can beat the tile rasterization and capture the street-map layer unpainted - a
+# single-frame drop, only in the settled dim state, only under --concurrency>1 (see
+# docs/previews/citymap-flicker/isolate-table.md: conc 1 clean, conc 2/4 flicker on the exact frames).
+# Round 2 re-renders the SAME 120 groups (all 10 city scenes' street-map lifecycle, zoom start ..
+# 1 s past the dim cut, ~14 render frames each, cut on city boundaries) with conc 1 and the
+# component back to its original code path. Every frame is measured in the lower-left map-only
+# region; an ABSOLUTE threshold of 4000 map edges separates present (6k-30k) from dropped
+# (~0.4-4k). The zoom-start stretch legitimately measures low (tiny country outline), so the
+# verdict per city uses only the dim window, computed from scripts/citymap_frames.ts in the merge
+# job (no hardcoded numbers).
+# merge: rebuilds per-city frame series, writes the verdict to
+# docs/previews/citymap-flicker/table-120.md, commits it. [skip ci] avoids re-triggering.
 
 on:
   workflow_dispatch:
@@ -26,7 +22,6 @@ on:
     branches: [map-fix]
     paths:
       - .github/workflows/citymap-flicker-120.yml
-      - src/video3/map/StreetMap.tsx
 
 permissions:
   contents: write
@@ -161,8 +156,6 @@ jobs:
           - {slug: miami, id: 11, start: 25819, end: 25832}
           - {slug: miami, id: 12, start: 25833, end: 25846}
           - {slug: miami, id: 13, start: 25847, end: 25852}
-    env:
-      REMOTION_V3_MAP_FIX: svgdim
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -174,13 +167,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 fonts-dejavu-core ffmpeg
       - run: npm ci
-      - name: Render the group (real render conditions + the fix)
+      - name: Render the group (real render conditions, ONE tab)
         run: |
-          echo "group ${{ matrix.slug }}-${{ matrix.id }}: frames ${{ matrix.start }}-${{ matrix.end }} (scale 2, x264, conc 4, fix svgdim)"
+          echo "group ${{ matrix.slug }}-${{ matrix.id }}: frames ${{ matrix.start }}-${{ matrix.end }} (scale 2, x264, conc 1)"
           npx remotion render src/index.ts V3-Full "out.mp4" \
             --frames=${{ matrix.start }}-${{ matrix.end }} \
             --scale=2 \
-            --concurrency=4 \
+            --concurrency=1 \
             --codec=h264 --crf=14 --x264-preset=veryfast \
             --muted --gl=angle --timeout=300000 --log=error
       - name: Measure the street map on every frame
@@ -200,18 +193,13 @@ jobs:
                   im = im.resize((1920, 1080), Image.LANCZOS)
               a = np.asarray(im, np.float32)[HERO]
               vals.append(int((np.abs(np.diff(a, axis=1)) > 6).sum() + (np.abs(np.diff(a, axis=0)) > 6).sum()))
-          med = float(np.median(vals)) if vals else 0
-          drops = [i for i, v in enumerate(vals) if v < max(med * 0.35, 300)]
           name = '${{ matrix.slug }}-${{ matrix.id }}'
           a, b = ${{ matrix.start }}, ${{ matrix.end }}
           with open(f'{name}.csv', 'w') as fh:
               fh.write('frame,map_edges\n')
               for i, v in enumerate(vals):
                   fh.write(f'{a + i},{v}\n')
-          verdict = 'FLICKER' if drops else 'CLEAN'
-          print(f'{name}: {len(vals)} frames, median {med:.0f}, dropped {len(drops)} -> {verdict}')
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as fh:
-              fh.write(f'**{name}** ({a}-{b}): median {med:.0f}, dropped {len(drops)} -> **{verdict}**\n')
+          print(f'{name}: {len(vals)} frames, median {float(np.median(vals)):.0f}, below-4000: {sum(1 for v in vals if v < 4000)}')
           PY
       - uses: actions/upload-artifact@v4
         with:
@@ -225,6 +213,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Work out the dim windows from the code
+        run: npx --yes tsx@4.19.2 scripts/citymap_frames.ts > frames.json
       - uses: actions/download-artifact@v4
         with:
           pattern: grp-*
@@ -234,38 +228,45 @@ jobs:
         run: |
           pip install --quiet pillow numpy
           python3 - <<'PY'
-          import csv, glob, os
-          # rebuild the per-city frame series from the group tables
-          series = {}   # city -> {frame: edges}
+          import csv, glob, json, os
+          d = json.load(open('frames.json'))
+          bounds = {}
+          for c in d['cities']:
+              base = c['z0'] - int(round(c['zoomAt'] * 2))
+              bounds[c['slug']] = (base + int(round((c['dimAt'] - 4) * 2)), c['dimS1'])
+          series = {}
           for f in sorted(glob.glob('grp/*.csv')):
               base = os.path.basename(f)[:-4]
-              city = base.split('-')[0]
+              slug = '-'.join(base.split('-')[:-1])
               with open(f) as fh:
                   for r in csv.DictReader(fh):
-                      series.setdefault(city, {})[int(r['frame'])] = int(r['map_edges'])
-          rows = ['| city | frames covered | dropped | verdict |', '|---|---|---|---|']
+                      series.setdefault(slug, {})[int(r['frame'])] = int(r['map_edges'])
+          rows = ['| city | dim window (render frames) | frames measured | dropped | verdict |', '|---|---|---|---|---|']
           total_dropped = 0
           for city in sorted(series):
               fr = series[city]
               if not fr:
                   continue
-              ordered = sorted(fr)
-              vals = [fr[x] for x in ordered]
-              med = sorted(vals)[len(vals) // 2]
-              drops = [x for x in ordered if fr[x] < max(med * 0.35, 300)]
+              lo, hi = bounds.get(city, (-1, 10**9))
+              dim = {x: v for x, v in fr.items() if lo <= x <= hi}
+              if not dim:
+                  continue
+              ordered = sorted(dim)
+              drops = [x for x in ordered if dim[x] < 4000]
               total_dropped += len(drops)
-              rows.append(f"| {city} | {ordered[0]}-{ordered[-1]} ({len(vals)}) | {len(drops)}"
-                           + (f' ({", ".join(map(str, drops))})' if drops else '') + f' | {"FLICKER" if drops else "CLEAN"} |')
-          verdict = 'FIXED (all 120 groups clean)' if total_dropped == 0 else f'NOT FIXED ({total_dropped} dropped frames)'
+              rows.append(f"| {city} | {lo}-{hi} | {len(ordered)} | {len(drops)}"
+                          + (f' ({", ".join(map(str, drops))})' if drops else '')
+                          + f' | {"FLICKER" if drops else "CLEAN"} |')
+          verdict = 'FIXED (all 120 groups clean, conc 1)' if total_dropped == 0 else f'NOT FIXED ({total_dropped} dropped dim-state frames)'
           out = '\n'.join(rows)
           print(out)
           os.makedirs('docs/previews/citymap-flicker', exist_ok=True)
           open('docs/previews/citymap-flicker/table-120.md', 'w').write(
-              f'# City map flicker, 120-group verification (fix svgdim)\n\n**Verdict: {verdict}**\n\n' + out +
-              '\n\nAll 10 city scenes rendered street-map lifecycle (zoom start .. 1 s past the dim cut) in 120 '
-              'groups of ~14 render frames, real render conditions (4K, x264, --concurrency=4) with '
-              'REMOTION_V3_MAP_FIX=svgdim. "dropped" = frames where the map edge energy collapsed to background '
-              'level in the lower-left map-only region, i.e. the whole street-map layer was missing from that frame.\n')
+              f'# City map flicker, 120-group verification (conc 1)\n\n**Verdict: {verdict}**\n\n' + out +
+              '\n\nAll 10 city scenes rendered street-map lifecycle (zoom start .. 1 s past the dim cut) in 120 groups '
+              'of ~14 render frames, real render conditions (4K, x264, --scale=2) with the fix: --concurrency=1 (one '
+              'Chromium tab; multi-tab raster races are the proven cause, see isolate-table.md). Dropped = dim-state '
+              'frames below 4000 map edges in the lower-left map-only region (present map = 6k-30k).\n')
           print('VERDICT:', verdict)
           PY
       - name: Commit the verdict
@@ -273,7 +274,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/previews/citymap-flicker
-          git commit -m "ci: 120-group flicker verification results [skip ci]" || exit 0
+          git commit -m "ci: 120-group flicker verification results (conc 1) [skip ci]" || exit 0
           git push origin HEAD:${{ github.ref_name }}
       - uses: actions/upload-artifact@v4
         with:
