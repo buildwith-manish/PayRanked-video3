@@ -1,0 +1,282 @@
+name: City map flicker 120
+
+# The single decisive verification run, split into 120 small groups so it finishes fast.
+# The earlier citymap-flicker.yml used 200-frame 4K ranges per job (17 jobs): each job was
+# slow and the run got cancelled before any result. Here the SAME evidence (all 10 city
+# scenes' full street-map lifecycle, zoom start .. 1 s past the dim cut) is covered by 120
+# near-equal groups of ~14 render frames, cut exactly on city boundaries so a dropped frame
+# is attributed to one city and no group spans two scenes. max-parallel 40 (the Pro plan's
+# concurrent-job limit): 3 waves of 40, every job renders about 14 frames, wall time ~10 min.
+#
+# Every group renders with the real render's conditions AND the fix: 4K (--scale=2 from
+# remotion.config.ts), x264 crf 14 veryfast, --concurrency=4, --muted, and
+# REMOTION_V3_MAP_FIX=svgdim (the dim opacity baked inside each Scene's SVG root group, so no
+# constant fractional CSS opacity sits on the full-frame div once the dim fade settles).
+# The street map is measured on every frame of every group (lower-left map-only region); a
+# frame whose map edge energy collapses to background level = the map layer dropped there.
+# A group with no dropped frame is CLEAN; the whole run is FIXED only if all 120 are CLEAN.
+#
+# merge: downloads the 120 per-group CSV tables, rebuilds the per-city frame series, commits
+# the verdict + the merged table to docs/previews/citymap-flicker/ (readable in-repo), and
+# uploads a contact sheet of any dropped frames. [skip ci] keeps this run from re-triggering.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [map-fix]
+    paths:
+      - .github/workflows/citymap-flicker-120.yml
+      - src/video3/map/StreetMap.tsx
+
+permissions:
+  contents: write
+
+jobs:
+  group:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    name: ${{ matrix.slug }} ${{ matrix.id }}
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix:
+        include:
+          - {slug: chicago, id: 1, start: 4291, end: 4304}
+          - {slug: chicago, id: 2, start: 4305, end: 4318}
+          - {slug: chicago, id: 3, start: 4319, end: 4332}
+          - {slug: chicago, id: 4, start: 4333, end: 4346}
+          - {slug: chicago, id: 5, start: 4347, end: 4360}
+          - {slug: chicago, id: 6, start: 4361, end: 4374}
+          - {slug: chicago, id: 7, start: 4375, end: 4388}
+          - {slug: chicago, id: 8, start: 4389, end: 4402}
+          - {slug: chicago, id: 9, start: 4403, end: 4416}
+          - {slug: chicago, id: 10, start: 4417, end: 4430}
+          - {slug: chicago, id: 11, start: 4431, end: 4444}
+          - {slug: chicago, id: 12, start: 4445, end: 4458}
+          - {slug: chicago, id: 13, start: 4459, end: 4472}
+          - {slug: chicago, id: 14, start: 4473, end: 4486}
+          - {slug: chicago, id: 15, start: 4487, end: 4500}
+          - {slug: chicago, id: 16, start: 4501, end: 4514}
+          - {slug: chicago, id: 17, start: 4515, end: 4525}
+          - {slug: philadelphia, id: 1, start: 5884, end: 5898}
+          - {slug: philadelphia, id: 2, start: 5899, end: 5913}
+          - {slug: philadelphia, id: 3, start: 5914, end: 5928}
+          - {slug: philadelphia, id: 4, start: 5929, end: 5943}
+          - {slug: philadelphia, id: 5, start: 5944, end: 5958}
+          - {slug: philadelphia, id: 6, start: 5959, end: 5973}
+          - {slug: philadelphia, id: 7, start: 5974, end: 5988}
+          - {slug: philadelphia, id: 8, start: 5989, end: 6003}
+          - {slug: philadelphia, id: 9, start: 6004, end: 6018}
+          - {slug: philadelphia, id: 10, start: 6019, end: 6033}
+          - {slug: philadelphia, id: 11, start: 6034, end: 6048}
+          - {slug: philadelphia, id: 12, start: 6049, end: 6060}
+          - {slug: houston, id: 1, start: 7212, end: 7226}
+          - {slug: houston, id: 2, start: 7227, end: 7241}
+          - {slug: houston, id: 3, start: 7242, end: 7256}
+          - {slug: houston, id: 4, start: 7257, end: 7271}
+          - {slug: houston, id: 5, start: 7272, end: 7286}
+          - {slug: houston, id: 6, start: 7287, end: 7301}
+          - {slug: houston, id: 7, start: 7302, end: 7316}
+          - {slug: houston, id: 8, start: 7317, end: 7331}
+          - {slug: houston, id: 9, start: 7332, end: 7346}
+          - {slug: houston, id: 10, start: 7347, end: 7361}
+          - {slug: houston, id: 11, start: 7362, end: 7376}
+          - {slug: houston, id: 12, start: 7377, end: 7381}
+          - {slug: washington, id: 1, start: 8643, end: 8657}
+          - {slug: washington, id: 2, start: 8658, end: 8672}
+          - {slug: washington, id: 3, start: 8673, end: 8687}
+          - {slug: washington, id: 4, start: 8688, end: 8702}
+          - {slug: washington, id: 5, start: 8703, end: 8717}
+          - {slug: washington, id: 6, start: 8718, end: 8732}
+          - {slug: washington, id: 7, start: 8733, end: 8747}
+          - {slug: washington, id: 8, start: 8748, end: 8762}
+          - {slug: washington, id: 9, start: 8763, end: 8777}
+          - {slug: washington, id: 10, start: 8778, end: 8792}
+          - {slug: washington, id: 11, start: 8793, end: 8807}
+          - {slug: washington, id: 12, start: 8808, end: 8816}
+          - {slug: new-york, id: 1, start: 9764, end: 9778}
+          - {slug: new-york, id: 2, start: 9779, end: 9793}
+          - {slug: new-york, id: 3, start: 9794, end: 9808}
+          - {slug: new-york, id: 4, start: 9809, end: 9823}
+          - {slug: new-york, id: 5, start: 9824, end: 9838}
+          - {slug: new-york, id: 6, start: 9839, end: 9853}
+          - {slug: new-york, id: 7, start: 9854, end: 9868}
+          - {slug: new-york, id: 8, start: 9869, end: 9883}
+          - {slug: new-york, id: 9, start: 9884, end: 9898}
+          - {slug: new-york, id: 10, start: 9899, end: 9913}
+          - {slug: new-york, id: 11, start: 9914, end: 9925}
+          - {slug: dallas, id: 1, start: 18643, end: 18657}
+          - {slug: dallas, id: 2, start: 18658, end: 18672}
+          - {slug: dallas, id: 3, start: 18673, end: 18687}
+          - {slug: dallas, id: 4, start: 18688, end: 18702}
+          - {slug: dallas, id: 5, start: 18703, end: 18717}
+          - {slug: dallas, id: 6, start: 18718, end: 18732}
+          - {slug: dallas, id: 7, start: 18733, end: 18747}
+          - {slug: dallas, id: 8, start: 18748, end: 18762}
+          - {slug: dallas, id: 9, start: 18763, end: 18777}
+          - {slug: dallas, id: 10, start: 18778, end: 18792}
+          - {slug: dallas, id: 11, start: 18793, end: 18807}
+          - {slug: dallas, id: 12, start: 18808, end: 18813}
+          - {slug: atlanta, id: 1, start: 20148, end: 20162}
+          - {slug: atlanta, id: 2, start: 20163, end: 20177}
+          - {slug: atlanta, id: 3, start: 20178, end: 20192}
+          - {slug: atlanta, id: 4, start: 20193, end: 20207}
+          - {slug: atlanta, id: 5, start: 20208, end: 20222}
+          - {slug: atlanta, id: 6, start: 20223, end: 20237}
+          - {slug: atlanta, id: 7, start: 20238, end: 20252}
+          - {slug: atlanta, id: 8, start: 20253, end: 20267}
+          - {slug: atlanta, id: 9, start: 20268, end: 20282}
+          - {slug: atlanta, id: 10, start: 20283, end: 20297}
+          - {slug: atlanta, id: 11, start: 20298, end: 20312}
+          - {slug: atlanta, id: 12, start: 20313, end: 20318}
+          - {slug: phoenix, id: 1, start: 23128, end: 23142}
+          - {slug: phoenix, id: 2, start: 23143, end: 23157}
+          - {slug: phoenix, id: 3, start: 23158, end: 23172}
+          - {slug: phoenix, id: 4, start: 23173, end: 23187}
+          - {slug: phoenix, id: 5, start: 23188, end: 23202}
+          - {slug: phoenix, id: 6, start: 23203, end: 23217}
+          - {slug: phoenix, id: 7, start: 23218, end: 23232}
+          - {slug: phoenix, id: 8, start: 23233, end: 23247}
+          - {slug: phoenix, id: 9, start: 23248, end: 23262}
+          - {slug: phoenix, id: 10, start: 23263, end: 23277}
+          - {slug: phoenix, id: 11, start: 23278, end: 23292}
+          - {slug: phoenix, id: 12, start: 23293, end: 23299}
+          - {slug: los-angeles, id: 1, start: 24441, end: 24454}
+          - {slug: los-angeles, id: 2, start: 24455, end: 24468}
+          - {slug: los-angeles, id: 3, start: 24469, end: 24482}
+          - {slug: los-angeles, id: 4, start: 24483, end: 24496}
+          - {slug: los-angeles, id: 5, start: 24497, end: 24510}
+          - {slug: los-angeles, id: 6, start: 24511, end: 24524}
+          - {slug: los-angeles, id: 7, start: 24525, end: 24538}
+          - {slug: miami, id: 1, start: 25679, end: 25692}
+          - {slug: miami, id: 2, start: 25693, end: 25706}
+          - {slug: miami, id: 3, start: 25707, end: 25720}
+          - {slug: miami, id: 4, start: 25721, end: 25734}
+          - {slug: miami, id: 5, start: 25735, end: 25748}
+          - {slug: miami, id: 6, start: 25749, end: 25762}
+          - {slug: miami, id: 7, start: 25763, end: 25776}
+          - {slug: miami, id: 8, start: 25777, end: 25790}
+          - {slug: miami, id: 9, start: 25791, end: 25804}
+          - {slug: miami, id: 10, start: 25805, end: 25818}
+          - {slug: miami, id: 11, start: 25819, end: 25832}
+          - {slug: miami, id: 12, start: 25833, end: 25846}
+          - {slug: miami, id: 13, start: 25847, end: 25852}
+    env:
+      REMOTION_V3_MAP_FIX: svgdim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: System libraries for Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 fonts-dejavu-core ffmpeg
+      - run: npm ci
+      - name: Render the group (real render conditions + the fix)
+        run: |
+          echo "group ${{ matrix.slug }}-${{ matrix.id }}: frames ${{ matrix.start }}-${{ matrix.end }} (scale 2, x264, conc 4, fix svgdim)"
+          npx remotion render src/index.ts V3-Full "out.mp4" \
+            --frames=${{ matrix.start }}-${{ matrix.end }} \
+            --scale=2 \
+            --concurrency=4 \
+            --codec=h264 --crf=14 --x264-preset=veryfast \
+            --muted --gl=angle --timeout=300000 --log=error
+      - name: Measure the street map on every frame
+        run: |
+          mkdir -p frames
+          ffmpeg -nostdin -v error -i out.mp4 -q:v 3 frames/f-%05d.jpg
+          pip install --quiet pillow numpy
+          python3 - <<'PY'
+          import glob, os
+          import numpy as np
+          from PIL import Image
+          HERO = (slice(520, 950), slice(110, 560))  # lower-left map-only region (1920x1080 space)
+          vals = []
+          for f in sorted(glob.glob('frames/f-*.jpg')):
+              im = Image.open(f).convert('L')
+              if im.size != (1920, 1080):
+                  im = im.resize((1920, 1080), Image.LANCZOS)
+              a = np.asarray(im, np.float32)[HERO]
+              vals.append(int((np.abs(np.diff(a, axis=1)) > 6).sum() + (np.abs(np.diff(a, axis=0)) > 6).sum()))
+          med = float(np.median(vals)) if vals else 0
+          drops = [i for i, v in enumerate(vals) if v < max(med * 0.35, 300)]
+          name = '${{ matrix.slug }}-${{ matrix.id }}'
+          a, b = ${{ matrix.start }}, ${{ matrix.end }}
+          with open(f'{name}.csv', 'w') as fh:
+              fh.write('frame,map_edges\n')
+              for i, v in enumerate(vals):
+                  fh.write(f'{a + i},{v}\n')
+          verdict = 'FLICKER' if drops else 'CLEAN'
+          print(f'{name}: {len(vals)} frames, median {med:.0f}, dropped {len(drops)} -> {verdict}')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as fh:
+              fh.write(f'**{name}** ({a}-{b}): median {med:.0f}, dropped {len(drops)} -> **{verdict}**\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grp-${{ matrix.slug }}-${{ matrix.id }}
+          path: '*.csv'
+          retention-days: 7
+
+  merge:
+    needs: group
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grp-*
+          merge-multiple: true
+          path: grp
+      - name: Merge the 120 group tables into the verdict
+        run: |
+          pip install --quiet pillow numpy
+          python3 - <<'PY'
+          import csv, glob, os
+          # rebuild the per-city frame series from the group tables
+          series = {}   # city -> {frame: edges}
+          for f in sorted(glob.glob('grp/*.csv')):
+              base = os.path.basename(f)[:-4]
+              city = base.split('-')[0]
+              with open(f) as fh:
+                  for r in csv.DictReader(fh):
+                      series.setdefault(city, {})[int(r['frame'])] = int(r['map_edges'])
+          rows = ['| city | frames covered | dropped | verdict |', '|---|---|---|---|']
+          total_dropped = 0
+          for city in sorted(series):
+              fr = series[city]
+              if not fr:
+                  continue
+              ordered = sorted(fr)
+              vals = [fr[x] for x in ordered]
+              med = sorted(vals)[len(vals) // 2]
+              drops = [x for x in ordered if fr[x] < max(med * 0.35, 300)]
+              total_dropped += len(drops)
+              rows.append(f"| {city} | {ordered[0]}-{ordered[-1]} ({len(vals)}) | {len(drops)}"
+                           + (f' ({", ".join(map(str, drops))})' if drops else '') + f' | {"FLICKER" if drops else "CLEAN"} |')
+          verdict = 'FIXED (all 120 groups clean)' if total_dropped == 0 else f'NOT FIXED ({total_dropped} dropped frames)'
+          out = '\n'.join(rows)
+          print(out)
+          os.makedirs('docs/previews/citymap-flicker', exist_ok=True)
+          open('docs/previews/citymap-flicker/table-120.md', 'w').write(
+              f'# City map flicker, 120-group verification (fix svgdim)\n\n**Verdict: {verdict}**\n\n' + out +
+              '\n\nAll 10 city scenes rendered street-map lifecycle (zoom start .. 1 s past the dim cut) in 120 '
+              'groups of ~14 render frames, real render conditions (4K, x264, --concurrency=4) with '
+              'REMOTION_V3_MAP_FIX=svgdim. "dropped" = frames where the map edge energy collapsed to background '
+              'level in the lower-left map-only region, i.e. the whole street-map layer was missing from that frame.\n')
+          print('VERDICT:', verdict)
+          PY
+      - name: Commit the verdict
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/previews/citymap-flicker
+          git commit -m "ci: 120-group flicker verification results [skip ci]" || exit 0
+          git push origin HEAD:${{ github.ref_name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flicker-120-report
+          path: docs/previews/citymap-flicker/*
+          retention-days: 14

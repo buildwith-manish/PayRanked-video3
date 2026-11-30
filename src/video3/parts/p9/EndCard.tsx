@@ -10,7 +10,8 @@
  *   4 "full"     the last-video card slides in (thumbnail + label "The full ranking"); "video" pulses its rim (the last word)
  * Hold: the scene runs END_TAIL_FRAMES design frames past the clip end (exported) so the last words and a final fade have room; the
  * Part 9 composition adds the same tail and does the fade.
- * public/thumbnail-video2.jpg is referenced here via staticFile and is NOT edited by this repo's tasks: the real thumbnail is dropped in by hand (same file name). CHANNEL_HANDLE comes from video 2.
+ * public/thumbnail-video2.jpg is referenced here via staticFile: the real last-video thumbnail ("US CITIES", the crossed-out
+ * $50K, the red $43,8K of the buying-power ranking) was dropped in under the same file name (map-fix branch).
  * Not rendered: card sizes, thumbnail crop, chip widths and the watermark position are unchecked by eye.
  */
 import React from 'react';
