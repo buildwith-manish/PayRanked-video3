@@ -1,55 +1,47 @@
 name: thumb3
 
-# Manual only. Renders both Thumb3 variants (1280x720) plus 168 px colour and grayscale copies.
+# Manual only. Renders public/thumbnail-video3.jpg (1280x720) + previews; uploads artifact "thumb3".
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   thumb3:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check out
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: video-3
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
-      - name: Check words, figures and contrast
-        run: npx --yes tsx@4.19.2 scripts/thumb3_check.ts
-
-      - name: Render both variants
+      - run: npm ci
+      - name: Install ffmpeg and Pillow
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install pillow
+      - name: Data check and copy check
+        run: |
+          node scripts/check_thumb3_data.mjs
+          npx --yes tsx@4.19.2 scripts/thumb3_check.ts
+      - name: Render thumbnail and previews
         run: |
           mkdir -p out/thumb3
-          for v in strip gap; do
-            full="out/thumb3/thumb3-$v.png"
-            # --scale=1 overrides the 4K default in remotion.config.ts
-            npx remotion still src/index.ts Thumb3 "$full" --props="{\"variant\":\"$v\"}" --scale=1 --log=error
-            ffmpeg -v error -y -i "$full" -vf "scale=168:-1:flags=lanczos" "out/thumb3/thumb3-$v-168.png"
-            ffmpeg -v error -y -i "$full" -vf "scale=168:-1:flags=lanczos,format=gray" "out/thumb3/thumb3-$v-168-gray.png"
-          done
-          for f in out/thumb3/*.png; do
-            echo "$f $(ffprobe -v error -show_entries stream=width,height,pix_fmt -of csv=p=0 "$f")"
-          done
-          test "$(ls out/thumb3/*.png | wc -l)" -eq 6
-          for v in strip gap; do
-            test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "out/thumb3/thumb3-$v.png")" = "1280,720"
-          done
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+          # --scale=1 overrides the 4K default in remotion.config.ts
+          npx remotion still src/index.ts Thumb3 out/thumb3/thumbnail-video3.jpg --image-format=jpeg --jpeg-quality=95 --scale=1 --log=error
+          test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/thumb3/thumbnail-video3.jpg)" = "1280,720"
+          python3 scripts/thumb3_previews.py
+          ls -la out/thumb3
+      - name: Commit thumbnail
+        run: |
+          cp out/thumb3/thumbnail-video3.jpg public/thumbnail-video3.jpg
+          git config user.name "thumb3-ci"; git config user.email "thumb3-ci@users.noreply.github.com"
+          git add public/thumbnail-video3.jpg
+          git diff --cached --quiet || { git commit -m "thumb3: render public/thumbnail-video3.jpg (CI)"; git pull --rebase && git push; }
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
         with:
           name: thumb3
           path: out/thumb3/
