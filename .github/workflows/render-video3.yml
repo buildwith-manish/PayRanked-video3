@@ -162,9 +162,9 @@ jobs:
             SCALE_FLAG="--scale=1"
           fi
 
-          # --concurrency=$(nproc): as many browser tabs as the runner has cores (4 on a public repo, 2 on a private one; Remotion
+          # --concurrency=4: as many browser tabs as the runner has cores (4 on a public repo, 2 on a private one; Remotion
           # refuses more than the core count), so this works whichever the repo is.
-          CONC=$(nproc)
+          CONC=4
           echo "Piece $ID: frames $START-$END at $QUALITY (x264 fast, crf 16, video only, concurrency $CONC)"
           T0=$(date +%s)
           npx remotion render src/index.ts V3-Full "out/clips/chunk-$ID.mp4" \
@@ -251,7 +251,7 @@ jobs:
           mkdir -p out/audio
           echo "audio piece ${{ matrix.piece }}: frames $START-$END of $TOTAL"
           npx remotion render src/index.ts V3-Full "out/audio/a-${{ matrix.piece }}.wav" \
-            --frames=$START-$END --config=remotion.audio.config.ts --codec=wav --concurrency=$(nproc) --log=error
+            --frames=$START-$END --config=remotion.audio.config.ts --codec=wav --concurrency=4 --log=error
           ls -la out/audio
       - name: Upload audio piece
         uses: actions/upload-artifact@v4
