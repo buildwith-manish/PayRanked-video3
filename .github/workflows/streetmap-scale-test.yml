@@ -1,0 +1,110 @@
+# 40 jobs = 10 cities x 4 variants. Each job renders ONE still of V3-StreetMap-Test at the real render scale, to find out whether the
+# map glitch only appears at 4K (--scale=2, the remotion.config.ts default) and not at 1x. preview-streetmap.yml only ever renders at 0.5x.
+#   variants: 1.5 s @ 1x, 1.5 s @ 2x (mid zoom), 2.5 s @ 1x, 2.5 s @ 2x (zoom finished)
+# The `compare` job downsizes each 2x still to 1x, measures how far it is from the 1x still, and writes a table + contact sheet.
+# A big difference for a city = the 2x render is different (broken) there. Starts on a push to this branch, or by hand.
+name: Street map scale test
+on:
+  workflow_dispatch:
+  push:
+    branches: [streetmap-scale-test]
+    paths:
+      - .github/workflows/streetmap-scale-test.yml
+permissions:
+  contents: read
+jobs:
+  still:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    name: city ${{ matrix.idx }} / ${{ matrix.v }}
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix:
+        idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        v: [mid-x1, mid-x2, end-x1, end-x2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: System libraries for Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 fonts-dejavu-core
+      - run: npm ci
+      - name: Render the still
+        run: |
+          case "${{ matrix.v }}" in
+            mid-x1) T=1.5; S=1 ;;
+            mid-x2) T=1.5; S=2 ;;
+            end-x1) T=2.5; S=1 ;;
+            end-x2) T=2.5; S=2 ;;
+          esac
+          # slot = 300 real frames (150 design frames x 2) per city, countdown order; 60 fps
+          FRAME=$(python3 -c "print(${{ matrix.idx }}*300 + round($T*60))")
+          cat > cityname.ts <<'TS'
+          import {countdown} from './src/video3/data';
+          console.log(countdown[Number(process.argv[2])].name.toLowerCase().replace(/\s+/g, '-'));
+          TS
+          CITY=$(npx --yes tsx@4.19.2 cityname.ts ${{ matrix.idx }} | tail -1)
+          mkdir -p out
+          NAME="out/c${{ matrix.idx }}-${CITY}-${{ matrix.v }}.png"
+          echo "city=$CITY frame=$FRAME scale=$S -> $NAME"
+          npx remotion still src/index.ts V3-StreetMap-Test "$NAME" --frame=$FRAME --scale=$S --gl=angle --timeout=300000 --log=info
+      - uses: actions/upload-artifact@v4
+        with:
+          name: still-${{ matrix.idx }}-${{ matrix.v }}
+          path: out/*.png
+          retention-days: 14
+  compare:
+    needs: still
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: still-*
+          merge-multiple: true
+          path: stills
+      - run: pip install pillow numpy
+      - name: Compare 1x against 2x (downsized)
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          import numpy as np
+          from PIL import Image
+          rows, tiles = [], []
+          for a in sorted(glob.glob('stills/c*-mid-x1.png')):
+              base = a[:-len('-mid-x1.png')]
+              m = re.match(r'stills/c(\d+)-(.+)', base)
+              idx, city = int(m.group(1)), m.group(2)
+              res = [city]
+              for ph in ('mid', 'end'):
+                  p1, p2 = f'{base}-{ph}-x1.png', f'{base}-{ph}-x2.png'
+                  if not (os.path.exists(p1) and os.path.exists(p2)):
+                      res.append('missing'); continue
+                  i1 = Image.open(p1).convert('RGB')
+                  i2 = Image.open(p2).convert('RGB').resize(i1.size, Image.LANCZOS)
+                  d = np.abs(np.asarray(i1, dtype=np.int16) - np.asarray(i2, dtype=np.int16)).mean()
+                  res.append(f'{d:.2f}')
+                  tiles.append((city, ph, i1.resize((480, 270)), i2.resize((480, 270))))
+              rows.append(res)
+          out = ['| city | mean diff 1.5 s | mean diff 2.5 s |', '|---|---|---|'] + [f'| {r[0]} | {r[1]} | {r[2]} |' for r in rows]
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n'.join(out) + '\n\nMean absolute pixel difference (0-255) between the 1x still and the 2x still shrunk to 1x. Normal is small (anti-aliasing only). A much bigger value = the 2x render differs.\n')
+          print('\n'.join(out))
+          W, H = 480, 270
+          sheet = Image.new('RGB', (W * 4, H * ((len(tiles) + 1) // 2)), (11, 20, 38))
+          for n, (city, ph, a, b) in enumerate(tiles):
+              r, c = divmod(n, 2)
+              sheet.paste(a, (c * 2 * W, r * H)); sheet.paste(b, (c * 2 * W + W, r * H))
+          sheet.save('sheet.png')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-test-sheet
+          path: |
+            sheet.png
+            stills/*.png
+          retention-days: 14
