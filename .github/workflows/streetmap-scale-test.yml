@@ -11,7 +11,7 @@ on:
     paths:
       - .github/workflows/streetmap-scale-test.yml
 permissions:
-  contents: read
+  contents: write
 jobs:
   still:
     runs-on: ubuntu-latest
@@ -63,6 +63,7 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: still-*
@@ -100,7 +101,17 @@ jobs:
               r, c = divmod(n, 2)
               sheet.paste(a, (c * 2 * W, r * H)); sheet.paste(b, (c * 2 * W + W, r * H))
           sheet.save('sheet.png')
+          os.makedirs('docs/previews/scale-test', exist_ok=True)
+          sheet.convert('RGB').save('docs/previews/scale-test/sheet.jpg', quality=82)
+          open('docs/previews/scale-test/table.md', 'w').write('\n'.join(out) + '\\n')
           PY
+      - name: Commit the table and sheet (so they can be read without downloading artifacts)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/previews/scale-test
+          git commit -m "ci: street map scale test results [skip ci]" || exit 0
+          git push origin HEAD:${{ github.ref_name }}
       - uses: actions/upload-artifact@v4
         with:
           name: scale-test-sheet
