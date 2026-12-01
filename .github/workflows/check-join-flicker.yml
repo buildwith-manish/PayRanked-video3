@@ -1,0 +1,42 @@
+name: check-join-flicker
+
+# Read-only analysis of a finished video: are single-frame drops (flicker) at the joins between pieces, or inside the pieces?
+# Does not render or upload anything. Result in the run log, the summary and the artifact join-flicker.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run id holding the finished video'
+        default: '46614207888'
+      artifact:
+        description: 'Artifact name'
+        default: 'final-video3-mapfixed'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: video
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install --quiet numpy
+      - name: Analyse
+        run: |
+          python3 scripts/check_join_flicker.py "$(ls video/*.mp4 | head -1)" | tee out.txt
+          { echo '### Join vs flicker'; echo '```json'; cat join_flicker.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: join-flicker
+          path: join_flicker.json
+          retention-days: 7
