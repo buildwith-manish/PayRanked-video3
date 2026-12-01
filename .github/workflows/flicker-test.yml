@@ -1,7 +1,8 @@
 name: flicker-test
 
 # Renders ONE stretch of the Philadelphia map scene (default frames 5900-6060) at the real settings (4K, concurrency 4) in 5 variants,
-# each repeated 3 times as separate jobs (15 jobs): control (no mapFix at all), noblend, nobackdrop, nograin, and all three off together.
+# each repeated 3 times, and every repeat is cut into 7 short chunks (5 x 3 x 7 = 105 short jobs, 1 frame of overlap on each side so no
+# cut hides a drop; only the real frames of a chunk are counted). Variants: control (no mapFix at all), noblend, nobackdrop, nograin, and all three off together.
 # A merge job adds the repeats up and prints ONE line per variant (control included):
 #   FLICKER <variant>: N flicker frames over 3 repeats of M frames; [frame numbers]
 # as annotations and in the run summary. Nothing is committed or uploaded.
@@ -18,9 +19,11 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 40
       matrix:
         variant: [control, noblend, nobackdrop, nograin, noblend-nobackdrop-nograin]
         rep: [1, 2, 3]
+        chunk: [0, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,19 +35,21 @@ jobs:
       - name: Render and measure
         run: |
           mkdir -p out
-          R='${{ inputs.frames }}'; S=${R%-*}; E=${R#*-}
+          R='${{ inputs.frames }}'; S0=${R%-*}; E0=${R#*-}; N=$((E0-S0+1)); PER=$(( (N+6)/7 ))
+          s=$((S0 + ${{ matrix.chunk }}*PER)); e=$((s+PER-1)); [ $e -gt $E0 ] && e=$E0
           V='${{ matrix.variant }}'
+          if [ $s -gt $E0 ]; then echo "{\"variant\":\"$V\",\"counted\":0,\"rendered\":0,\"hits\":[]}" | tee out/res.json; exit 0; fi
           if [ "$V" = "control" ]; then
             PROPS=""                                  # control: no mapFix prop at all
           else
             MAPFIX="${V//-/,}"
             PROPS="--props={\"mapFix\":\"$MAPFIX\"}"
           fi
-          npx remotion render src/index.ts V3-Full out/t.mp4 --frames=$S-$E --muted --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=4 --log=error $PROPS
-          python3 scripts/flicker_metric_chunk.py out/t.mp4 "$V" $S $S $E | tee out/res.json
+          npx remotion render src/index.ts V3-Full out/t.mp4 --frames=$((s-1))-$((e+1)) --muted --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=4 --log=error $PROPS
+          python3 scripts/flicker_metric_chunk.py out/t.mp4 "$V" $((s-1)) $s $e | tee out/res.json
       - uses: actions/upload-artifact@v4
         with:
-          name: res-${{ matrix.variant }}-${{ matrix.rep }}
+          name: res-${{ matrix.variant }}-${{ matrix.rep }}-${{ matrix.chunk }}
           path: out/res.json
           retention-days: 2
 
@@ -62,15 +67,15 @@ jobs:
           python3 - <<'PY'
           import glob, json, os
           order = ['control', 'noblend', 'nobackdrop', 'nograin', 'noblend-nobackdrop-nograin']
-          agg = {v: {'reps': 0, 'counted': 0, 'hits': []} for v in order}
+          agg = {v: {'chunks': 0, 'counted': 0, 'hits': []} for v in order}
           for f in sorted(glob.glob('res/*/res.json')):
               r = json.loads(open(f).read().strip().splitlines()[-1])
-              a = agg.setdefault(r['variant'], {'reps': 0, 'counted': 0, 'hits': []})
-              a['reps'] += 1; a['counted'] += r['counted']; a['hits'] += r['hits']
+              a = agg.setdefault(r['variant'], {'chunks': 0, 'counted': 0, 'hits': []})
+              a['chunks'] += 1; a['counted'] += r['counted']; a['hits'] += r['hits']
           lines = []
           for v in order:
               a = agg[v]
-              lines.append(f"FLICKER {v}: {len(a['hits'])} flicker frames over {a['reps']} of 3 repeats ({a['counted']} frames); {sorted(a['hits'])}")
+              lines.append(f"FLICKER {v}: {len(a['hits'])} flicker frames over 3 repeats ({a['chunks']} of 21 chunks reported, {a['counted']} frames counted); {sorted(a['hits'])}")
           for l in lines:
               print(l); print(f'::notice title=flicker::{l}')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as s:
