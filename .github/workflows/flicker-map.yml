@@ -1,15 +1,15 @@
 name: flicker-map
 
-# Which map effect causes the dropped frames? Philadelphia's dim window (default 5998-6060) is cut into 7 small chunks per variant
-# (7 variants x 7 chunks = 49 short jobs, max 40 at once), each rendered at the real settings (4K, concurrency 4) with 1 frame of
+# Does waiting for the map raster remove the dropped frames (same pixels, no quality change)? Philadelphia's map window (default 5900-6060) is cut into 7 small chunks per variant
+# (5 variants x 7 chunks = 35 short jobs), each rendered at the real settings (4K, concurrency 4) with 1 frame of
 # overlap on each side so no frame is missed at a cut. A final job adds the chunks up: one line per variant,
-# "FLICKER <variant>: N of 63 frames", as annotations and in the run summary. Variants switch off one map effect (src/video3/fx.ts).
+# "FLICKER <variant>: N of 63 frames", as annotations and in the run summary. Variants: nowait = the old behaviour (controls), wait0 = two paints per map frame, wait100/wait300 = plus that many ms (src/video3/map/rasterWait.ts).
 on:
   workflow_dispatch:
     inputs:
       frames:
         description: 'Frame range of V3-Full'
-        default: '5998-6060'
+        default: '5900-6060'
 
 jobs:
   test:
@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       max-parallel: 40
       matrix:
-        variant: [control, control2, noedge, noglow, noreveal, nomask, noedge-noglow-noreveal-nomask]
+        variant: [control-nowait, control2-nowait, wait0, wait100, wait300]
         chunk: [0, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4

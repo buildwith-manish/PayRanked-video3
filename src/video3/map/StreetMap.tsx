@@ -38,6 +38,7 @@
  */
 import React, {useId, useMemo} from 'react';
 import {fx} from '../fx';
+import {useRasterWait} from './rasterWait';
 import {DESIGN_FPS, useDesignFrame} from '../../clock';
 import {C} from '../../theme';
 import {DOCK3, DRIFT3, EASE3, FONT3, FOOTER_STRIP3, HERO_ZONE3, MOTION3, ROLE3, STREETMAP_DIM3, TYPE3, cardStyle3} from '../system3';
@@ -391,6 +392,7 @@ export interface StreetMapProps {
 export const DOCK_FROM = {x: DOCK3.left + DOCK3.width / 2, y: DOCK3.top + DOCK3.height / 2, scale: Math.min(DOCK3.width / VB_W, DOCK3.height / VB_H)} as const;
 
 export const StreetMap: React.FC<StreetMapProps> = ({cityId, at, dur = 66, gapPct, from, metroLabel, dim = false, dimAt, dimFrames = 18, labelStyle, style}) => {
+  useRasterWait();
   const cam = useCamera(cityId, at, dur, from);
   const dimP = dim ? 1 : dimAt !== undefined ? smooth((cam.f - dimAt) / dimFrames) : 0;
   const layerOp = lerp(1, DIM.opacity, dimP);
