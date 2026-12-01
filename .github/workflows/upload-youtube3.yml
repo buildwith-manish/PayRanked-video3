@@ -78,6 +78,7 @@ jobs:
           import glob, json, os, re, sys, tempfile, urllib.request
           from google.oauth2.credentials import Credentials
           from googleapiclient.discovery import build
+          from google.auth.exceptions import RefreshError
           from googleapiclient.errors import HttpError
           from googleapiclient.http import MediaFileUpload
 
@@ -103,6 +104,9 @@ jobs:
           # 2. Read the old video's details
           try:
               items = yt.videos().list(part='snippet,status', id=old_id).execute().get('items', [])
+          except RefreshError as e:
+              fail('YOUTUBE_REFRESH_TOKEN is expired or revoked (%s). Create a new refresh token with the youtube.upload AND youtube.readonly scopes and replace the secret. '
+                   'If the Google Cloud OAuth consent screen is in Testing mode, tokens last only 7 days: set it to In production.' % e)
           except HttpError as e:
               if e.resp.status in (401, 403):
                   fail('Cannot read the old video (%s). The refresh token needs the youtube.readonly (or youtube) scope, not only youtube.upload: '
