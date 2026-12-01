@@ -12,7 +12,9 @@ name: Render Video 3
 # (intro sound + voice + music + SFX) as `audio_chunks` parallel WAV pieces (--frames range, remotion.audio.config.ts); in the
 # `concat` job every piece is cut to exactly its frames (800 samples each), joined sample-exactly, and mixed in once at -14 LUFS.
 #
-# Quality: 4K (the 2x scale from remotion.config.ts), 60 fps, motion blur on, h264 crf 16, x264 preset fast, bt709.
+# Quality: 1440p by default (scale 4/3 of the 1920x1080 composition = 2560x1440), 60 fps, motion blur on, h264 crf 16, x264 preset fast, bt709.
+# 4K (the 2x scale from remotion.config.ts) is still available as quality=4K, but the street-map scenes flicker in 4K and not in 1440p
+# (flicker-1440 test), so 1440p is the default. map_fix=noblend (default) is the same render-time switch the clean 1440p test used.
 # A failed piece does not stop the others (fail-fast: false); use "Re-run failed jobs" and only the failed pieces render again.
 # Or start a NEW run and put the old run id in `resume_from_run`: pieces and the soundtrack that already exist there are reused
 # (artifacts are kept 7 days), only the missing ones are rendered, then everything is joined again.
@@ -21,9 +23,13 @@ on:
   workflow_dispatch:
     inputs:
       quality:
-        description: 'Quality (4K or 1080p)'
+        description: 'Quality (1440p, 4K or 1080p). 4K flickers on the street-map scenes, so 1440p is the default'
         required: false
-        default: '4K'
+        default: '1440p'
+      map_fix:
+        description: 'Render-time switch(es) passed to every piece as the mapFix prop (comma separated, e.g. noblend). Empty = none'
+        required: false
+        default: 'noblend'
       chunk_frames:
         description: 'Frames per piece (270 = 4.5 s, about 130 pieces; smaller = better balance but more setup overhead; max 256 pieces)'
         required: false
@@ -177,7 +183,13 @@ jobs:
           SCALE_FLAG=""
           if [ "$QUALITY" = "1080p" ]; then
             SCALE_FLAG="--scale=1"
+          elif [ "$QUALITY" = "1440p" ]; then
+            # the exact double 4/3: 1920 x 1.3333333333333333 = 2560 (a shorter 1.3333333 fails Remotion 4.0.250's even-dimension check)
+            SCALE_FLAG="--scale=1.3333333333333333"
           fi
+          PROPS_FLAG=""
+          MAPFIX="${{ inputs.map_fix }}"
+          if [ -n "$MAPFIX" ]; then PROPS_FLAG="--props={\"mapFix\":\"$MAPFIX\"}"; fi
 
           # --concurrency=4: as many browser tabs as the runner has cores (4 on a public repo, 2 on a private one; Remotion
           # refuses more than the core count), so this works whichever the repo is.
@@ -193,8 +205,12 @@ jobs:
             --muted \
             --concurrency=$CONC \
             --log=error \
-            $SCALE_FLAG
+            $SCALE_FLAG $PROPS_FLAG
           T1=$(date +%s)
+          if [ "$QUALITY" = "1440p" ]; then
+            SZ=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "out/clips/chunk-$ID.mp4")
+            [ "$SZ" = "2560x1440" ] || { echo "ERROR: piece $ID is $SZ, expected 2560x1440"; exit 1; }
+          fi
 
           # Validate the piece: duration = frames / 60, and not a stub file
           FRAMES=$(( END - START + 1 ))
