@@ -13,8 +13,9 @@ on:
         description: 'Render run id (digits from .../actions/runs/<ID>)'
         required: true
       copy_from:
-        description: 'Old video to copy details from: share link, watch link, Studio link or the 11-character id'
-        required: true
+        description: 'Optional: old video to copy details from (share link, watch link, Studio link or id). Empty = upload with the title / description you type, or a draft title'
+        required: false
+        default: ''
       artifact:
         description: 'Artifact name of the finished video'
         default: 'final-video3'
@@ -88,37 +89,37 @@ jobs:
           if not os.environ.get('CLIENT_SECRET') or not os.environ.get('REFRESH_TOKEN'):
               fail('YouTube secrets are not set')
 
-          # 1. The old video id from any kind of link (or the bare id)
+          # 1. The old video id from any kind of link (or the bare id); empty = no copy
           raw = os.environ['COPY_FROM'].strip()
-          m = (re.search(r'(?:v=|youtu\.be/|/shorts/|/video/|/embed/|/live/)([A-Za-z0-9_-]{11})', raw)
-               or re.fullmatch(r'([A-Za-z0-9_-]{11})', raw))
-          if not m:
-              fail('copy_from: cannot find an 11-character video id in "%s". Use the share link, the watch link or the id.' % raw)
-          old_id = m.group(1)
-
           cs = json.loads(os.environ['CLIENT_SECRET']); info = cs.get('installed', cs.get('web', {}))
           creds = Credentials(None, refresh_token=os.environ['REFRESH_TOKEN'], token_uri='https://oauth2.googleapis.com/token',
                               client_id=info['client_id'], client_secret=info['client_secret'])
           yt = build('youtube', 'v3', credentials=creds)
-
-          # 2. Read the old video's details
-          try:
-              items = yt.videos().list(part='snippet,status', id=old_id).execute().get('items', [])
-          except RefreshError as e:
-              fail('YOUTUBE_REFRESH_TOKEN is expired or revoked (%s). Create a new refresh token with the youtube.upload AND youtube.readonly scopes and replace the secret. '
-                   'If the Google Cloud OAuth consent screen is in Testing mode, tokens last only 7 days: set it to In production.' % e)
-          except HttpError as e:
-              if e.resp.status in (401, 403):
-                  fail('Cannot read the old video (%s). The refresh token needs the youtube.readonly (or youtube) scope, not only youtube.upload: '
-                       'authorize again with that scope and replace the YOUTUBE_REFRESH_TOKEN secret. Details: %s' % (old_id, e))
-              raise
-          if not items:
-              fail('copy_from: video %s not found (wrong id, deleted, or it belongs to another channel than this token)' % old_id)
-          old = items[0]; osn = old['snippet']; ost = old['status']
-          print('copying details from "%s" (%s)' % (osn.get('title'), old_id))
+          osn, ost, old_id = {}, {}, None
+          if raw:
+              m = (re.search(r'(?:v=|youtu\.be/|/shorts/|/video/|/embed/|/live/)([A-Za-z0-9_-]{11})', raw)
+                   or re.fullmatch(r'([A-Za-z0-9_-]{11})', raw))
+              if not m:
+                  fail('copy_from: cannot find an 11-character video id in "%s". Use the share link, the watch link or the id.' % raw)
+              old_id = m.group(1)
+              # 2. Read the old video's details
+              try:
+                  items = yt.videos().list(part='snippet,status', id=old_id).execute().get('items', [])
+              except RefreshError as e:
+                  fail('YOUTUBE_REFRESH_TOKEN is expired or revoked (%s). Create a new refresh token with the youtube.upload AND youtube.readonly scopes and replace the secret. '
+                       'If the Google Cloud OAuth consent screen is in Testing mode, tokens last only 7 days: set it to In production.' % e)
+              except HttpError as e:
+                  if e.resp.status in (401, 403):
+                      fail('Cannot read the old video (%s). The refresh token needs the youtube.readonly (or youtube) scope, not only youtube.upload: '
+                           'authorize again with that scope and replace the YOUTUBE_REFRESH_TOKEN secret. Details: %s' % (old_id, e))
+                  raise
+              if not items:
+                  fail('copy_from: video %s not found (wrong id, deleted, or it belongs to another channel than this token)' % old_id)
+              osn = items[0]['snippet']; ost = items[0]['status']
+              print('copying details from "%s" (%s)' % (osn.get('title'), old_id))
 
           # 3. New snippet and status: copy, then apply the optional overrides
-          title = os.environ['TITLE'].strip() or osn.get('title', '')
+          title = os.environ['TITLE'].strip() or osn.get('title', '') or 'PayRanked Video 3 (draft)'
           desc = os.environ['DESC'].replace('\\n', '\n') if os.environ['DESC'].strip() else osn.get('description', '')
           tags = [t.strip() for t in os.environ['TAGS'].split(',') if t.strip()] if os.environ['TAGS'].strip() else osn.get('tags', [])
           if not title or len(title) > 100:
@@ -145,7 +146,7 @@ jobs:
           print('UPLOADED https://www.youtube.com/watch?v=' + new_id, 'privacy', status['privacyStatus'])
 
           # 5. Copy the old thumbnail (a failure here does not undo the upload)
-          if os.environ.get('COPY_THUMB', 'true') == 'true':
+          if old_id and os.environ.get('COPY_THUMB', 'true') == 'true':
               try:
                   th = osn.get('thumbnails', {})
                   url = next((th[k]['url'] for k in ('maxres', 'standard', 'high') if k in th), None)
