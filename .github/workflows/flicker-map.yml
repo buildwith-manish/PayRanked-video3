@@ -1,8 +1,9 @@
 name: flicker-map
 
-# Which map effect causes the dropped frames? Renders Philadelphia's dim window (default 5998-6060, where drops were measured) at the
-# real settings (4K, concurrency 4) once per variant, plus an UNCHANGED control, and counts single-frame flicker (A-B-A).
-# Variants switch off one map effect each (see src/video3/fx.ts). Result = annotations "FLICKER <variant>: N flicker frames".
+# Which map effect causes the dropped frames? Philadelphia's dim window (default 5998-6060) is cut into 7 small chunks per variant
+# (7 variants x 7 chunks = 49 short jobs, max 40 at once), each rendered at the real settings (4K, concurrency 4) with 1 frame of
+# overlap on each side so no frame is missed at a cut. A final job adds the chunks up: one line per variant,
+# "FLICKER <variant>: N of 63 frames", as annotations and in the run summary. Variants switch off one map effect (src/video3/fx.ts).
 on:
   workflow_dispatch:
     inputs:
@@ -13,11 +14,13 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 40
       matrix:
         variant: [control, control2, noedge, noglow, noreveal, nomask, noedge-noglow-noreveal-nomask]
+        chunk: [0, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,10 +29,45 @@ jobs:
           cache: npm
       - run: npm ci
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install numpy
-      - name: Render and measure
+      - name: Render and measure this chunk
         run: |
           mkdir -p out
+          R='${{ inputs.frames }}'; S=${R%-*}; E=${R#*-}; N=$((E-S+1)); PER=$(( (N+6)/7 ))
+          s=$((S + ${{ matrix.chunk }}*PER)); e=$((s+PER-1)); [ $e -gt $E ] && e=$E
+          if [ $s -gt $E ]; then echo "empty chunk"; echo '{"variant":"${{ matrix.variant }}","counted":0,"rendered":0,"hits":[]}' > out/res.json; exit 0; fi
           V='${{ matrix.variant }}'; MAPFIX="${V//-/,}"
-          npx remotion render src/index.ts V3-Full out/t.mp4 --frames=${{ inputs.frames }} --muted --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=4 --log=error "--props={\"mapFix\":\"$MAPFIX\"}"
-          python3 scripts/flicker_metric_map.py out/t.mp4 ${{ matrix.variant }} | tee out/result.txt
-          echo "::notice title=flicker ${{ matrix.variant }}::$(cat out/result.txt)"
+          npx remotion render src/index.ts V3-Full out/t.mp4 --frames=$((s-1))-$((e+1)) --muted --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=4 --log=error "--props={\"mapFix\":\"$MAPFIX\"}"
+          python3 scripts/flicker_metric_chunk.py out/t.mp4 "$V" $((s-1)) $s $e | tee out/res.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: res-${{ matrix.variant }}-${{ matrix.chunk }}
+          path: out/res.json
+          retention-days: 2
+
+  merge:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: res-*
+          merge-multiple: false
+          path: res
+      - name: Add the chunks up
+        run: |
+          python3 - <<'PY'
+          import glob, json, collections
+          t = collections.defaultdict(lambda: {'counted': 0, 'hits': [], 'chunks': 0})
+          for p in glob.glob('res/*/res.json'):
+              r = json.loads(open(p).read().strip().splitlines()[-1])
+              v = t[r['variant']]; v['counted'] += r['counted']; v['hits'] += r['hits']; v['chunks'] += 1
+          lines = ['| variant | chunks | flicker frames | which |', '|---|---|---|---|']
+          for k in sorted(t):
+              v = t[k]; h = sorted(v['hits'])
+              msg = f"FLICKER {k}: {len(h)} of {v['counted']} frames ({v['chunks']}/7 chunks); {h[:20]}"
+              print(f"::notice title=flicker {k}::{msg}")
+              lines.append(f"| {k} | {v['chunks']}/7 | {len(h)} of {v['counted']} | {h[:20]} |")
+          open('summary.md', 'w').write('\n'.join(lines) + '\n')
+          PY
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
