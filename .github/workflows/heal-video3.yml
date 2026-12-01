@@ -1,0 +1,260 @@
+name: Heal Video 3
+
+# Self-healing render of the ten street-map windows of video 3 (V3-Full).
+#
+# The map sometimes loses one frame while headless Chrome is still drawing its masks (random, depends on timing, not on the data).
+# Tests could not prevent it, so this workflow repairs it instead, with identical pixels everywhere else:
+#   1. Every piece that touches a map window is rendered again as PNG frames (4K, concurrency 4 = the real settings).
+#   2. Frames where the picture drops for a single frame (differs from both neighbours, which look alike) are found automatically.
+#   3. Only those frames are re-rendered one at a time (no timing race) and checked again, until none is flagged (max 8 tries each).
+#   4. The healed piece is encoded like the originals (h264 crf 16, fast, bt709, 60 fps), and joined with ALL other pieces
+#      and the soundtrack of the original run `source_run` (stream copy, nothing else is re-encoded).
+# Pieces use the same boundaries as render-video3.yml (chunk_frames 270), so they match the original run's pieces one to one.
+# The result is the artifact `final-video3-healed`. Upload it with upload-youtube3 (private by default) after checking it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: 'Run id of a COMPLETE render-video3 run (all video pieces and audio pieces). Default: the successful run of 30 Nov'
+        required: false
+        default: '46409348934'
+      windows:
+        description: 'Map windows in seconds of the final video, padded by 1 s, e.g. 70-77,97-103'
+        required: false
+        default: '70-77,97-103,119-125,142-148,161-167,309-315,334-340,384-390,406-411,427-432'
+      chunk_frames:
+        description: 'Must be the same as the source run (270)'
+        required: false
+        default: '270'
+      audio_chunks:
+        description: 'Must be the same as the source run (40)'
+        required: false
+        default: '40'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      total: ${{ steps.plan.outputs.total }}
+      chunks: ${{ steps.plan.outputs.chunks }}
+      pieces: ${{ steps.plan.outputs.pieces }}
+      aper: ${{ steps.plan.outputs.aper }}
+      acount: ${{ steps.plan.outputs.acount }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Work out the pieces and which ones touch a map window
+        id: plan
+        run: |
+          cat > frames.ts <<'TS'
+          import {V3_FULL_FRAMES} from './src/video3/Full3';
+          console.log(V3_FULL_FRAMES);
+          TS
+          TOTAL=$(npx --yes tsx@4.19.2 frames.ts | tail -1)
+          rm -f frames.ts
+          python3 - "$TOTAL" "${{ inputs.chunk_frames }}" "${{ inputs.audio_chunks }}" "${{ inputs.windows }}" <<'PY'
+          import json, math, os, sys
+          total, chunk, ach, wins = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3] or 40), sys.argv[4]
+          n = min(math.ceil(total / chunk), 256)
+          per = math.ceil(total / n)
+          pieces = []
+          for i in range(n):
+              a = i * per; b = min(a + per - 1, total - 1)
+              if a > total - 1: break
+              pieces.append({"id": i + 1, "start": a, "end": b})
+          rng = [tuple(float(v) for v in r.split('-')) for r in wins.split(',') if r.strip()]
+          touch = [p for p in pieces if any(p["start"] <= hi * 60 and p["end"] >= lo * 60 for lo, hi in rng)]
+          print(f"V3-Full {total} frames; {len(pieces)} pieces; {len(touch)} touch the map windows: {[p['id'] for p in touch]}")
+          aper = math.ceil(total / ach); acount = math.ceil(total / aper)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"total={total}\naper={aper}\nacount={acount}\n")
+              f.write("chunks=" + json.dumps(pieces, separators=(",", ":")) + "\n")
+              f.write("pieces=" + json.dumps(touch, separators=(",", ":")) + "\n")
+          PY
+
+  heal:
+    needs: plan
+    runs-on: ubuntu-latest
+    name: heal ${{ matrix.id }} (frames ${{ matrix.start }}-${{ matrix.end }})
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.pieces) }}
+    steps:
+      - name: Original piece (used to match the colour conversion)
+        uses: actions/download-artifact@v4
+        with:
+          name: clips-chunk-${{ matrix.id }}
+          path: orig
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.source_run }}
+        continue-on-error: true
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install numpy
+      - name: Bundle once (all renders in this job use it)
+        run: npx remotion bundle src/index.ts --out-dir=bundle
+      - name: Render, find dropped frames, re-render only those, encode
+        run: |
+          O=orig/chunk-${{ matrix.id }}.mp4; [ -f "$O" ] || O=''
+          python3 scripts/heal_piece.py ${{ matrix.id }} ${{ matrix.start }} ${{ matrix.end }} $O | tee heal.log
+          python3 - <<'PY'
+          import json, glob, os
+          r = json.load(open(glob.glob('out/heal/report-*.json')[0]))
+          line = '| %d | %d-%d | %d | %d | %d | %s |\n' % (r['id'], r['start'], r['end'], len(r['suspect_first']), len(r['healed']), len(r['still_flagged']), r['colour'])
+          s = os.environ['GITHUB_STEP_SUMMARY']
+          if not os.path.exists(s) or os.path.getsize(s) == 0:
+              open(s, 'a').write('| piece | frames | suspect | healed | still flagged | colour |\n|---|---|---|---|---|---|\n')
+          open(s, 'a').write(line)
+          PY
+          F=out/heal/chunk-${{ matrix.id }}.mp4
+          EXPECTED=$(python3 -c "print(round((${{ matrix.end }} - ${{ matrix.start }} + 1) / 60.0, 3))")
+          ACTUAL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "healed piece: ${ACTUAL}s (expected ${EXPECTED}s)"
+          python3 -c "import sys; sys.exit(0 if abs(float('$ACTUAL') - float('$EXPECTED')) < 0.3 else 1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: healed-chunk-${{ matrix.id }}
+          path: |
+            out/heal/chunk-${{ matrix.id }}.mp4
+            out/heal/report-${{ matrix.id }}.json
+          retention-days: 14
+          overwrite: true
+
+  concat:
+    needs: [plan, heal]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Original pieces
+        uses: actions/download-artifact@v4
+        with:
+          path: all-clips
+          pattern: clips-chunk-*
+          merge-multiple: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.source_run }}
+      - name: Original audio pieces
+        uses: actions/download-artifact@v4
+        with:
+          path: audio-pieces
+          pattern: audio-piece-*
+          merge-multiple: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.source_run }}
+      - name: Healed pieces
+        uses: actions/download-artifact@v4
+        with:
+          path: healed
+          pattern: healed-chunk-*
+          merge-multiple: true
+      - name: Put the healed pieces in
+        run: |
+          ls healed
+          for f in healed/chunk-*.mp4; do cp -f "$f" "all-clips/$(basename "$f")"; done
+          python3 - <<'PY'
+          import glob, json
+          rows = [json.load(open(f)) for f in sorted(glob.glob('healed/report-*.json'))]
+          print('pieces healed:', len(rows))
+          print('suspect frames found :', sum(len(r['suspect_first']) for r in rows))
+          print('healed by re-render  :', sum(len(r['healed']) for r in rows))
+          print('real content (kept)  :', sum(len(r['real_content']) for r in rows))
+          left = [f for r in rows for f in r['still_flagged']]
+          print('still flagged        :', left)
+          if left: print('::warning title=frames still flagged::' + str(left))
+          PY
+      - name: Join the audio pieces sample-exactly
+        run: |
+          mkdir -p audio
+          python3 - "${{ needs.plan.outputs.total }}" "${{ needs.plan.outputs.aper }}" "${{ needs.plan.outputs.acount }}" <<'PY'
+          import sys, wave
+          total, per, count = (int(x) for x in sys.argv[1:4])
+          out = None; written = 0
+          for i in range(1, count + 1):
+              frames = min(per, total - (i - 1) * per)
+              w = wave.open('audio-pieces/a-%d.wav' % i)
+              spf = w.getframerate() // 60
+              if out is None:
+                  out = wave.open('audio/audio.wav', 'wb')
+                  out.setnchannels(w.getnchannels()); out.setsampwidth(w.getsampwidth()); out.setframerate(w.getframerate())
+              want = frames * spf
+              if w.getnframes() < want:
+                  print("::error::audio piece %d too short" % i); sys.exit(1)
+              out.writeframes(w.readframes(want)); written += want
+          out.close()
+          print(f"joined {count} pieces: {written} samples (expected {total * spf})")
+          if written != total * spf: sys.exit(1)
+          PY
+      - name: Join video, mix in the soundtrack
+        env:
+          CHUNKS: ${{ needs.plan.outputs.chunks }}
+          TOTAL: ${{ needs.plan.outputs.total }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          pieces = json.loads(os.environ['CHUNKS'])
+          bad = []; sigs = {}
+          probe = lambda p: subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,profile,level,pix_fmt,width,height,r_frame_rate,color_space,color_primaries,color_transfer', '-of', 'csv=p=0', p], text=True).strip()
+          with open('concat.txt', 'w') as f:
+              for c in pieces:
+                  path = f"all-clips/chunk-{c['id']}.mp4"
+                  want = (c['end'] - c['start'] + 1) / 60.0
+                  try:
+                      got = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], text=True).strip())
+                      sigs[c['id']] = probe(path)
+                  except Exception:
+                      bad.append(f"chunk-{c['id']}: MISSING"); continue
+                  if abs(got - want) > 0.3:
+                      bad.append(f"chunk-{c['id']}: {got:.2f}s, expected {want:.2f}s"); continue
+                  f.write(f"file '{path}'\n")
+          print(len(pieces), 'pieces,', len(pieces) - len(bad), 'good')
+          if bad: print('ERROR:\n  ' + '\n  '.join(bad)); sys.exit(1)
+          kinds = {}
+          for i, s in sigs.items(): kinds.setdefault(s, []).append(i)
+          print('stream signatures:'); [print('  ', k, '->', len(v), 'pieces') for k, v in kinds.items()]
+          open('same_params', 'w').write('1' if len(kinds) == 1 else '0')
+          PY
+          if [ "$(cat same_params)" = "1" ]; then
+            ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c copy -an video_only.mp4
+          else
+            echo "::warning title=stream parameters differ::healed and original pieces are not identical in format; joining with ONE re-encode (crf 12) instead of stream copy"
+            ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c:v libx264 -preset fast -crf 12 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -an video_only.mp4
+          fi
+          V=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video_only.mp4)
+          A=$(ffprobe -v error -show_entries format=duration -of csv=p=0 audio/audio.wav)
+          echo "video ${V}s, soundtrack ${A}s"
+          python3 -c "import sys; sys.exit(0 if abs(float('$V') - float('$A')) < 0.25 else 1)" || { echo "ERROR: lengths differ"; exit 1; }
+          stats=$(ffmpeg -hide_banner -nostats -i audio/audio.wav -af "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json" -f null - 2>&1 | sed -n '/^{/,/^}/p')
+          get() { printf '%s' "$stats" | python3 -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
+          ffmpeg -y -v error -i video_only.mp4 -i audio/audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -ar 48000 \
+            -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$(get input_i):measured_TP=$(get input_tp):measured_LRA=$(get input_lra):measured_thresh=$(get input_thresh):offset=$(get target_offset):linear=true" \
+            -movflags +faststart final_video.mp4
+          ls -la final_video.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-video3-healed
+          path: final_video.mp4
+          retention-days: 14
+          overwrite: true
