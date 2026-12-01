@@ -34,6 +34,10 @@ on:
         description: 'A piece id of heal_run whose report decides the colour conversion'
         required: false
         default: '16'
+      subs_run:
+        description: 'Join only: run id of an earlier Heal Piece Split run whose 45 small clips (sub-N) are finished. Skips all rendering and just runs the join. Empty = render them now'
+        required: false
+        default: ''
       chunk_frames:
         required: false
         default: '270'
@@ -96,6 +100,7 @@ jobs:
 
   heal:
     needs: plan
+    if: ${{ inputs.subs_run == '' }}
     runs-on: ubuntu-latest
     name: sub ${{ matrix.k }} (frames ${{ matrix.start }}-${{ matrix.end }})
     timeout-minutes: 120
@@ -145,6 +150,7 @@ jobs:
 
   concat:
     needs: [plan, heal]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.heal.result == 'success' || needs.heal.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -188,6 +194,8 @@ jobs:
           path: subclips
           pattern: sub-*
           merge-multiple: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.subs_run != '' && inputs.subs_run || github.run_id }}
       - name: Put the healed pieces in
         run: |
           ls healed
