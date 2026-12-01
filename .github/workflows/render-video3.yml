@@ -32,6 +32,10 @@ on:
         description: 'Number of audio pieces rendered in parallel (1 = one single audio render)'
         required: false
         default: '40'
+      redo_seconds:
+        description: 'Video time ranges to re-render slowly (concurrency 1) even if reused, e.g. 85-125 or 85-125,300-320 (seconds of the final video, intro included). Pieces touching these ranges are redone.'
+        required: false
+        default: ''
       resume_from_run:
         description: 'Run id of an earlier run whose finished pieces / soundtrack should be reused (only the missing ones are rendered). Empty = render everything'
         required: false
@@ -123,6 +127,19 @@ jobs:
         id: have
         run: |
           F="out/clips/chunk-${{ matrix.id }}.mp4"
+          # Pieces that touch a redo_seconds range are rendered again (at concurrency 1) and never reused.
+          SLOW=$(python3 - "${{ inputs.redo_seconds }}" ${{ matrix.start }} ${{ matrix.end }} <<'PY'
+          import sys
+          s, a, b = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+          hit = False
+          for r in filter(None, (x.strip() for x in s.split(','))):
+              lo, hi = (float(v) for v in r.split('-'))
+              if a <= hi * 60 and b >= lo * 60: hit = True
+          print('1' if hit else '0')
+          PY
+          )
+          echo "slow=$SLOW" >> "$GITHUB_OUTPUT"
+          [ "$SLOW" = "1" ] && rm -f "$F"
           if [ -f "$F" ] && [ "$(stat -c%s "$F")" -gt 50000 ]; then
             echo "have=true" >> "$GITHUB_OUTPUT"; echo "Reusing $F"
           else
@@ -165,6 +182,7 @@ jobs:
           # --concurrency=4: as many browser tabs as the runner has cores (4 on a public repo, 2 on a private one; Remotion
           # refuses more than the core count), so this works whichever the repo is.
           CONC=4
+          if [ "${{ steps.have.outputs.slow }}" = "1" ]; then CONC=1; fi  # redo_seconds: slow, one tab at a time
           echo "Piece $ID: frames $START-$END at $QUALITY (x264 fast, crf 16, video only, concurrency $CONC)"
           T0=$(date +%s)
           npx remotion render src/index.ts V3-Full "out/clips/chunk-$ID.mp4" \
