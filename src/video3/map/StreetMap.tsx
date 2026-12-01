@@ -194,6 +194,7 @@ const Scene: React.FC<{kind: Kind; cityId: StreetCityId; cam: Cam; hasFrom: bool
   const metroOp = dim || !metro ? 0 : metroOpacity(t) * (1 - dimP);
   const metroGlow = kind === 'glowMajor' && metroOp > 0.001; // the metro glow rides on the major glow layer (blurred copy)
   if (glow && (dim || dimP >= 0.999 || (glowOp < 0.01 && !metroGlow))) return null;
+  if (glow && fx('noglow')) return null; // flicker diagnosis only
 
   // city marker + gap ring (screen space, pinned at P; P is the hero centre once the zoom ends)
   const g = clamp01((gapPct ?? 25) / 100);
@@ -313,11 +314,11 @@ const Scene: React.FC<{kind: Kind; cityId: StreetCityId; cam: Cam; hasFrom: bool
           )}
           {cityOp > 0.001 && (!glow || glowOp > 0.001) && (
             <g transform={cityTransform} opacity={glow ? glowOp : 1}>
-              <g mask={`url(#${id('edge')})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+              <g mask={fx('noedge') ? undefined : `url(#${id('edge')})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
                 {waterLines.length > 0 && <g>{waterLines.map(drawPath)}</g>}
-                <g mask={revealing ? `url(#${id('reveal')})` : undefined}>
+                <g mask={revealing && !fx('noreveal') ? `url(#${id('reveal')})` : undefined}>
                   <g>{roadLines.filter((l) => !l.major).map(drawPath)}</g>
-                  <g mask={`url(#${id('edge2')})`}>{roadLines.filter((l) => l.major).map(drawPath)}</g>
+                  <g mask={fx('noedge') ? undefined : `url(#${id('edge2')})`}>{roadLines.filter((l) => l.major).map(drawPath)}</g>
                 </g>
               </g>
             </g>
