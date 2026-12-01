@@ -1,0 +1,120 @@
+name: flicker-1440
+
+# Is the flicker a resolution problem? Renders the street-map windows 8 and 9 of V3-Full (Phoenix, Los Angeles) at 1440p instead of 4K,
+# everything else as in the real render (mapFix noblend like the healed video, concurrency 4, h264 crf 16), in 40 small jobs:
+#   map 8 Phoenix        frames 23040-23399 (384-390 s), 20 chunks of 18 frames
+#   map 9 Los Angeles    frames 24360-24659 (406-411 s), 20 chunks of 15 frames
+# Every chunk is rendered with 1 frame of overlap on each side so no cut hides a drop; only the real frames of a chunk are counted.
+# The merge job joins the chunks into ONE watchable clip per window (artifacts map8-phoenix-1440p and map9-la-1440p) and prints:
+#   FLICKER 1440p <window>: N flicker frames inside the chunks; merged clip incl. joins: M [frame numbers]
+# as annotations and in the run summary. Nothing is committed or uploaded to YouTube.
+# 1440p = scale 4/3 of the 1920x1080 composition (the exact double 1.3333333333333333 gives 2560x1440; a shorter 1.3333333 would
+# fail the even-dimension check of Remotion 4.0.250).
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix:
+        win: [phoenix, la]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install numpy
+      - name: Render at 1440p and measure
+        run: |
+          set -e
+          mkdir -p out
+          case "${{ matrix.win }}" in
+            phoenix) S0=23040; E0=23399 ;;
+            la)      S0=24360; E0=24659 ;;
+          esac
+          N=$((E0-S0+1)); PER=$(( (N+19)/20 ))
+          s=$((S0 + ${{ matrix.chunk }}*PER)); e=$((s+PER-1))
+          if [ $e -gt $E0 ]; then e=$E0; fi
+          npx remotion render src/index.ts V3-Full out/t.mp4 --frames=$((s-1))-$((e+1)) --muted --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=4 --scale=1.3333333333333333 --log=error '--props={"mapFix":"noblend"}'
+          SZ=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 out/t.mp4)
+          echo "::notice title=size::${{ matrix.win }} chunk ${{ matrix.chunk }} frames $s-$e rendered at $SZ"
+          python3 scripts/flicker_metric_chunk.py out/t.mp4 "1440p-${{ matrix.win }}" $((s-1)) $s $e | tee out/res.json
+          # keep only the real frames s..e as a clip to watch (drops the 1 frame of overlap on each side; forces exactly 2560x1440)
+          ffmpeg -v error -y -i out/t.mp4 -vf "trim=start_frame=1:end_frame=$((e-s+2)),setpts=PTS-STARTPTS,scale=2560:1440:flags=lanczos,format=yuv420p" -r 60 -c:v libx264 -crf 14 -preset fast -an out/clip.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: res-${{ matrix.win }}-${{ matrix.chunk }}
+          path: |
+            out/res.json
+            out/clip.mp4
+          retention-days: 3
+
+  merge:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: res-*
+          path: res
+      - name: Join the chunks and count flicker
+        run: |
+          mkdir -p out
+          python3 - <<'PY'
+          import glob, json, os, subprocess
+          wins = [('phoenix', 'map8-phoenix', 23040, 23399), ('la', 'map9-la', 24360, 24659)]
+          lines, result = [], {}
+          for win, name, S0, E0 in wins:
+              dirs = sorted(glob.glob(f'res/res-{win}-*'), key=lambda d: int(d.rsplit('-', 1)[1]))
+              hits, counted, clips = [], 0, []
+              for d in dirs:
+                  try:
+                      r = json.loads(open(d + '/res.json').read().strip().splitlines()[-1])
+                      hits += r['hits']; counted += r['counted']
+                  except Exception as ex:
+                      print('no result in', d, ex)
+                  if os.path.exists(d + '/clip.mp4'):
+                      clips.append(os.path.abspath(d + '/clip.mp4'))
+              if not clips:
+                  lines.append(f'FLICKER 1440p {name}: no chunks finished'); continue
+              open(f'out/{name}.txt', 'w').write(''.join(f"file '{c}'\n" for c in clips))
+              out = f'out/{name}-1440p.mp4'
+              subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'out/{name}.txt', '-c', 'copy', out], check=True)
+              m = subprocess.run(['python3', 'scripts/flicker_metric_chunk.py', out, 'merged', str(S0), str(S0 + 1), str(E0 - 1)], capture_output=True, text=True).stdout.strip().splitlines()[-1]
+              mh = json.loads(m)['hits']
+              lines.append(f"FLICKER 1440p {name}: {len(hits)} flicker frames inside the chunks ({len(dirs)} of 20 chunks, {counted} frames counted) {sorted(hits)}; merged clip incl. joins: {len(mh)} {sorted(mh)}")
+              result[name] = {'inside_chunks': sorted(hits), 'merged': sorted(mh), 'chunks': len(dirs)}
+          open('out/result.json', 'w').write(json.dumps(result, indent=1))
+          summary = open(os.environ['GITHUB_STEP_SUMMARY'], 'a')
+          summary.write('### flicker-1440 (1440p, mapFix noblend)\n')
+          for l in lines:
+              print(l); print(f'::notice title=flicker-1440::{l}'); summary.write(f'- {l}\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: map8-phoenix-1440p
+          path: out/map8-phoenix-1440p.mp4
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: map9-la-1440p
+          path: out/map9-la-1440p.mp4
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flicker-1440-result
+          path: out/result.json
+          retention-days: 7
+          if-no-files-found: warn
