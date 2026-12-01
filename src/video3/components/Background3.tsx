@@ -7,6 +7,7 @@
  * All numbers inside the content are tabular (a scoped style rule), so counting digits do not jitter.
  * Timing and text of the scenes are untouched. Not rendered: mesh strength and grain visibility are estimates.
  */
+import {fx} from '../fx';
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {useDesignFrame} from '../../clock';
@@ -46,7 +47,7 @@ export const Background3: React.FC<Background3Props> = ({part, reveals = [], tin
   return (
     <Background grid={1} brand={0} drift={false} glowColor={color}>
       {/* gradient mesh, behind the content */}
-      <AbsoluteFill style={{pointerEvents: 'none', mixBlendMode: 'screen'}}>
+      <AbsoluteFill style={{pointerEvents: 'none', mixBlendMode: fx('noblend') ? 'normal' : 'screen'}}>
         <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 1100px 800px at ${20 + 6 * a(0.17)}% ${22 + 5 * a(0.13, 1)}%, ${color}33 0%, transparent 70%)`}} />
         <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 1000px 760px at ${80 + 6 * a(0.15, 2)}% ${78 + 5 * a(0.19, 3)}%, ${color}26 0%, transparent 72%)`}} />
         <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 800px 600px at ${55 + 8 * a(0.11, 4)}% ${48 + 6 * a(0.09, 5)}%, #7DD3FC14 0%, transparent 70%)`}} />
@@ -61,7 +62,7 @@ export const Background3: React.FC<Background3Props> = ({part, reveals = [], tin
       <AbsoluteFill className="v3-nums" style={{transform: `scale(${scale})`, transformOrigin: '50% 50%'}}>{children}</AbsoluteFill>
       {/* soft vignette (fixed) and moving grain over everything */}
       <AbsoluteFill style={{background: BACKDROP3.vignette, pointerEvents: 'none'}} />
-      <AbsoluteFill style={{pointerEvents: 'none', opacity: BACKDROP3.grain.opacity, mixBlendMode: 'overlay', backgroundImage: `url("${GRAIN_SVG}")`, backgroundSize: '240px 240px', backgroundPosition: `${gx}px ${gy}px`}} />
+      <AbsoluteFill style={{pointerEvents: 'none', opacity: fx('nograin') ? 0 : BACKDROP3.grain.opacity, mixBlendMode: fx('noblend') ? 'normal' : 'overlay', backgroundImage: `url("${GRAIN_SVG}")`, backgroundSize: '240px 240px', backgroundPosition: `${gx}px ${gy}px`}} />
     </Background>
   );
 };

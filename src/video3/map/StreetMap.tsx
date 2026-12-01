@@ -37,10 +37,7 @@
  * screen px while the paths are in metres, so a per-path dash trace would depend on the zoom. The radial reveal is exact.
  */
 import React, {useId, useMemo} from 'react';
-import {getInputProps} from 'remotion';
-
-/** Flicker diagnosis only (render-time input prop mapFix: 'gopacity' | 'nomask'); unset = unchanged behaviour. */
-const MAPFIX = String((getInputProps() as {mapFix?: string}).mapFix ?? '');
+import {fx} from '../fx';
 import {DESIGN_FPS, useDesignFrame} from '../../clock';
 import {C} from '../../theme';
 import {DOCK3, DRIFT3, EASE3, FONT3, FOOTER_STRIP3, HERO_ZONE3, MOTION3, ROLE3, STREETMAP_DIM3, TYPE3, cardStyle3} from '../system3';
@@ -290,7 +287,7 @@ const Scene: React.FC<{kind: Kind; cityId: StreetCityId; cam: Cam; hasFrom: bool
           <stop offset={1} stopColor={ROLE3.gap} stopOpacity={0.34} />
         </radialGradient>
       </defs>
-      <g mask={MAPFIX === 'nomask' ? undefined : `url(#${id('hero')})`} opacity={MAPFIX === 'gopacity' ? layerOp : 1}>
+      <g mask={fx('nomask') ? undefined : `url(#${id('hero')})`} opacity={fx('gopacity') ? layerOp : 1}>
         <g transform={camTransform}>
           {kind === 'crisp' && countryOp > 0.001 && (
             <g opacity={countryOp}>
@@ -398,7 +395,7 @@ export const StreetMap: React.FC<StreetMapProps> = ({cityId, at, dur = 66, gapPc
   const layerOp = lerp(1, DIM.opacity, dimP);
   const common = {cityId, cam, hasFrom: !!from, gapPct, dim, dimP, layerOp};
   return (
-    <div style={{position: 'absolute', left: 0, top: 0, width: FRAME_W, height: FRAME_H, pointerEvents: 'none', opacity: MAPFIX === 'gopacity' ? 1 : layerOp, ...style}}>
+    <div style={{position: 'absolute', left: 0, top: 0, width: FRAME_W, height: FRAME_H, pointerEvents: 'none', opacity: fx('gopacity') ? 1 : layerOp, ...style}}>
       {!dim && dimP < 0.999 && <Scene kind="glowMajor" {...common} />}
       {!dim && dimP < 0.999 && <Scene kind="glowMinor" {...common} />}
       <Scene kind="crisp" {...common} />

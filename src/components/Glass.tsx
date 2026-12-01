@@ -1,3 +1,4 @@
+import {fx} from '../video3/fx';
 import React from 'react';
 import {C} from '../theme';
 
@@ -22,8 +23,8 @@ export const Glass: React.FC<{
       )
         .toString(16)
         .padStart(2, '0')} 100%)`,
-      backdropFilter: 'blur(22px) saturate(1.5)',
-      WebkitBackdropFilter: 'blur(22px) saturate(1.5)',
+      backdropFilter: fx('nobackdrop') ? undefined : 'blur(22px) saturate(1.5)',
+      WebkitBackdropFilter: fx('nobackdrop') ? undefined : 'blur(22px) saturate(1.5)',
       boxShadow: [
         'inset 0 1px 0 rgba(255,255,255,0.30)',
         'inset 0 -28px 44px -24px rgba(0,0,0,0.40)',
