@@ -151,22 +151,29 @@ jobs:
         with:
           fetch-depth: 1
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Original pieces
-        uses: actions/download-artifact@v4
-        with:
-          path: all-clips
-          pattern: clips-chunk-*
-          merge-multiple: true
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ inputs.source_run }}
-      - name: Original audio pieces
-        uses: actions/download-artifact@v4
-        with:
-          path: audio-pieces
-          pattern: audio-piece-*
-          merge-multiple: true
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ inputs.source_run }}
+      - name: Original pieces and audio pieces (every artifact by name, paginated)
+        # actions/download-artifact lists only the first 100 artifacts of another run; the source run has 170+ (134 pieces + 40 audio pieces + final),
+        # so a pattern download silently got only part of them. List all pages here and download each one by id.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SRC: ${{ inputs.source_run }}
+        run: |
+          mkdir -p all-clips audio-pieces dl
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${SRC}/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired == false) | select(.name | test("^(clips-chunk|audio-piece)-[0-9]+$")) | "\(.id) \(.name)"' | sort -u -k2 > dl/list.txt
+          echo "artifacts to download: $(wc -l < dl/list.txt) (clips: $(grep -c ' clips-chunk-' dl/list.txt), audio: $(grep -c ' audio-piece-' dl/list.txt))"
+          [ -s dl/list.txt ] || { echo "::error::no clips/audio artifacts found in run ${SRC} (expired or wrong run id)"; exit 1; }
+          fetch() {
+            id="$1"; name="$2"; dir=all-clips; case "$name" in audio-piece-*) dir=audio-pieces;; esac
+            for try in 1 2 3; do
+              gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > "dl/${name}.zip" 2>/dev/null && unzip -oq "dl/${name}.zip" -d "$dir" && rm -f "dl/${name}.zip" && return 0
+              sleep 3
+            done
+            echo "::error::could not download ${name}"; return 1
+          }
+          export -f fetch; export GITHUB_REPOSITORY
+          cat dl/list.txt | xargs -P 6 -L 1 bash -c 'fetch "$0" "$1"'
+          echo "all-clips: $(ls all-clips | wc -l) files, audio-pieces: $(ls audio-pieces | wc -l) files"
       - name: Healed pieces of the earlier run
         uses: actions/download-artifact@v4
         with:
