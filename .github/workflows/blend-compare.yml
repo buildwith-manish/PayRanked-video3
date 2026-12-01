@@ -1,0 +1,55 @@
+name: blend-compare
+
+# How much does turning the background blend modes off (mapFix noblend: glow mesh screen, grain overlay) change the picture? Renders the same frames both ways at the real size,
+# prints the pixel difference and commits the pictures to docs/previews/blend-compare/ (old, new, difference x8).
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: 'Comma-separated V3-Full frames'
+        default: '6030,3000,8800'
+
+permissions:
+  contents: write
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install numpy pillow
+      - name: Render both ways and compare
+        run: |
+          mkdir -p out docs/previews/blend-compare
+          for F in $(echo '${{ inputs.frames }}' | tr ',' ' '); do
+            npx remotion still src/index.ts V3-Full out/old-$F.png --frame=$F --log=error '--props={"mapFix":"nowait"}'
+            npx remotion still src/index.ts V3-Full out/new-$F.png --frame=$F --log=error '--props={"mapFix":"texmask,nowait"}'
+          done
+          python3 - <<'PY'
+          import glob, os
+          import numpy as np
+          from PIL import Image
+          lines = ['| frame | mean abs diff (0-255) | max | pixels differing by more than 8 |', '|---|---|---|---|']
+          for o in sorted(glob.glob('out/old-*.png')):
+              f = o.split('-')[-1][:-4]
+              a = np.asarray(Image.open(o).convert('RGB')).astype(np.int16)
+              b = np.asarray(Image.open(f'out/new-{f}.png').convert('RGB')).astype(np.int16)
+              d = np.abs(a - b).max(2)
+              lines.append(f'| {f} | {d.mean():.3f} | {d.max()} | {(d > 8).mean() * 100:.3f}% |')
+              Image.fromarray(np.clip(d * 8, 0, 255).astype(np.uint8)).resize((960, 540)).save(f'docs/previews/blend-compare/diff8x-{f}.jpg', quality=85)
+              for tag, img in (('old', Image.open(o).convert('RGB')), ('new', Image.open(f'out/new-{f}.png').convert('RGB'))):
+                  img.crop((1440, 810, 2400, 1350)).save(f'docs/previews/blend-compare/crop-{tag}-{f}.png')
+              Image.open(o).convert('RGB').resize((960, 540)).save(f'docs/previews/blend-compare/old-{f}.jpg', quality=88)
+              Image.open(f'out/new-{f}.png').convert('RGB').resize((960, 540)).save(f'docs/previews/blend-compare/new-{f}.jpg', quality=88)
+          open('docs/previews/blend-compare/table.md', 'w').write('\n'.join(lines) + '\n')
+          print('\n'.join(lines))
+          PY
+          cat docs/previews/blend-compare/table.md >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add docs/previews/blend-compare; git commit -m "ci: blend-compare pictures [skip ci]"; git pull -q --rebase origin video-3; git push
