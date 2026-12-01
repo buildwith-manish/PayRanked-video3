@@ -1,7 +1,7 @@
 name: flicker-map
 
 # Does waiting for the map raster remove the dropped frames (same pixels, no quality change)? Philadelphia's map window (default 5900-6060) is cut into 7 small chunks per variant
-# (5 variants x 7 chunks = 35 short jobs), each rendered at the real settings (4K, concurrency 4) with 1 frame of
+# (6 variants x 7 chunks = 42 short jobs), each rendered at the real settings (4K, concurrency 4) with 1 frame of
 # overlap on each side so no frame is missed at a cut. A final job adds the chunks up: one line per variant,
 # "FLICKER <variant>: N of 63 frames", as annotations and in the run summary. Variants: nowait = the old behaviour (controls), wait0 = two paints per map frame, wait100/wait300 = plus that many ms (src/video3/map/rasterWait.ts).
 on:
@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       max-parallel: 40
       matrix:
-        variant: [control-nowait, control2-nowait, wait0, wait100, wait300]
+        variant: [control-nowait, control2-nowait, nomask-noedge-noreveal-nowait, noedge-noglow-noreveal-nomask-nowait, texmask-nowait, texmask]
         chunk: [0, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4

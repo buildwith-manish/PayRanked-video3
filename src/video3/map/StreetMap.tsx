@@ -39,6 +39,7 @@
 import React, {useId, useMemo} from 'react';
 import {fx} from '../fx';
 import {useRasterWait} from './rasterWait';
+import {softMaskUrl, type SoftRect} from './softMask';
 import {DESIGN_FPS, useDesignFrame} from '../../clock';
 import {C} from '../../theme';
 import {DOCK3, DRIFT3, EASE3, FONT3, FOOTER_STRIP3, HERO_ZONE3, MOTION3, ROLE3, STREETMAP_DIM3, TYPE3, cardStyle3} from '../system3';
@@ -243,6 +244,21 @@ const Scene: React.FC<{kind: Kind; cityId: StreetCityId; cam: Cam; hasFrom: bool
       style={{position: 'absolute', left: 0, top: 0, overflow: 'hidden', filter: glow ? `blur(${kind === 'glowMajor' ? BLUR_MAJOR : BLUR_MINOR}px)` : undefined}}
     >
       <defs>
+        {fx('texmask') ? (
+          <>
+            {/* same masks as bitmaps: closed-form blurred rectangles (softMask.ts), no feGaussianBlur */}
+            <mask id={id('hero')} maskUnits="userSpaceOnUse" x={0} y={0} width={FRAME_W} height={FRAME_H}>
+              <image href={softMaskUrl(`hero-${hasFrom}-${heroInset}`, {x: 0, y: 0, w: FRAME_W, h: FRAME_H}, [{x: hero.left + heroInset, y: hero.top + heroInset, w: hero.width - 2 * heroInset, h: hero.height - 2 * heroInset}, ...(hasFrom ? [{x: DOCK3.left, y: DOCK3.top, w: DOCK3.width, h: DOCK3.height}] : [])] as SoftRect[], SCREEN_FEATHER / 3)} x={0} y={0} width={FRAME_W} height={FRAME_H} preserveAspectRatio="none" />
+            </mask>
+            <mask id={id('edge2')} maskUnits="userSpaceOnUse" x={-half.w * 1.3} y={-half.h * 1.3} width={half.w * 2.6} height={half.h * 2.6}>
+              <image href={softMaskUrl(`edge2-${cityId}-${F2}`, {x: -half.w * 1.3, y: -half.h * 1.3, w: half.w * 2.6, h: half.h * 2.6}, [{x: -half.w + F2 / 2, y: -half.h + F2 / 2, w: half.w * 2 - F2, h: half.h * 2 - F2}], F2 / 3)} x={-half.w * 1.3} y={-half.h * 1.3} width={half.w * 2.6} height={half.h * 2.6} preserveAspectRatio="none" />
+            </mask>
+            <mask id={id('edge')} maskUnits="userSpaceOnUse" x={-half.w * 1.3} y={-half.h * 1.3} width={half.w * 2.6} height={half.h * 2.6}>
+              <image href={softMaskUrl(`edge-${cityId}-${F}`, {x: -half.w * 1.3, y: -half.h * 1.3, w: half.w * 2.6, h: half.h * 2.6}, [{x: -half.w + F / 2, y: -half.h + F / 2, w: half.w * 2 - F, h: half.h * 2 - F}], F / 3)} x={-half.w * 1.3} y={-half.h * 1.3} width={half.w * 2.6} height={half.h * 2.6} preserveAspectRatio="none" />
+            </mask>
+          </>
+        ) : (
+          <>
         {/* soft vignette on all four sides of the hero zone (and the dock): a blurred white rectangle used as a mask */}
         <filter id={id('blur')} filterUnits="userSpaceOnUse" x={0} y={0} width={FRAME_W} height={FRAME_H}>
           <feGaussianBlur stdDeviation={SCREEN_FEATHER / 3} />
@@ -266,6 +282,8 @@ const Scene: React.FC<{kind: Kind; cityId: StreetCityId; cam: Cam; hasFrom: bool
         <mask id={id('edge')} maskUnits="userSpaceOnUse" x={-half.w * 1.3} y={-half.h * 1.3} width={half.w * 2.6} height={half.h * 2.6}>
           <rect x={-half.w + F / 2} y={-half.h + F / 2} width={half.w * 2 - F} height={half.h * 2 - F} fill="#fff" filter={`url(#${id('edgeblur')})`} />
         </mask>
+          </>
+        )}
         <radialGradient id={id('grad')} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={rNow}>
           <stop offset={1 - TRACE.feather} stopColor="#fff" />
           <stop offset={1} stopColor="#000" />
