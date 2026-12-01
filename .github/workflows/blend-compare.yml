@@ -29,7 +29,7 @@ jobs:
           mkdir -p out docs/previews/blend-compare
           for F in $(echo '${{ inputs.frames }}' | tr ',' ' '); do
             npx remotion still src/index.ts V3-Full out/old-$F.png --frame=$F --log=error '--props={"mapFix":"nowait"}'
-            npx remotion still src/index.ts V3-Full out/new-$F.png --frame=$F --log=error '--props={"mapFix":"texmask,nowait"}'
+            npx remotion still src/index.ts V3-Full out/new-$F.png --frame=$F --log=error '--props={"mapFix":"noblend,nowait"}'
           done
           python3 - <<'PY'
           import glob, os
