@@ -34,6 +34,7 @@ jobs:
       total: ${{ steps.c.outputs.total }}
       name: ${{ steps.c.outputs.name }}
       still_frames: ${{ steps.c.outputs.still_frames }}
+      stills_only: ${{ steps.c.outputs.stills_only }}
     steps:
       - uses: actions/checkout@v4
       - id: c
@@ -49,15 +50,16 @@ jobs:
           import json, os
           o = os.environ
           if o['EVENT'] == 'workflow_dispatch':
-              v = dict(ref=o['I_REF'], composition=o['I_COMP'], total=o['I_TOTAL'], name=o['I_NAME'], still_frames=o['I_STILLS'])
+              v = dict(ref=o['I_REF'], composition=o['I_COMP'], total=o['I_TOTAL'], name=o['I_NAME'], still_frames=o['I_STILLS'], stills_only='false')
           else:
-              v = json.load(open('docs/short-test.json')); v.setdefault('ref', 'video-3-shorts'); v.setdefault('still_frames', '')
+              v = json.load(open('docs/short-test.json')); v.setdefault('ref', 'video-3-shorts'); v.setdefault('still_frames', ''); v.setdefault('stills_only', 'false')
           with open(o['GITHUB_OUTPUT'], 'a') as f:
               for k, x in v.items(): f.write(f'{k}={x}\n')
           print(v)
           PY
   render:
     needs: config
+    if: ${{ needs.config.outputs.stills_only != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -90,6 +92,7 @@ jobs:
           path: out/chunk-${{ matrix.chunk }}.mp4
   concatenate:
     needs: [config, render]
+    if: ${{ needs.config.outputs.stills_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -115,12 +118,12 @@ jobs:
         with: {node-version: '20', cache: npm}
       - run: npm ci
       - run: |
-          mkdir -p docs/previews/end-card
+          mkdir -p docs/previews/end-card docs/previews/frames
           for F in $(echo "${{ needs.config.outputs.still_frames }}" | tr ',' ' '); do
-            npx remotion still src/index.ts ${{ needs.config.outputs.composition }} docs/previews/end-card/${{ needs.config.outputs.name }}-$F.png --frame=$F --scale=0.5 --log=error
+            npx remotion still src/index.ts ${{ needs.config.outputs.composition }} docs/previews/frames/${{ needs.config.outputs.name }}-$F.png --frame=$F --scale=0.5 --log=error
           done
       - run: |
           git config user.name "github-actions"; git config user.email "actions@github.com"
-          git add docs/previews/end-card
+          git add docs/previews
           git commit -m "ci: end-card previews ${{ needs.config.outputs.name }} [skip ci]" || exit 0
           git pull --rebase origin "${{ needs.config.outputs.ref }}" && git push origin HEAD:"${{ needs.config.outputs.ref }}"
