@@ -125,7 +125,7 @@ jobs:
           python3 - <<'PY'
           import json, glob, os
           r = json.load(open(glob.glob('out/heal/report-*.json')[0]))
-          line = '| %d | %d-%d | %d | %d | %d | %s |\n' % (r['id'], r['start'], r['end'], len(r['suspect_first']), len(r['healed']), len(r['still_flagged']), r['colour'])
+          line = '| %s | %d-%d | %d | %d | %d | %s |\n' % (r['id'], r['start'], r['end'], len(r['suspect_first']), len(r['healed']), len(r['still_flagged']), r['colour'])
           s = os.environ['GITHUB_STEP_SUMMARY']
           if not os.path.exists(s) or os.path.getsize(s) == 0:
               open(s, 'a').write('| piece | frames | suspect | healed | still flagged | colour |\n|---|---|---|---|---|---|\n')

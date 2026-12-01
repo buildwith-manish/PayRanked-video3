@@ -13,7 +13,11 @@ import numpy as np
 
 ID, START, END = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 ORIG = sys.argv[4] if len(sys.argv) > 4 else ''
-N = END - START + 1
+N = END - START + 1                       # frames kept in the output clip
+PAD = int(os.environ.get('HEAL_PAD', '0'))  # extra frames rendered on each side only so edge frames can be judged
+RS = START - PAD
+NT = N + 2 * PAD                            # frames rendered
+FORCE_COLOUR = os.environ.get('HEAL_COLOUR', '').strip()
 SEQ, REDO, OUT = 'out/seq', 'out/redo', 'out/heal'
 W, H = 960, 540
 MAX_ATTEMPTS = int(os.environ.get('HEAL_ATTEMPTS', '8'))
@@ -32,9 +36,9 @@ for d in (SEQ, REDO, OUT):
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
 
 # 1. whole piece as PNG frames
-sh(f'npx remotion render bundle V3-Full {SEQ}/raw --sequence --image-format=png --frames={START}-{END} --concurrency=4 --log=error {PROPS}')
+sh(f'npx remotion render bundle V3-Full {SEQ}/raw --sequence --image-format=png --frames={RS}-{START+N-1+PAD} --concurrency=4 --log=error {PROPS}')
 raw = sorted(glob.glob(f'{SEQ}/raw/*.png'))
-assert len(raw) == N, f'expected {N} frames, got {len(raw)}'
+assert len(raw) == NT, f'expected {NT} frames, got {len(raw)}'
 for i, p in enumerate(raw):
     os.replace(p, f'{SEQ}/f{i:05d}.png')
 
@@ -59,15 +63,15 @@ def d(i, j):
 
 def flagged(i):
     """Single-frame drop at i: both neighbours differ from it, but are alike. Piece edges are checked too, but cannot be judged."""
-    if i < 1 or i > N - 2:
+    if i < 1 or i > NT - 2:
         return False
     a, b = d(i - 1, i), d(i, i + 1)
     return a > THRESH and b > THRESH and d(i - 1, i + 1) < 0.5 * min(a, b)
 
 
-bad = [i for i in range(N) if flagged(i)]
+bad = [i for i in range(NT) if flagged(i)]
 first = list(bad)
-print(f'piece {ID}: {len(bad)} suspect frames of {N}: {[START + i for i in bad]}', flush=True)
+print(f'piece {ID}: {len(bad)} suspect frames of {NT}: {[RS + i for i in bad]}', flush=True)
 
 # 3. re-render suspects one at a time until each one looks right
 history = {i: 0 for i in bad}
@@ -78,7 +82,7 @@ for rnd in range(1, MAX_ATTEMPTS + 1):
     print(f'-- round {rnd}: re-rendering {len(bad)} frames', flush=True)
     nxt = []
     for i in bad:
-        f = START + i
+        f = RS + i
         tmp = f'{REDO}/{f}.png'
         r = subprocess.run(f'npx remotion still bundle V3-Full {tmp} --frame={f} --image-format=png --log=error {PROPS}', shell=True)
         if r.returncode != 0 or not os.path.exists(tmp):
@@ -95,11 +99,11 @@ for rnd in range(1, MAX_ATTEMPTS + 1):
             nxt.append(i)
     bad = nxt
 for i in bad:
-    print(f'::warning title=frame still suspect::piece {ID} frame {START + i} is still flagged after {MAX_ATTEMPTS} tries')
+    print(f'::warning title=frame still suspect::piece {ID} frame {RS + i} is still flagged after {MAX_ATTEMPTS} tries')
 
 # 4. encode, with the colour conversion that matches Remotion's own pieces best
 def encode(vf, out):
-    cmd = ['ffmpeg', '-y', '-v', 'error', '-framerate', '60', '-i', f'{SEQ}/f%05d.png']
+    cmd = ['ffmpeg', '-y', '-v', 'error', '-framerate', '60', '-start_number', str(PAD), '-i', f'{SEQ}/f%05d.png', '-frames:v', str(N)]
     if vf:
         cmd += ['-vf', vf]
     cmd += ['-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-r', '60', '-an', out]
@@ -108,7 +112,9 @@ def encode(vf, out):
 
 CANDS = {'plain': '', 'bt709matrix': 'scale=out_color_matrix=bt709'}
 score = {}
-if ORIG and os.path.exists(ORIG):
+if FORCE_COLOUR in CANDS:
+    score = {FORCE_COLOUR: 0.0}
+elif ORIG and os.path.exists(ORIG) and PAD == 0:
     # compare a few frames that were never suspect, decoded from the original piece and from each candidate
     sample = [i for i in range(5, N - 5, max(1, N // 8)) if i not in first][:6]
     def decode(path, i):
@@ -129,7 +135,7 @@ for name in CANDS:
     try: os.remove(f'{OUT}/try-{name}.mp4')
     except OSError: pass
 probe = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,profile,level,pix_fmt,width,height,r_frame_rate,nb_frames', '-of', 'json', f'{OUT}/chunk-{ID}.mp4'], capture_output=True, text=True).stdout
-rep = {'id': int(ID), 'start': START, 'end': END, 'frames': N, 'suspect_first': [START + i for i in first], 'healed': [START + i for i in first if i not in bad and i not in settled],
-       'real_content': [START + i for i in settled], 'still_flagged': [START + i for i in bad], 'colour': best, 'colour_scores': score, 'probe': json.loads(probe)['streams'][0]}
+rep = {'id': ID, 'start': START, 'end': END, 'frames': N, 'suspect_first': [RS + i for i in first], 'healed': [RS + i for i in first if i not in bad and i not in settled],
+       'real_content': [RS + i for i in settled], 'still_flagged': [RS + i for i in bad], 'colour': best, 'colour_scores': score, 'probe': json.loads(probe)['streams'][0]}
 json.dump(rep, open(f'{OUT}/report-{ID}.json', 'w'), indent=1)
 print(json.dumps(rep))
