@@ -1,0 +1,37 @@
+name: flicker-test
+
+# Renders ONE short stretch of the Philadelphia map scene (4K, concurrency 4) in several variants and counts flicker frames.
+# Result is printed as annotations (FLICKER <variant>: N flicker frames). Nothing is committed or uploaded.
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: 'Frame range of V3-Full to render (default: Philadelphia map, about 100 s)'
+        default: '6060-6229'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, swangle, gopacity, nomask]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install numpy
+      - name: Render and measure
+        run: |
+          mkdir -p out
+          GL=""; PROPS=""
+          [ "${{ matrix.variant }}" = "swangle" ] && GL="--gl=swangle"
+          [ "${{ matrix.variant }}" = "gopacity" ] && PROPS='--props={"mapFix":"gopacity"}'
+          [ "${{ matrix.variant }}" = "nomask" ] && PROPS='--props={"mapFix":"nomask"}'
+          npx remotion render src/index.ts V3-Full out/t.mp4 --frames=${{ inputs.frames }} --muted --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=4 --log=error $GL $PROPS
+          python3 scripts/flicker_metric.py out/t.mp4 ${{ matrix.variant }} | tee out/result.txt
+          echo "::notice title=flicker ${{ matrix.variant }}::$(cat out/result.txt)"
