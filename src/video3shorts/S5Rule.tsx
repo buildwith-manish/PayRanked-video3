@@ -31,8 +31,7 @@ import {
 import {ShortMusic, ShortSfx, ShortVoice, voiceEnv} from './shortAudio';
 import {Captions3} from './Captions3';
 import {S5_TOKENS} from './s5Tokens';
-import {END3_FRAMES} from './EndCard3';
-import {Cta3, EndCardFor, endCues, endFrames, totalFor} from './EndCardFor';
+import {CtaVariant, SHORT_CTA_FRAMES, ShortEndCard, ShortEndCardAudio} from '../video2/short/EndCard';
 
 export {S5_CUT, S5_VOICE_FRAMES, S5_FRAMES} from './s5Timing';
 
@@ -396,15 +395,31 @@ for (let i = 0; i < 6; i++) add(('tick_' + (i % 3)) as SfxName, T.now + i * 8, 0
 add('click', T.rentE1 + 6, 0.35);
 add('pop', T.work - 10, 0.25);
 add('shimmer', T.freedom, 0.3);
-const cuesFor = (cta: Cta3): Cue[] => [...cues, ...endCues(cta, S5_VOICE_FRAMES)].sort((a, b) => a.at - b.at);
-export const S5_CUES: Cue[] = cuesFor('youtube');
-const heroBeatsFor = (cta: Cta3) => cuesFor(cta).filter((c) => c.hero).map((c) => c.at);
+export const S5_CUES: Cue[] = [...cues].sort((a, b) => a.at - b.at); // the end card's own sound is ShortEndCardAudio
+const HERO_BEATS = S5_CUES.filter((c) => c.hero).map((c) => c.at);
 const ENV = voiceEnv(cut.placed);
 
 // ------------------------------------------------------------------------------------------------------------------
 // composition
 // ------------------------------------------------------------------------------------------------------------------
-export const S5Rule: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
+/** The sound of the Short (voice, music, SFX, end-card sound): used by the picture composition and by the sound-only twin (render split). */
+const S5Sound: React.FC<{cta: CtaVariant}> = ({cta}) => (
+  <>
+    <ShortVoice placed={cut.placed} />
+    <ShortMusic env={ENV} heroBeats={HERO_BEATS} totalFrames={S5_FRAMES} />
+    <ShortSfx cues={S5_CUES} env={ENV} />
+    <Sequence from={toReal(S5_VOICE_FRAMES)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name="S5 end card sound">
+      <ShortEndCardAudio variant={cta} />
+    </Sequence>
+  </>
+);
+export const S5Audio: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => (
+  <AbsoluteFill>
+    <S5Sound cta={cta} />
+  </AbsoluteFill>
+);
+
+export const S5Rule: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => (
   <AbsoluteFill style={{backgroundColor: C.navy3}}>
     <Grade>
       <Sequence from={0} durationInFrames={toReal(S5_VOICE_FRAMES)} name="S5 rule">
@@ -419,19 +434,10 @@ export const S5Rule: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
         <Captions3 tokens={S5_TOKENS} />
         <SourceLine />
       </Sequence>
-      <Sequence from={toReal(S5_VOICE_FRAMES)} durationInFrames={toReal(endFrames(cta))} name="S5 end card">
-        <Background mood={1} grid={0.3} glowX={540} glowY={760} brand={0} />
-        <EndCardFor
-          cta={cta}
-          stamp={RULE_STAMP}
-          lines={[`${RULE_STAMP} for the rule`, `${MIAMI_STAMP} for Miami`]}
-          pillText={`${RULE_STAMP} rule \u00B7 ${MIAMI_STAMP} Miami`}
-          badge={RULE_STAMP}
-        />
+      <Sequence from={toReal(S5_VOICE_FRAMES)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name="S5 end card">
+        <ShortEndCard variant={cta} />
       </Sequence>
-      <ShortVoice placed={cut.placed} />
-      <ShortMusic env={ENV} heroBeats={heroBeatsFor(cta)} totalFrames={totalFor(S5_FRAMES, cta)} />
-      <ShortSfx cues={cuesFor(cta)} env={ENV} />
+      <S5Sound cta={cta} />
     </Grade>
   </AbsoluteFill>
 );

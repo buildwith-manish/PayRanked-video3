@@ -3,7 +3,9 @@
  * button tap, the Facebook comment-and-pinned-link tap, and the Instagram bio-link tap. 4 s (SHORT_CTA_SECONDS). Each demo ends
  * on the long video's thumbnail, so the viewer sees exactly what to tap.
  *
- * TODO before publishing: LONG_VIDEO_TITLE and public/thumbnail-video2.jpg are PLACEHOLDERS for the Video 2 title and thumbnail.
+ * LONG_VIDEO_TITLE is the Video 2 title; the thumbnail is public/thumbnail-video3.jpg.
+ * Safe zone (x 60-940, y 220-1500): the demo panel is drawn PANEL_SCALE smaller and 40 px left of centre, so it fills x 104-896 at rest and
+ * still stays inside x 60-940 at the camera push (1.1x about x = 540). The headline starts at y 230.
  */
 import React from 'react';
 import {AbsoluteFill, Img, staticFile} from 'remotion';
@@ -14,7 +16,11 @@ import {Cue} from '../../audio/cues';
 import {glide, ramp, slam, snap, tween} from '../../motion';
 import {Flash} from '../../components/common';
 import {Glass} from '../../components/Glass';
-import {VIDEO2_FRAMES as VIDEO_FRAMES} from '../../timeline2';
+import {toReal} from '../../clock';
+import {PART9_FRAMES} from '../../video3/parts/Part9';
+import {partStartFrame} from '../../video3/layout3';
+// the long video this end card points to is VIDEO 3 here (branch video-3-shorts)
+const VIDEO_FRAMES = (toReal(partStartFrame(9)) + PART9_FRAMES) / 2; // V3_FULL_FRAMES (60 fps) in design frames (30 fps)
 
 export const SHORT_CTA_SECONDS = 4; // 120 design frames
 export const SHORT_CTA_FRAMES = sec(SHORT_CTA_SECONDS);
@@ -40,7 +46,7 @@ const mmss = (frames: number) => {
 /** The channel handle and the long video's title as the real button shows them: on a phone the title is cut with "..." after about 40
  *  characters of this pill, so the full title is kept here and CSS does the cutting. */
 export const CHANNEL_HANDLE = '@PayRanked';
-export const LONG_VIDEO_TITLE = 'Same $50,000 Salary, $6,900 Apart: 10 US Cities Ranked'; // PLACEHOLDER: replace with the real Video 2 title
+export const LONG_VIDEO_TITLE = 'Can One Paycheck Afford Rent in 10 Big U.S. Cities? (Ranked)';
 
 const Y_T = {head: 4, hero: 20, panel: 22, ui: 30, pill: 38, finger: 46, push: 50, tap: 68, open: 71, openEnd: 94, end: 120};
 const Y_CUES: Cue[] = [
@@ -53,6 +59,8 @@ const Y_CUES: Cue[] = [
   {sfx: 'shimmer', at: Y_T.openEnd + 2, gain: 0.22, hero: true}, // a small shimmer as it lands
 ];
 const PANEL_W = 880;
+const PANEL_LEFT = 60; // panel box x 60-940; PANEL_SCALE about its top centre (x 500) makes it x 104-896
+const PANEL_SCALE = 0.9;
 const PANEL_H0 = 330; // the channel block
 const PANEL_H1 = 560; // after the thumbnail opens (16:9 at 800 px wide = 450 px, plus padding)
 
@@ -111,12 +119,12 @@ const YouTubeEndCard: React.FC = () => {
   return (
     <AbsoluteFill style={{background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy2} 55%, ${C.navy3} 100%)`, opacity: fade}}>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: `540px ${640 + PILL_TOP + 42}px`}}>
-        <div style={{position: 'absolute', left: 40, right: 40, top: 200, textAlign: 'center'}}>
+        <div style={{position: 'absolute', left: 40, right: 40, top: 230, textAlign: 'center'}}>
           <Headline start={Y_T.head} />
         </div>
 
         {/* the demo panel: black, like the bottom of a Short */}
-        <div style={{position: 'absolute', left: (1080 - PANEL_W) / 2, top: 640, width: PANEL_W, height: panelH, borderRadius: 40, background: '#000', border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, Y_T.panel, Y_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${0.92 + 0.08 * panelIn})`, overflow: 'hidden'}}>
+        <div style={{position: 'absolute', left: PANEL_LEFT, top: 640, transformOrigin: '50% 0', width: PANEL_W, height: panelH, borderRadius: 40, background: '#000', border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, Y_T.panel, Y_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${(0.92 + 0.08 * panelIn) * PANEL_SCALE})`, overflow: 'hidden'}}>
           {/* channel row: avatar, handle, Subscribe */}
           <div style={{position: 'absolute', left: 40, right: 40, top: 40, display: 'flex', alignItems: 'center', gap: 22, opacity: uiIn * uiOut}}>
             <Img src={staticFile('profile.png')} style={{width: 96, height: 96, borderRadius: 48, objectFit: 'cover', flex: 'none'}} />
@@ -132,7 +140,7 @@ const YouTubeEndCard: React.FC = () => {
               <div style={{fontFamily: F.body, fontWeight: 600, fontSize: 32, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{LONG_VIDEO_TITLE}</div>
             </div>
             {/* the thumbnail, revealed as the pill grows, drifting slowly once it is open */}
-            <Img src={staticFile('thumbnail-video2.jpg')} style={{position: 'absolute', left: 0, top: 0, width: '100%', height: THUMB_H, objectFit: 'cover', opacity: ramp(open, 0.12, 0.6), transform: `scale(${1.02 + 0.05 * drift}) translate(${-6 * drift}px, ${-4 * drift}px)`}} />
+            <Img src={staticFile('thumbnail-video3.jpg')} style={{position: 'absolute', left: 0, top: 0, width: '100%', height: THUMB_H, objectFit: 'cover', opacity: ramp(open, 0.12, 0.6), transform: `scale(${1.02 + 0.05 * drift}) translate(${-6 * drift}px, ${-4 * drift}px)`}} />
             <div style={{position: 'absolute', left: '50%', top: THUMB_H / 2, width: 130, height: 130, marginLeft: -65, marginTop: -65, borderRadius: 65, background: 'rgba(0,0,0,0.55)', border: '4px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: Math.min(1, badge), transform: `scale(${badge})`}}>
               <div style={{width: 0, height: 0, marginLeft: 10, borderTop: '28px solid transparent', borderBottom: '28px solid transparent', borderLeft: '46px solid #fff'}} />
             </div>
@@ -161,7 +169,7 @@ const YouTubeEndCard: React.FC = () => {
 // long video's thumbnail (same morph as the YouTube card). About 3 s of demo inside the 4 s card.
 // ---------------------------------------------------------------------------------------------------------------------
 /** What the link looks like in the pinned comment. Cosmetic: the real link is whatever you paste into the real comment. Edit to match it. */
-export const FB_LINK_TEXT = 'facebook.com/PayRanked/videos';
+export const FB_LINK_TEXT = 'youtu.be/T49MJF818xQ';
 
 const FB_T = {head: 4, hero: 20, panel: 22, ui: 28, bar: 32, finger: 34, push: 36, tap: 46, sheet: 48, sheetEnd: 58, finger2: 54, push2: 56, tap2: 68, open: 71, openEnd: 90, end: 120};
 const FB_CUES: Cue[] = [
@@ -222,11 +230,11 @@ const FacebookEndCard: React.FC = () => {
   return (
     <AbsoluteFill style={{background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy2} 55%, ${C.navy3} 100%)`, opacity: fade}}>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: `540px ${640 + 260}px`}}>
-        <div style={{position: 'absolute', left: 40, right: 40, top: 200, textAlign: 'center'}}>
+        <div style={{position: 'absolute', left: 40, right: 40, top: 230, textAlign: 'center'}}>
           <Headline start={FB_T.head} />
         </div>
 
-        <div style={{position: 'absolute', left: (1080 - PANEL_W) / 2, top: 640, width: PANEL_W, height: panelH, borderRadius: 40, background: FB.bg, border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, FB_T.panel, FB_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${0.92 + 0.08 * panelIn})`, overflow: 'hidden'}}>
+        <div style={{position: 'absolute', left: PANEL_LEFT, top: 640, transformOrigin: '50% 0', width: PANEL_W, height: panelH, borderRadius: 40, background: FB.bg, border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, FB_T.panel, FB_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${(0.92 + 0.08 * panelIn) * PANEL_SCALE})`, overflow: 'hidden'}}>
           {/* stage 1: the page row (avatar, name, Follow) and the comment bar */}
           <div style={{position: 'absolute', left: 40, right: 40, top: 40, display: 'flex', alignItems: 'center', gap: 22, opacity: s1}}>
             <Img src={staticFile('profile.png')} style={{width: 96, height: 96, borderRadius: 48, objectFit: 'cover', flex: 'none'}} />
@@ -257,7 +265,7 @@ const FacebookEndCard: React.FC = () => {
 
           {/* stage 3: ONE element, the link, that stretches into the long video's thumbnail (corners 10 -> 18) */}
           <div style={{position: 'absolute', left: FB_LINK.l + (40 - FB_LINK.l) * open, top: FB_LINK.t + (40 - FB_LINK.t) * open, width: FB_LINK.w + (PILL_W - FB_LINK.w) * open, height: FB_LINK.h + (THUMB_H - FB_LINK.h) * open, borderRadius: 10 + 8 * open, background: '#111', overflow: 'hidden', opacity: ramp(f, FB_T.open, FB_T.open + 3), transform: `scale(${1 + bounce})`, transformOrigin: '50% 50%'}}>
-            <Img src={staticFile('thumbnail-video2.jpg')} style={{position: 'absolute', left: 0, top: 0, width: '100%', height: THUMB_H, objectFit: 'cover', opacity: ramp(open, 0.1, 0.55), transform: `scale(${1.02 + 0.05 * drift}) translate(${-6 * drift}px, ${-4 * drift}px)`}} />
+            <Img src={staticFile('thumbnail-video3.jpg')} style={{position: 'absolute', left: 0, top: 0, width: '100%', height: THUMB_H, objectFit: 'cover', opacity: ramp(open, 0.1, 0.55), transform: `scale(${1.02 + 0.05 * drift}) translate(${-6 * drift}px, ${-4 * drift}px)`}} />
             <div style={{position: 'absolute', left: '50%', top: THUMB_H / 2, width: 130, height: 130, marginLeft: -65, marginTop: -65, borderRadius: 65, background: 'rgba(0,0,0,0.55)', border: '4px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: Math.min(1, badge), transform: `scale(${badge})`}}>
               <div style={{width: 0, height: 0, marginLeft: 10, borderTop: '28px solid transparent', borderBottom: '28px solid transparent', borderLeft: '46px solid #fff'}} />
             </div>
@@ -352,11 +360,11 @@ const InstagramEndCard: React.FC = () => {
   return (
     <AbsoluteFill style={{background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy2} 55%, ${C.navy3} 100%)`, opacity: fade}}>
       <div style={{position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: `540px ${640 + 300}px`}}>
-        <div style={{position: 'absolute', left: 40, right: 40, top: 200, textAlign: 'center'}}>
+        <div style={{position: 'absolute', left: 40, right: 40, top: 230, textAlign: 'center'}}>
           <Headline start={IG_T.head} />
         </div>
 
-        <div style={{position: 'absolute', left: (1080 - PANEL_W) / 2, top: 640, width: PANEL_W, height: panelH, borderRadius: 40, background: IGC.bg, border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, IG_T.panel, IG_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${0.92 + 0.08 * panelIn})`, overflow: 'hidden'}}>
+        <div style={{position: 'absolute', left: PANEL_LEFT, top: 640, transformOrigin: '50% 0', width: PANEL_W, height: panelH, borderRadius: 40, background: IGC.bg, border: '2px solid rgba(232,238,247,0.14)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)', opacity: ramp(f, IG_T.panel, IG_T.panel + 6), transform: `translateY(${(1 - panelIn) * 120}px) scale(${(0.92 + 0.08 * panelIn) * PANEL_SCALE})`, overflow: 'hidden'}}>
           {/* stage 1: the profile. No post / follower / following counts. */}
           <div style={{position: 'absolute', inset: 0, opacity: s1}}>
             <Img src={staticFile('profile.png')} style={{position: 'absolute', left: 40, top: 36, width: 120, height: 120, borderRadius: 60, objectFit: 'cover'}} />
@@ -411,7 +419,7 @@ const InstagramEndCard: React.FC = () => {
                   {/* the newest long video, as the page lists it */}
                   <div style={{position: 'relative', marginTop: 20, width: W, height: 590, borderRadius: 28, overflow: 'hidden', background: '#0c1626', border: '2px solid rgba(255,255,255,0.08)'}}>
                     <div style={{position: 'relative', width: W, height: 450}}>
-                      <Img src={staticFile('thumbnail-video2.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+                      <Img src={staticFile('thumbnail-video3.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
                       <div style={{position: 'absolute', left: 20, top: 20, padding: '6px 18px', borderRadius: 999, background: C.mint, fontFamily: F.body, fontWeight: 700, fontSize: 22, color: '#03150d'}}>Newest</div>
                       <div style={{position: 'absolute', left: 20, bottom: 20, width: 84, height: 84, borderRadius: 42, background: 'rgba(6,13,24,0.72)', border: '2px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
                         <div style={{width: 0, height: 0, marginLeft: 6, borderTop: '17px solid transparent', borderBottom: '17px solid transparent', borderLeft: '28px solid #fff'}} />
@@ -461,4 +469,9 @@ export const ShortEndCard: React.FC<{variant?: CtaVariant}> = ({variant = 'youtu
     {variant === 'youtube' ? <YouTubeEndCard /> : variant === 'social' ? <FacebookEndCard /> : <InstagramEndCard />}
     <LoopFade />
   </AbsoluteFill>
+);
+
+/** Only the SOUND of the end card of a version (its SfxTrack cues, the same ones the cards above play), for the sound-only Shorts (see ShortShell AudioOnlyContext). */
+export const ShortEndCardAudio: React.FC<{variant?: CtaVariant}> = ({variant = 'youtube'}) => (
+  <SfxTrack cues={variant === 'youtube' ? Y_CUES : variant === 'social' ? FB_CUES : IG_CUES} offset={10_000_000} />
 );

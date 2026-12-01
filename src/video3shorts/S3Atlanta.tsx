@@ -30,8 +30,7 @@ import {HoldFrame} from '../video3/components/HoldFrame';
 import {ROLE3, usd} from '../video3/system3';
 import affordability from '../data/affordability.json';
 import {Captions3} from './Captions3';
-import {END3_FRAMES} from './EndCard3';
-import {Cta3, EndCardFor, endCues, endFrames, totalFor} from './EndCardFor';
+import {CtaVariant, SHORT_CTA_FRAMES, ShortEndCard, ShortEndCardAudio} from '../video2/short/EndCard';
 import {ShortMusic, ShortSfx, ShortVoice, voiceEnv} from './shortAudio';
 import {FREEZE, S3_BODY_FRAMES, S3_CUT as cut, S3_FRAMES, T as TF} from './s3Timing';
 import {S3_TOKENS} from './s3Tokens';
@@ -119,9 +118,8 @@ addS('ping', T.atlantaCame, 0.3);
 addS('ping_lo', T.chicago, 0.3);
 addS('riser_short', FREEZE_S, 0.35);
 addS('hit_big', FREEZE_S, 0.55, true);
-const cuesFor = (cta: Cta3): Cue[] => [...cues, ...endCues(cta, S3_BODY_FRAMES)].sort((a, b) => a.at - b.at);
-export const S3_CUES: Cue[] = cuesFor('youtube');
-const heroBeatsFor = (cta: Cta3) => cuesFor(cta).filter((c) => c.hero).map((c) => c.at);
+export const S3_CUES: Cue[] = [...cues].sort((a, b) => a.at - b.at); // the end card's own sound is ShortEndCardAudio
+const HERO_BEATS = S3_CUES.filter((c) => c.hero).map((c) => c.at);
 const ENV = voiceEnv(cut.placed);
 
 /** Beats the picture hangs on, seconds on the Short's clock: card times are chosen, the rest are spoken words. */
@@ -377,7 +375,24 @@ const SourceLine: React.FC = () => {
 
 const FREEZE_REAL = Math.round(FREEZE * 2); // render frames (60 fps)
 
-export const S3Atlanta: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
+/** The sound of the Short (voice, music, SFX, end-card sound): used by the picture composition and by the sound-only twin (render split). */
+const S3Sound: React.FC<{cta: CtaVariant}> = ({cta}) => (
+  <>
+    <ShortVoice placed={cut.placed} />
+    <ShortMusic env={ENV} heroBeats={HERO_BEATS} totalFrames={S3_FRAMES} />
+    <ShortSfx cues={S3_CUES} env={ENV} />
+    <Sequence from={toReal(S3_BODY_FRAMES)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name="S3 end card sound">
+      <ShortEndCardAudio variant={cta} />
+    </Sequence>
+  </>
+);
+export const S3Audio: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => (
+  <AbsoluteFill>
+    <S3Sound cta={cta} />
+  </AbsoluteFill>
+);
+
+export const S3Atlanta: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => (
   <AbsoluteFill style={{backgroundColor: C.navy3}}>
     <Grade>
       <Sequence from={0} durationInFrames={toReal(S3_BODY_FRAMES)} name="S3 body">
@@ -394,17 +409,10 @@ export const S3Atlanta: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
         <Captions3 tokens={S3_TOKENS} />
         <SourceLine />
       </Sequence>
-      <Sequence from={toReal(S3_BODY_FRAMES)} durationInFrames={toReal(endFrames(cta))} name="S3 end card">
-        <Background mood={1} grid={0.3} glowX={540} glowY={760} brand={0} />
-        <EndCardFor
-          cta={cta}
-          stamp={CHAPTER_STAMP}
-          from={CHAPTER_STAMP}
-        />
+      <Sequence from={toReal(S3_BODY_FRAMES)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name="S3 end card">
+        <ShortEndCard variant={cta} />
       </Sequence>
-      <ShortVoice placed={cut.placed} />
-      <ShortMusic env={ENV} heroBeats={heroBeatsFor(cta)} totalFrames={totalFor(S3_FRAMES, cta)} />
-      <ShortSfx cues={cuesFor(cta)} env={ENV} />
+      <S3Sound cta={cta} />
     </Grade>
   </AbsoluteFill>
 );

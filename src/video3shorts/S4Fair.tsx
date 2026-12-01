@@ -30,8 +30,7 @@ import {
 import {ShortMusic, ShortSfx, ShortVoice, voiceEnv} from './shortAudio';
 import {Captions3} from './Captions3';
 import {S4_TOKENS} from './s4Tokens';
-import {END3_FRAMES} from './EndCard3';
-import {Cta3, EndCardFor, endCues, endFrames, totalFor} from './EndCardFor';
+import {CtaVariant, SHORT_CTA_FRAMES, ShortEndCard, ShortEndCardAudio} from '../video2/short/EndCard';
 
 export {S4_CUT, S4_VOICE_FRAMES, S4_FRAMES} from './s4Timing';
 
@@ -489,15 +488,31 @@ add('whoosh_m', C_EXIT, 0.35);
 add('hit_med', T.real, 0.4, true);
 add('chip_0', T.depends, 0.35);
 add('shimmer', T.rentD - 6, 0.25);
-const cuesFor = (cta: Cta3): Cue[] => [...cues, ...endCues(cta, S4_VOICE_FRAMES)].sort((a, b) => a.at - b.at);
-export const S4_CUES: Cue[] = cuesFor('youtube');
-const heroBeatsFor = (cta: Cta3) => cuesFor(cta).filter((c) => c.hero).map((c) => c.at);
+export const S4_CUES: Cue[] = [...cues].sort((a, b) => a.at - b.at); // the end card's own sound is ShortEndCardAudio
+const HERO_BEATS = S4_CUES.filter((c) => c.hero).map((c) => c.at);
 const ENV = voiceEnv(cut.placed);
 
 // ------------------------------------------------------------------------------------------------------------------
 // composition
 // ------------------------------------------------------------------------------------------------------------------
-export const S4Fair: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
+/** The sound of the Short (voice, music, SFX, end-card sound): used by the picture composition and by the sound-only twin (render split). */
+const S4Sound: React.FC<{cta: CtaVariant}> = ({cta}) => (
+  <>
+    <ShortVoice placed={cut.placed} />
+    <ShortMusic env={ENV} heroBeats={HERO_BEATS} totalFrames={S4_FRAMES} />
+    <ShortSfx cues={S4_CUES} env={ENV} />
+    <Sequence from={toReal(S4_VOICE_FRAMES)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name="S4 end card sound">
+      <ShortEndCardAudio variant={cta} />
+    </Sequence>
+  </>
+);
+export const S4Audio: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => (
+  <AbsoluteFill>
+    <S4Sound cta={cta} />
+  </AbsoluteFill>
+);
+
+export const S4Fair: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => (
   <AbsoluteFill style={{backgroundColor: C.navy3}}>
     <Grade>
       <Sequence from={0} durationInFrames={toReal(S4_VOICE_FRAMES)} name="S4 fair">
@@ -511,17 +526,10 @@ export const S4Fair: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
         <Captions3 tokens={CAP_TOKENS} />
         <SourceLine />
       </Sequence>
-      <Sequence from={toReal(S4_VOICE_FRAMES)} durationInFrames={toReal(endFrames(cta))} name="S4 end card">
-        <Background mood={1} grid={0.3} glowX={540} glowY={760} brand={0} />
-        <EndCardFor
-          cta={cta}
-          stamp={LONG_STAMP}
-          from={LONG_STAMP}
-        />
+      <Sequence from={toReal(S4_VOICE_FRAMES)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name="S4 end card">
+        <ShortEndCard variant={cta} />
       </Sequence>
-      <ShortVoice placed={cut.placed} />
-      <ShortMusic env={ENV} heroBeats={heroBeatsFor(cta)} totalFrames={totalFor(S4_FRAMES, cta)} />
-      <ShortSfx cues={cuesFor(cta)} env={ENV} />
+      <S4Sound cta={cta} />
     </Grade>
   </AbsoluteFill>
 );

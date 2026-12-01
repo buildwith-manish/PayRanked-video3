@@ -18,12 +18,11 @@ import {Short2, SHORT2_FRAMES} from './video2/short/Short2';
 import {CityShort, cityShortFrames} from './video2/short/CityShort';
 import {SHORT_W, SHORT_H} from './video2/short/ColdOpenVertical';
 import type {CtaVariant} from './video2/short/EndCard';
-import {S1Hook, S1_FRAMES} from './video3shorts/S1Hook';
-import {S2Miami, S2_FRAMES} from './video3shorts/S2Miami';
-import {S5Rule, S5_FRAMES} from './video3shorts/S5Rule';
-import {S4Fair, S4_FRAMES} from './video3shorts/S4Fair';
-import {S3Atlanta, S3_FRAMES} from './video3shorts/S3Atlanta';
-import {totalFor} from './video3shorts/EndCardFor';
+import {S1Hook, S1Audio, S1_FRAMES} from './video3shorts/S1Hook';
+import {S2Miami, S2Audio, S2_FRAMES} from './video3shorts/S2Miami';
+import {S5Rule, S5Audio, S5_FRAMES} from './video3shorts/S5Rule';
+import {S4Fair, S4Audio, S4_FRAMES} from './video3shorts/S4Fair';
+import {S3Atlanta, S3Audio, S3_FRAMES} from './video3shorts/S3Atlanta';
 import {ComponentSheet3, COMPONENT_SHEET3_FRAMES} from './video3/ComponentSheet';
 import {StreetMapTest, STREETMAP_TEST_FRAMES} from './video3/map/StreetMapTest';
 import {Part1, PART1_FRAMES} from './video3/parts/Part1';
@@ -99,12 +98,32 @@ export const Root: React.FC = () => (
     <Composition id="Video3-Short4" component={S4Fair} durationInFrames={toReal(S4_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
     {/* Video 3 Short 3, Atlanta the twist (clips v3_20 and v3_21, cut): #2 vs 4th worst, stat cards, freedom day, ten-city column held on a "?" */}
     <Composition id="Video3-Short3" component={S3Atlanta} durationInFrames={toReal(S3_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
-    {/* Video 3 Shorts, Facebook versions: same Short, 3.5 s Facebook end card (thumbnail, title, link, "Link in the pinned comment") instead of the 2.5 s YouTube card */}
-    <Composition id="Video3-Short1-Facebook" component={S1Hook} durationInFrames={toReal(totalFor(S1_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
-    <Composition id="Video3-Short2-Facebook" component={S2Miami} durationInFrames={toReal(totalFor(S2_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
-    <Composition id="Video3-Short3-Facebook" component={S3Atlanta} durationInFrames={toReal(totalFor(S3_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
-    <Composition id="Video3-Short4-Facebook" component={S4Fair} durationInFrames={toReal(totalFor(S4_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
-    <Composition id="Video3-Short5-Facebook" component={S5Rule} durationInFrames={toReal(totalFor(S5_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
+    {/* Video 3 Shorts, the other end-card versions (Facebook = 'social', Instagram) and the sound-only twins used by the split render (.github/workflows/render-video3-shorts-fast.yml) */}
+    <Composition id="Video3-Short1-Audio" component={S1Audio} durationInFrames={toReal(S1_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'youtube' as CtaVariant}} />
+    <Composition id="Video3-Short1-Social" component={S1Hook} durationInFrames={toReal(S1_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short1-Audio-Social" component={S1Audio} durationInFrames={toReal(S1_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short1-Instagram" component={S1Hook} durationInFrames={toReal(S1_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
+    <Composition id="Video3-Short1-Audio-Instagram" component={S1Audio} durationInFrames={toReal(S1_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
+    <Composition id="Video3-Short2-Audio" component={S2Audio} durationInFrames={toReal(S2_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'youtube' as CtaVariant}} />
+    <Composition id="Video3-Short2-Social" component={S2Miami} durationInFrames={toReal(S2_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short2-Audio-Social" component={S2Audio} durationInFrames={toReal(S2_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short2-Instagram" component={S2Miami} durationInFrames={toReal(S2_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
+    <Composition id="Video3-Short2-Audio-Instagram" component={S2Audio} durationInFrames={toReal(S2_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
+    <Composition id="Video3-Short3-Audio" component={S3Audio} durationInFrames={toReal(S3_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'youtube' as CtaVariant}} />
+    <Composition id="Video3-Short3-Social" component={S3Atlanta} durationInFrames={toReal(S3_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short3-Audio-Social" component={S3Audio} durationInFrames={toReal(S3_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short3-Instagram" component={S3Atlanta} durationInFrames={toReal(S3_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
+    <Composition id="Video3-Short3-Audio-Instagram" component={S3Audio} durationInFrames={toReal(S3_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
+    <Composition id="Video3-Short4-Audio" component={S4Audio} durationInFrames={toReal(S4_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'youtube' as CtaVariant}} />
+    <Composition id="Video3-Short4-Social" component={S4Fair} durationInFrames={toReal(S4_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short4-Audio-Social" component={S4Audio} durationInFrames={toReal(S4_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short4-Instagram" component={S4Fair} durationInFrames={toReal(S4_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
+    <Composition id="Video3-Short4-Audio-Instagram" component={S4Audio} durationInFrames={toReal(S4_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
+    <Composition id="Video3-Short5-Audio" component={S5Audio} durationInFrames={toReal(S5_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'youtube' as CtaVariant}} />
+    <Composition id="Video3-Short5-Social" component={S5Rule} durationInFrames={toReal(S5_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short5-Audio-Social" component={S5Audio} durationInFrames={toReal(S5_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'social' as CtaVariant}} />
+    <Composition id="Video3-Short5-Instagram" component={S5Rule} durationInFrames={toReal(S5_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
+    <Composition id="Video3-Short5-Audio-Instagram" component={S5Audio} durationInFrames={toReal(S5_FRAMES)} width={320} height={180} fps={FPS} defaultProps={{cta: 'instagram' as CtaVariant}} />
     {/* Video 3 street map: country-to-city zoom for all ten cities, 4 s each (StreetMap) */}
     <Composition id="V3-StreetMap-Test" component={StreetMapTest} durationInFrames={STREETMAP_TEST_FRAMES} width={W} height={H} fps={FPS} />
   </>

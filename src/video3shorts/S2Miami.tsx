@@ -28,8 +28,7 @@ import {A_EXIT, B_EXIT, B_START, C_EXIT, C_START, D_EXIT, D_START, E_START, EXIT
 import {ShortMusic, ShortSfx, ShortVoice, voiceEnv} from './shortAudio';
 import {Captions3} from './Captions3';
 import {S2_TOKENS} from './s2Tokens';
-import {END3_FRAMES} from './EndCard3';
-import {Cta3, EndCardFor, endCues, endFrames, totalFor} from './EndCardFor';
+import {CtaVariant, SHORT_CTA_FRAMES, ShortEndCard, ShortEndCardAudio} from '../video2/short/EndCard';
 
 export {S2_CUT, S2_VOICE_FRAMES, S2_BODY_FRAMES, S2_FRAMES} from './s2Timing';
 
@@ -394,15 +393,31 @@ add('hit_med', E_START + 18, 0.4, true);
 add('chip_0', E_LINE1, 0.28);
 add('hit_big', E_LINE2, 0.5, true);
 add('shimmer', E_FLASH, 0.25);
-const cuesFor = (cta: Cta3): Cue[] => [...cues, ...endCues(cta, S2_BODY_FRAMES)].sort((a, b) => a.at - b.at);
-export const S2_CUES: Cue[] = cuesFor('youtube');
-const heroBeatsFor = (cta: Cta3) => cuesFor(cta).filter((c) => c.hero).map((c) => c.at);
+export const S2_CUES: Cue[] = [...cues].sort((a, b) => a.at - b.at); // the end card's own sound is ShortEndCardAudio
+const HERO_BEATS = S2_CUES.filter((c) => c.hero).map((c) => c.at);
 const ENV = voiceEnv(cut.placed);
 
 // ------------------------------------------------------------------------------------------------------------------
 // composition
 // ------------------------------------------------------------------------------------------------------------------
-export const S2Miami: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
+/** The sound of the Short (voice, music, SFX, end-card sound): used by the picture composition and by the sound-only twin (render split). */
+const S2Sound: React.FC<{cta: CtaVariant}> = ({cta}) => (
+  <>
+    <ShortVoice placed={cut.placed} />
+    <ShortMusic env={ENV} heroBeats={HERO_BEATS} totalFrames={S2_FRAMES} />
+    <ShortSfx cues={S2_CUES} env={ENV} />
+    <Sequence from={toReal(S2_BODY_FRAMES)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name="S2 end card sound">
+      <ShortEndCardAudio variant={cta} />
+    </Sequence>
+  </>
+);
+export const S2Audio: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => (
+  <AbsoluteFill>
+    <S2Sound cta={cta} />
+  </AbsoluteFill>
+);
+
+export const S2Miami: React.FC<{cta?: CtaVariant}> = ({cta = 'youtube'}) => (
   <AbsoluteFill style={{backgroundColor: C.navy3}}>
     <Grade>
       <Sequence from={0} durationInFrames={toReal(S2_BODY_FRAMES)} name="S2 body">
@@ -415,17 +430,10 @@ export const S2Miami: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
         <Captions3 tokens={S2_TOKENS} />
         <SourceLine />
       </Sequence>
-      <Sequence from={toReal(S2_BODY_FRAMES)} durationInFrames={toReal(endFrames(cta))} name="S2 end card">
-        <Background mood={1} grid={0.3} glowX={540} glowY={760} brand={0} />
-        <EndCardFor
-          cta={cta}
-          stamp={CHAPTER_STAMP}
-          from={CHAPTER_STAMP}
-        />
+      <Sequence from={toReal(S2_BODY_FRAMES)} durationInFrames={toReal(SHORT_CTA_FRAMES)} name="S2 end card">
+        <ShortEndCard variant={cta} />
       </Sequence>
-      <ShortVoice placed={cut.placed} />
-      <ShortMusic env={ENV} heroBeats={heroBeatsFor(cta)} totalFrames={totalFor(S2_FRAMES, cta)} />
-      <ShortSfx cues={cuesFor(cta)} env={ENV} />
+      <S2Sound cta={cta} />
     </Grade>
   </AbsoluteFill>
 );
