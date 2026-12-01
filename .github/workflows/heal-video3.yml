@@ -23,6 +23,10 @@ on:
         description: 'Map windows in seconds of the final video, padded by 1 s, e.g. 70-77,97-103'
         required: false
         default: '70-77,97-103,119-125,142-148,161-167,309-315,334-340,384-390,406-411,427-432'
+      map_fix:
+        description: 'Render-time switch applied ONLY to the pieces that touch a map window (e.g. noblend = background blend modes off). Empty = none'
+        required: false
+        default: 'noblend'
       chunk_frames:
         description: 'Must be the same as the source run (270)'
         required: false
@@ -116,6 +120,7 @@ jobs:
       - name: Render, find dropped frames, re-render only those, encode
         run: |
           O=orig/chunk-${{ matrix.id }}.mp4; [ -f "$O" ] || O=''
+          export HEAL_MAPFIX='${{ inputs.map_fix }}'
           python3 scripts/heal_piece.py ${{ matrix.id }} ${{ matrix.start }} ${{ matrix.end }} $O | tee heal.log
           python3 - <<'PY'
           import json, glob, os
@@ -254,7 +259,7 @@ jobs:
           ls -la final_video.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: final-video3-healed
+          name: final-video3-mapfixed
           path: final_video.mp4
           retention-days: 14
           overwrite: true

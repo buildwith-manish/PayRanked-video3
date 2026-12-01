@@ -8,7 +8,7 @@
 Usage: python3 scripts/heal_piece.py ID START END [original_piece.mp4]
 Writes out/heal/chunk-ID.mp4 and out/heal/report-ID.json. Exit 0 even if a few frames stay flagged (reported, never hidden).
 """
-import glob, json, os, shutil, subprocess, sys
+import glob, json, os, shlex, shutil, subprocess, sys
 import numpy as np
 
 ID, START, END = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
@@ -18,6 +18,9 @@ SEQ, REDO, OUT = 'out/seq', 'out/redo', 'out/heal'
 W, H = 960, 540
 MAX_ATTEMPTS = int(os.environ.get('HEAL_ATTEMPTS', '8'))
 THRESH = float(os.environ.get('HEAL_THRESH', '0.15'))
+# optional render-time switch for these map windows only (e.g. noblend), same prop the flicker tests used
+MAPFIX = os.environ.get('HEAL_MAPFIX', '').strip()
+PROPS = ('--props=' + shlex.quote(json.dumps({'mapFix': MAPFIX}, separators=(',', ':')))) if MAPFIX else ''
 
 
 def sh(cmd, **kw):
@@ -29,7 +32,7 @@ for d in (SEQ, REDO, OUT):
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
 
 # 1. whole piece as PNG frames
-sh(f'npx remotion render bundle V3-Full {SEQ}/raw --sequence --image-format=png --frames={START}-{END} --concurrency=4 --log=error')
+sh(f'npx remotion render bundle V3-Full {SEQ}/raw --sequence --image-format=png --frames={START}-{END} --concurrency=4 --log=error {PROPS}')
 raw = sorted(glob.glob(f'{SEQ}/raw/*.png'))
 assert len(raw) == N, f'expected {N} frames, got {len(raw)}'
 for i, p in enumerate(raw):
@@ -77,7 +80,7 @@ for rnd in range(1, MAX_ATTEMPTS + 1):
     for i in bad:
         f = START + i
         tmp = f'{REDO}/{f}.png'
-        r = subprocess.run(f'npx remotion still bundle V3-Full {tmp} --frame={f} --image-format=png --log=error', shell=True)
+        r = subprocess.run(f'npx remotion still bundle V3-Full {tmp} --frame={f} --image-format=png --log=error {PROPS}', shell=True)
         if r.returncode != 0 or not os.path.exists(tmp):
             print(f'   frame {f}: re-render failed, keeping the old one'); nxt.append(i); continue
         old = gray(i)
