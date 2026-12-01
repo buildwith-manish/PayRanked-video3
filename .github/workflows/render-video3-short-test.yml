@@ -1,5 +1,9 @@
 name: Render Video 3 Short (test, any composition)
 on:
+  # a push that changes docs/short-test.json also starts it (workflow_dispatch only works for workflow files on the default branch)
+  push:
+    branches: [video-3-shorts]
+    paths: ['docs/short-test.json']
   workflow_dispatch:
     inputs:
       ref:
@@ -22,7 +26,38 @@ on:
         description: 'Also write end-card preview stills of these frames (comma separated, empty = none)'
         default: ''
 jobs:
+  config:
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.c.outputs.ref }}
+      composition: ${{ steps.c.outputs.composition }}
+      total: ${{ steps.c.outputs.total }}
+      name: ${{ steps.c.outputs.name }}
+      still_frames: ${{ steps.c.outputs.still_frames }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        env:
+          EVENT: ${{ github.event_name }}
+          I_REF: ${{ inputs.ref }}
+          I_COMP: ${{ inputs.composition }}
+          I_TOTAL: ${{ inputs.total }}
+          I_NAME: ${{ inputs.name }}
+          I_STILLS: ${{ inputs.still_frames }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          o = os.environ
+          if o['EVENT'] == 'workflow_dispatch':
+              v = dict(ref=o['I_REF'], composition=o['I_COMP'], total=o['I_TOTAL'], name=o['I_NAME'], still_frames=o['I_STILLS'])
+          else:
+              v = json.load(open('docs/short-test.json')); v.setdefault('ref', 'video-3-shorts'); v.setdefault('still_frames', '')
+          with open(o['GITHUB_OUTPUT'], 'a') as f:
+              for k, x in v.items(): f.write(f'{k}={x}\n')
+          print(v)
+          PY
   render:
+    needs: config
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -30,13 +65,13 @@ jobs:
         chunk: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ inputs.ref }}"}
+        with: {ref: "${{ needs.config.outputs.ref }}"}
       - uses: actions/setup-node@v4
         with: {node-version: '20', cache: npm}
       - run: npm ci
       - id: range
         run: |
-          TOTAL=${{ inputs.total }}
+          TOTAL=${{ needs.config.outputs.total }}
           PER_CHUNK=$(( (TOTAL + 3) / 4 ))
           START=$(( (${{ matrix.chunk }} - 1) * PER_CHUNK ))
           END=$(( START + PER_CHUNK - 1 ))
@@ -45,46 +80,47 @@ jobs:
           echo "end=$END" >> "$GITHUB_OUTPUT"
       - run: |
           mkdir -p out
-          npx remotion render src/index.ts ${{ inputs.composition }} out/chunk-${{ matrix.chunk }}.mp4 \
+          npx remotion render src/index.ts ${{ needs.config.outputs.composition }} out/chunk-${{ matrix.chunk }}.mp4 \
             --frames=${{ steps.range.outputs.start }}-${{ steps.range.outputs.end }} \
             --codec=h264 --crf=16 --x264-preset=slow --audio-codec=aac \
             --audio-bitrate=320k --scale=1 --concurrency=4 --color-space=bt709 --log=error
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.name }}-chunk-${{ matrix.chunk }}
+          name: ${{ needs.config.outputs.name }}-chunk-${{ matrix.chunk }}
           path: out/chunk-${{ matrix.chunk }}.mp4
   concatenate:
-    needs: render
+    needs: [config, render]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
-        with: {pattern: "${{ inputs.name }}-chunk-*", path: out/chunks, merge-multiple: true}
+        with: {pattern: "${{ needs.config.outputs.name }}-chunk-*", path: out/chunks, merge-multiple: true}
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: |
           : > concat.txt
           for i in 1 2 3 4; do echo "file 'out/chunks/chunk-$i.mp4'" >> concat.txt; done
-          ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c:v copy -c:a aac -b:a 320k -movflags +faststart out/${{ inputs.name }}.mp4
-          ffprobe -v error -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of default=nw=1 out/${{ inputs.name }}.mp4
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c:v copy -c:a aac -b:a 320k -movflags +faststart out/${{ needs.config.outputs.name }}.mp4
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of default=nw=1 out/${{ needs.config.outputs.name }}.mp4
       - uses: actions/upload-artifact@v4
-        with: {name: '${{ inputs.name }}', path: 'out/${{ inputs.name }}.mp4'}
+        with: {name: '${{ needs.config.outputs.name }}', path: 'out/${{ needs.config.outputs.name }}.mp4'}
   stills:
-    if: ${{ inputs.still_frames != '' }}
+    needs: config
+    if: ${{ needs.config.outputs.still_frames != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ inputs.ref }}"}
+        with: {ref: "${{ needs.config.outputs.ref }}"}
       - uses: actions/setup-node@v4
         with: {node-version: '20', cache: npm}
       - run: npm ci
       - run: |
           mkdir -p docs/previews/end-card
-          for F in $(echo "${{ inputs.still_frames }}" | tr ',' ' '); do
-            npx remotion still src/index.ts ${{ inputs.composition }} docs/previews/end-card/${{ inputs.name }}-$F.png --frame=$F --scale=0.5 --log=error
+          for F in $(echo "${{ needs.config.outputs.still_frames }}" | tr ',' ' '); do
+            npx remotion still src/index.ts ${{ needs.config.outputs.composition }} docs/previews/end-card/${{ needs.config.outputs.name }}-$F.png --frame=$F --scale=0.5 --log=error
           done
       - run: |
           git config user.name "github-actions"; git config user.email "actions@github.com"
           git add docs/previews/end-card
-          git commit -m "ci: end-card previews ${{ inputs.name }} [skip ci]" || exit 0
-          git pull --rebase origin "${{ inputs.ref }}" && git push origin HEAD:"${{ inputs.ref }}"
+          git commit -m "ci: end-card previews ${{ needs.config.outputs.name }} [skip ci]" || exit 0
+          git pull --rebase origin "${{ needs.config.outputs.ref }}" && git push origin HEAD:"${{ needs.config.outputs.ref }}"
