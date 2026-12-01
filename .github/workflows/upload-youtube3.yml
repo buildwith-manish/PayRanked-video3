@@ -1,25 +1,36 @@
 name: Upload Video 3 to YouTube
 
-# Uploads the finished Video 3 render (artifact final-video3 of a Render Video 3 run). Private by default.
-# Uses the repo secrets YOUTUBE_CLIENT_SECRET (OAuth client JSON) and YOUTUBE_REFRESH_TOKEN.
+# Uploads the finished Video 3 render (artifact final-video3 of a Render Video 3 run).
+# "Reuse details": give copy_from (the old upload's link or id) and the new video gets the old one's title, description,
+# tags, category, language, license, embeddable / stats / kids / altered-content flags and its thumbnail.
+# Any title / description / keywords you type below replace the copied value. Private by default.
+# Secrets: YOUTUBE_CLIENT_SECRET (OAuth client JSON) and YOUTUBE_REFRESH_TOKEN. Reading the old video needs a token with the
+# youtube.readonly (or youtube) scope; a token with only youtube.upload fails at the copy step with a clear message.
 on:
   workflow_dispatch:
     inputs:
       run_id:
         description: 'Render run id (digits from .../actions/runs/<ID>)'
         required: true
+      copy_from:
+        description: 'Old video to copy details from: share link, watch link, Studio link or the 11-character id'
+        required: true
       artifact:
         description: 'Artifact name of the finished video'
         default: 'final-video3'
       title:
-        description: 'YouTube title (max 100 characters)'
-        required: true
-      description:
-        description: 'Description (write \n for a new line)'
-        required: true
-      keywords:
-        description: 'Tags, comma separated'
+        description: 'Optional: new title instead of the copied one (max 100 characters)'
         default: ''
+      description:
+        description: 'Optional: new description instead of the copied one (write \n for a new line)'
+        default: ''
+      keywords:
+        description: 'Optional: tags instead of the copied ones, comma separated'
+        default: ''
+      copy_thumbnail:
+        description: 'Also copy the old video thumbnail'
+        type: boolean
+        default: true
       privacy:
         description: 'Visibility after upload'
         type: choice
@@ -41,7 +52,7 @@ jobs:
           TITLE: ${{ inputs.title }}
         run: |
           [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::run_id must be digits only"; exit 1; }
-          [ -n "$TITLE" ] && [ "${#TITLE}" -le 100 ] || { echo "::error::title must be 1-100 characters"; exit 1; }
+          [ "${#TITLE}" -le 100 ] || { echo "::error::title must be at most 100 characters"; exit 1; }
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.artifact }}
@@ -52,36 +63,93 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet google-api-python-client google-auth google-auth-httplib2
-      - name: Upload
+      - name: Copy details, upload
         env:
           CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          COPY_FROM: ${{ inputs.copy_from }}
           TITLE: ${{ inputs.title }}
           DESC: ${{ inputs.description }}
           TAGS: ${{ inputs.keywords }}
+          COPY_THUMB: ${{ inputs.copy_thumbnail }}
           PRIVACY: ${{ inputs.privacy }}
         run: |
           python3 - <<'PY'
-          import glob, json, os, sys
+          import glob, json, os, re, sys, tempfile, urllib.request
           from google.oauth2.credentials import Credentials
           from googleapiclient.discovery import build
+          from googleapiclient.errors import HttpError
           from googleapiclient.http import MediaFileUpload
+
+          def fail(msg):
+              print('::error::' + msg); sys.exit(1)
+
           if not os.environ.get('CLIENT_SECRET') or not os.environ.get('REFRESH_TOKEN'):
-              print('::error::YouTube secrets are not set'); sys.exit(1)
+              fail('YouTube secrets are not set')
+
+          # 1. The old video id from any kind of link (or the bare id)
+          raw = os.environ['COPY_FROM'].strip()
+          m = (re.search(r'(?:v=|youtu\.be/|/shorts/|/video/|/embed/|/live/)([A-Za-z0-9_-]{11})', raw)
+               or re.fullmatch(r'([A-Za-z0-9_-]{11})', raw))
+          if not m:
+              fail('copy_from: cannot find an 11-character video id in "%s". Use the share link, the watch link or the id.' % raw)
+          old_id = m.group(1)
+
           cs = json.loads(os.environ['CLIENT_SECRET']); info = cs.get('installed', cs.get('web', {}))
           creds = Credentials(None, refresh_token=os.environ['REFRESH_TOKEN'], token_uri='https://oauth2.googleapis.com/token',
                               client_id=info['client_id'], client_secret=info['client_secret'])
-          files = glob.glob('video/**/*.mp4', recursive=True)
-          if not files: print('::error::no mp4 in the artifact'); sys.exit(1)
-          f = files[0]; print('uploading', f, os.path.getsize(f) // 1048576, 'MB')
-          tags = [t.strip() for t in os.environ['TAGS'].split(',') if t.strip()]
-          body = {'snippet': {'title': os.environ['TITLE'], 'description': os.environ['DESC'].replace('\\n', '\n'), 'tags': tags, 'categoryId': '27'},
-                  'status': {'privacyStatus': os.environ['PRIVACY'], 'selfDeclaredMadeForKids': False}}
           yt = build('youtube', 'v3', credentials=creds)
-          req = yt.videos().insert(part='snippet,status', body=body, media_body=MediaFileUpload(f, chunksize=64 * 1024 * 1024, resumable=True))
+
+          # 2. Read the old video's details
+          try:
+              items = yt.videos().list(part='snippet,status', id=old_id).execute().get('items', [])
+          except HttpError as e:
+              if e.resp.status in (401, 403):
+                  fail('Cannot read the old video (%s). The refresh token needs the youtube.readonly (or youtube) scope, not only youtube.upload: '
+                       'authorize again with that scope and replace the YOUTUBE_REFRESH_TOKEN secret. Details: %s' % (old_id, e))
+              raise
+          if not items:
+              fail('copy_from: video %s not found (wrong id, deleted, or it belongs to another channel than this token)' % old_id)
+          old = items[0]; osn = old['snippet']; ost = old['status']
+          print('copying details from "%s" (%s)' % (osn.get('title'), old_id))
+
+          # 3. New snippet and status: copy, then apply the optional overrides
+          title = os.environ['TITLE'].strip() or osn.get('title', '')
+          desc = os.environ['DESC'].replace('\\n', '\n') if os.environ['DESC'].strip() else osn.get('description', '')
+          tags = [t.strip() for t in os.environ['TAGS'].split(',') if t.strip()] if os.environ['TAGS'].strip() else osn.get('tags', [])
+          if not title or len(title) > 100:
+              fail('title must be 1-100 characters (got %d)' % len(title))
+          snippet = {'title': title, 'description': desc, 'tags': tags, 'categoryId': osn.get('categoryId', '27')}
+          for k in ('defaultLanguage', 'defaultAudioLanguage'):
+              if osn.get(k): snippet[k] = osn[k]
+          status = {'privacyStatus': os.environ['PRIVACY'], 'selfDeclaredMadeForKids': ost.get('selfDeclaredMadeForKids', False)}
+          for k in ('license', 'embeddable', 'publicStatsViewable', 'containsSyntheticMedia'):
+              if k in ost: status[k] = ost[k]
+          print('title:', title, '| tags:', len(tags), '| description chars:', len(desc), '| privacy:', status['privacyStatus'])
+
+          # 4. Upload the new render
+          files = glob.glob('video/**/*.mp4', recursive=True)
+          if not files: fail('no mp4 in the artifact')
+          f = files[0]; print('uploading', f, os.path.getsize(f) // 1048576, 'MB')
+          req = yt.videos().insert(part='snippet,status', body={'snippet': snippet, 'status': status},
+                                   media_body=MediaFileUpload(f, chunksize=64 * 1024 * 1024, resumable=True))
           resp = None
           while resp is None:
               st, resp = req.next_chunk()
               if st: print(f'{int(st.progress() * 100)}%')
-          print('UPLOADED https://www.youtube.com/watch?v=' + resp['id'], 'privacy', os.environ['PRIVACY'])
+          new_id = resp['id']
+          print('UPLOADED https://www.youtube.com/watch?v=' + new_id, 'privacy', status['privacyStatus'])
+
+          # 5. Copy the old thumbnail (a failure here does not undo the upload)
+          if os.environ.get('COPY_THUMB', 'true') == 'true':
+              try:
+                  th = osn.get('thumbnails', {})
+                  url = next((th[k]['url'] for k in ('maxres', 'standard', 'high') if k in th), None)
+                  if not url: raise RuntimeError('the old video has no thumbnail url')
+                  path = os.path.join(tempfile.mkdtemp(), 'thumb.jpg')
+                  urllib.request.urlretrieve(url, path)
+                  yt.thumbnails().set(videoId=new_id, media_body=MediaFileUpload(path, mimetype='image/jpeg')).execute()
+                  print('thumbnail copied from', url)
+              except Exception as e:
+                  print('::warning::thumbnail not copied (%s). Set it in Studio.' % e)
           PY
