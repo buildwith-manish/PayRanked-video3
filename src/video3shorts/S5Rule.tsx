@@ -31,7 +31,8 @@ import {
 import {ShortMusic, ShortSfx, ShortVoice, voiceEnv} from './shortAudio';
 import {Captions3} from './Captions3';
 import {S5_TOKENS} from './s5Tokens';
-import {END3_FRAMES, EndCard3, endCardCues} from './EndCard3';
+import {END3_FRAMES} from './EndCard3';
+import {Cta3, EndCardFor, endCues, endFrames, totalFor} from './EndCardFor';
 
 export {S5_CUT, S5_VOICE_FRAMES, S5_FRAMES} from './s5Timing';
 
@@ -395,14 +396,15 @@ for (let i = 0; i < 6; i++) add(('tick_' + (i % 3)) as SfxName, T.now + i * 8, 0
 add('click', T.rentE1 + 6, 0.35);
 add('pop', T.work - 10, 0.25);
 add('shimmer', T.freedom, 0.3);
-export const S5_CUES: Cue[] = [...cues, ...endCardCues(S5_VOICE_FRAMES)].sort((a, b) => a.at - b.at);
-const HERO_BEATS = S5_CUES.filter((c) => c.hero).map((c) => c.at);
+const cuesFor = (cta: Cta3): Cue[] => [...cues, ...endCues(cta, S5_VOICE_FRAMES)].sort((a, b) => a.at - b.at);
+export const S5_CUES: Cue[] = cuesFor('youtube');
+const heroBeatsFor = (cta: Cta3) => cuesFor(cta).filter((c) => c.hero).map((c) => c.at);
 const ENV = voiceEnv(cut.placed);
 
 // ------------------------------------------------------------------------------------------------------------------
 // composition
 // ------------------------------------------------------------------------------------------------------------------
-export const S5Rule: React.FC = () => (
+export const S5Rule: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
   <AbsoluteFill style={{backgroundColor: C.navy3}}>
     <Grade>
       <Sequence from={0} durationInFrames={toReal(S5_VOICE_FRAMES)} name="S5 rule">
@@ -417,24 +419,19 @@ export const S5Rule: React.FC = () => (
         <Captions3 tokens={S5_TOKENS} />
         <SourceLine />
       </Sequence>
-      <Sequence from={toReal(S5_VOICE_FRAMES)} durationInFrames={toReal(END3_FRAMES)} name="S5 end card">
+      <Sequence from={toReal(S5_VOICE_FRAMES)} durationInFrames={toReal(endFrames(cta))} name="S5 end card">
         <Background mood={1} grid={0.3} glowX={540} glowY={760} brand={0} />
-        <EndCard3
+        <EndCardFor
+          cta={cta}
           stamp={RULE_STAMP}
           lines={[`${RULE_STAMP} for the rule`, `${MIAMI_STAMP} for Miami`]}
           pillText={`${RULE_STAMP} rule \u00B7 ${MIAMI_STAMP} Miami`}
           badge={RULE_STAMP}
-          poster={
-            <div style={{position: 'absolute', inset: 0, background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy3} 100%)`}}>
-              <div style={{position: 'absolute', left: 36, top: 30, fontFamily: F.display, fontWeight: 700, fontSize: 56, color: C.text}}>THE RENT RULE</div>
-              <div style={{position: 'absolute', left: 36, top: 120, fontFamily: F.display, fontWeight: 700, fontSize: 110, color: ROLE3.need, whiteSpace: 'nowrap', ...tabular}}>{'\u00D7'} 40</div>
-            </div>
-          }
         />
       </Sequence>
       <ShortVoice placed={cut.placed} />
-      <ShortMusic env={ENV} heroBeats={HERO_BEATS} totalFrames={S5_FRAMES} />
-      <ShortSfx cues={S5_CUES} env={ENV} />
+      <ShortMusic env={ENV} heroBeats={heroBeatsFor(cta)} totalFrames={totalFor(S5_FRAMES, cta)} />
+      <ShortSfx cues={cuesFor(cta)} env={ENV} />
     </Grade>
   </AbsoluteFill>
 );

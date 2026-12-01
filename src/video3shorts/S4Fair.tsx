@@ -30,7 +30,8 @@ import {
 import {ShortMusic, ShortSfx, ShortVoice, voiceEnv} from './shortAudio';
 import {Captions3} from './Captions3';
 import {S4_TOKENS} from './s4Tokens';
-import {END3_FRAMES, EndCard3, endCardCues} from './EndCard3';
+import {END3_FRAMES} from './EndCard3';
+import {Cta3, EndCardFor, endCues, endFrames, totalFor} from './EndCardFor';
 
 export {S4_CUT, S4_VOICE_FRAMES, S4_FRAMES} from './s4Timing';
 
@@ -488,14 +489,15 @@ add('whoosh_m', C_EXIT, 0.35);
 add('hit_med', T.real, 0.4, true);
 add('chip_0', T.depends, 0.35);
 add('shimmer', T.rentD - 6, 0.25);
-export const S4_CUES: Cue[] = [...cues, ...endCardCues(S4_VOICE_FRAMES)].sort((a, b) => a.at - b.at);
-const HERO_BEATS = S4_CUES.filter((c) => c.hero).map((c) => c.at);
+const cuesFor = (cta: Cta3): Cue[] => [...cues, ...endCues(cta, S4_VOICE_FRAMES)].sort((a, b) => a.at - b.at);
+export const S4_CUES: Cue[] = cuesFor('youtube');
+const heroBeatsFor = (cta: Cta3) => cuesFor(cta).filter((c) => c.hero).map((c) => c.at);
 const ENV = voiceEnv(cut.placed);
 
 // ------------------------------------------------------------------------------------------------------------------
 // composition
 // ------------------------------------------------------------------------------------------------------------------
-export const S4Fair: React.FC = () => (
+export const S4Fair: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
   <AbsoluteFill style={{backgroundColor: C.navy3}}>
     <Grade>
       <Sequence from={0} durationInFrames={toReal(S4_VOICE_FRAMES)} name="S4 fair">
@@ -509,22 +511,17 @@ export const S4Fair: React.FC = () => (
         <Captions3 tokens={CAP_TOKENS} />
         <SourceLine />
       </Sequence>
-      <Sequence from={toReal(S4_VOICE_FRAMES)} durationInFrames={toReal(END3_FRAMES)} name="S4 end card">
+      <Sequence from={toReal(S4_VOICE_FRAMES)} durationInFrames={toReal(endFrames(cta))} name="S4 end card">
         <Background mood={1} grid={0.3} glowX={540} glowY={760} brand={0} />
-        <EndCard3
+        <EndCardFor
+          cta={cta}
           stamp={LONG_STAMP}
           from={LONG_STAMP}
-          poster={
-            <div style={{position: 'absolute', inset: 0, background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy3} 100%)`}}>
-              <div style={{position: 'absolute', left: 36, top: 30, fontFamily: F.display, fontWeight: 700, fontSize: 56, color: C.text}}>Is this fair?</div>
-              <div style={{position: 'absolute', left: 36, top: 130, fontFamily: F.display, fontWeight: 700, fontSize: 110, color: ROLE3.clear, whiteSpace: 'nowrap'}}>Split it: all do.</div>
-            </div>
-          }
         />
       </Sequence>
       <ShortVoice placed={cut.placed} />
-      <ShortMusic env={ENV} heroBeats={HERO_BEATS} totalFrames={S4_FRAMES} />
-      <ShortSfx cues={S4_CUES} env={ENV} />
+      <ShortMusic env={ENV} heroBeats={heroBeatsFor(cta)} totalFrames={totalFor(S4_FRAMES, cta)} />
+      <ShortSfx cues={cuesFor(cta)} env={ENV} />
     </Grade>
   </AbsoluteFill>
 );

@@ -25,7 +25,8 @@ import {FILL_END, EXIT, S1_CUT as cut, S1_EXIT, S1_FRAMES, S1_VOICE_FRAMES, S2_E
 import {ShortMusic, ShortSfx, ShortVoice, voiceEnv} from './shortAudio';
 import {Captions3} from './Captions3';
 import {S1_TOKENS} from './s1Tokens';
-import {END3_FRAMES, EndCard3, endCardCues} from './EndCard3';
+import {END3_FRAMES} from './EndCard3';
+import {Cta3, EndCardFor, endCues, endFrames, totalFor} from './EndCardFor';
 
 export {S1_CUT, S1_VOICE_FRAMES, S1_FRAMES} from './s1Timing';
 
@@ -274,14 +275,15 @@ add('whoosh_s', ARROW_OUT, 0.25);
 VIEWS.forEach((v, i) => add(('chip_' + i) as SfxName, v.at, 0.3));
 add('whoosh_s', T.one, 0.3);
 add('shimmer', T.one + 8, 0.25);
-export const S1_CUES: Cue[] = [...cues, ...endCardCues(S1_VOICE_FRAMES)].sort((a, b) => a.at - b.at);
-const HERO_BEATS = S1_CUES.filter((c) => c.hero).map((c) => c.at);
+const cuesFor = (cta: Cta3): Cue[] => [...cues, ...endCues(cta, S1_VOICE_FRAMES)].sort((a, b) => a.at - b.at);
+export const S1_CUES: Cue[] = cuesFor('youtube');
+const heroBeatsFor = (cta: Cta3) => cuesFor(cta).filter((c) => c.hero).map((c) => c.at);
 const ENV = voiceEnv(cut.placed);
 
 // ------------------------------------------------------------------------------------------------------------------
 // composition
 // ------------------------------------------------------------------------------------------------------------------
-export const S1Hook: React.FC = () => (
+export const S1Hook: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
   <AbsoluteFill style={{backgroundColor: C.navy3}}>
     <Grade>
       <Sequence from={0} durationInFrames={toReal(S1_VOICE_FRAMES)} name="S1 hook">
@@ -292,21 +294,16 @@ export const S1Hook: React.FC = () => (
         <Captions3 tokens={S1_TOKENS} />
         <SourceLine />
       </Sequence>
-      <Sequence from={toReal(S1_VOICE_FRAMES)} durationInFrames={toReal(END3_FRAMES)} name="S1 end card">
+      <Sequence from={toReal(S1_VOICE_FRAMES)} durationInFrames={toReal(endFrames(cta))} name="S1 end card">
         <Background mood={1} grid={0.3} glowX={540} glowY={760} brand={0} />
-        <EndCard3
+        <EndCardFor
+          cta={cta}
           stamp="0:00"
-          poster={
-            <div style={{position: 'absolute', inset: 0, background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy3} 100%)`}}>
-              <div style={{position: 'absolute', left: 36, top: 30, fontFamily: F.display, fontWeight: 700, fontSize: 56, color: C.text}}>ZERO of 10 cities</div>
-              <div style={{position: 'absolute', left: 36, top: 130, fontFamily: F.display, fontWeight: 700, fontSize: 120, color: ROLE3.gap, whiteSpace: 'nowrap', ...tabular}}>{'\u2212'}{usd(miami.shortBy)}</div>
-            </div>
-          }
         />
       </Sequence>
       <ShortVoice placed={cut.placed} />
-      <ShortMusic env={ENV} heroBeats={HERO_BEATS} totalFrames={S1_FRAMES} />
-      <ShortSfx cues={S1_CUES} env={ENV} />
+      <ShortMusic env={ENV} heroBeats={heroBeatsFor(cta)} totalFrames={totalFor(S1_FRAMES, cta)} />
+      <ShortSfx cues={cuesFor(cta)} env={ENV} />
     </Grade>
   </AbsoluteFill>
 );

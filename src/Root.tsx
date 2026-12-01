@@ -23,6 +23,7 @@ import {S2Miami, S2_FRAMES} from './video3shorts/S2Miami';
 import {S5Rule, S5_FRAMES} from './video3shorts/S5Rule';
 import {S4Fair, S4_FRAMES} from './video3shorts/S4Fair';
 import {S3Atlanta, S3_FRAMES} from './video3shorts/S3Atlanta';
+import {totalFor} from './video3shorts/EndCardFor';
 import {ComponentSheet3, COMPONENT_SHEET3_FRAMES} from './video3/ComponentSheet';
 import {StreetMapTest, STREETMAP_TEST_FRAMES} from './video3/map/StreetMapTest';
 import {Part1, PART1_FRAMES} from './video3/parts/Part1';
@@ -98,6 +99,12 @@ export const Root: React.FC = () => (
     <Composition id="Video3-Short4" component={S4Fair} durationInFrames={toReal(S4_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
     {/* Video 3 Short 3, Atlanta the twist (clips v3_20 and v3_21, cut): #2 vs 4th worst, stat cards, freedom day, ten-city column held on a "?" */}
     <Composition id="Video3-Short3" component={S3Atlanta} durationInFrames={toReal(S3_FRAMES)} width={SHORT_W} height={SHORT_H} fps={FPS} />
+    {/* Video 3 Shorts, Facebook versions: same Short, 3.5 s Facebook end card (thumbnail, title, link, "Link in the pinned comment") instead of the 2.5 s YouTube card */}
+    <Composition id="Video3-Short1-Facebook" component={S1Hook} durationInFrames={toReal(totalFor(S1_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
+    <Composition id="Video3-Short2-Facebook" component={S2Miami} durationInFrames={toReal(totalFor(S2_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
+    <Composition id="Video3-Short3-Facebook" component={S3Atlanta} durationInFrames={toReal(totalFor(S3_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
+    <Composition id="Video3-Short4-Facebook" component={S4Fair} durationInFrames={toReal(totalFor(S4_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
+    <Composition id="Video3-Short5-Facebook" component={S5Rule} durationInFrames={toReal(totalFor(S5_FRAMES, 'facebook'))} width={SHORT_W} height={SHORT_H} fps={FPS} defaultProps={{cta: 'facebook' as const}} />
     {/* Video 3 street map: country-to-city zoom for all ten cities, 4 s each (StreetMap) */}
     <Composition id="V3-StreetMap-Test" component={StreetMapTest} durationInFrames={STREETMAP_TEST_FRAMES} width={W} height={H} fps={FPS} />
   </>

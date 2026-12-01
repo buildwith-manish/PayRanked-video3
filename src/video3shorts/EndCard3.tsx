@@ -39,6 +39,7 @@ const settle = (t: number) => {
 const PANEL_W = 880;
 const PANEL_H0 = 330;
 const PANEL_H1 = 560;
+const PANEL_H1_TITLE = 640; // taller when the long video's title is shown under the opened thumbnail
 const PANEL_TOP = 640;
 
 export const EndCard3: React.FC<{
@@ -53,7 +54,9 @@ export const EndCard3: React.FC<{
   pillText?: string;
   /** duration badge on the opened poster (default: `from`) */
   badge?: string;
-}> = ({stamp, from = `from ${stamp}`, poster, lines, pillText, badge}) => {
+  /** the long video's title, shown under the thumbnail once it has opened (the panel gets taller) */
+  title?: string;
+}> = ({stamp, from = `from ${stamp}`, poster, lines, pillText, badge, title}) => {
   const f = useDesignFrame();
   const panelIn = tween(f, E3.panel, 14, settle);
   const uiIn = ramp(f, E3.ui, E3.ui + 6);
@@ -66,7 +69,7 @@ export const EndCard3: React.FC<{
   const land = f - E3.openEnd;
   const bounce = land >= 0 ? 0.03 * Math.exp(-land / 5) * Math.sin(land * 1.15) : 0;
   const press = f < E3.open ? 1 - 0.06 * tapS : 1;
-  const panelH = PANEL_H0 + (PANEL_H1 - PANEL_H0) * open;
+  const panelH = PANEL_H0 + ((title ? PANEL_H1_TITLE : PANEL_H1) - PANEL_H0) * open;
   const PILL_W = PANEL_W - 80;
   const PILL_TOP = PANEL_H0 - 40 - 84;
   const THUMB_H = (PILL_W * 9) / 16;
@@ -110,6 +113,10 @@ export const EndCard3: React.FC<{
               <div style={{position: 'absolute', right: 20, bottom: 32, padding: '6px 18px', borderRadius: 10, background: 'rgba(0,0,0,0.8)', fontFamily: F.body, fontWeight: 700, fontSize: 40, color: '#fff', ...tabular, opacity: ramp(f, E3.openEnd - 4, E3.openEnd + 2)}}>{badge ?? from}</div>
             </div>
           </div>
+
+          {title ? (
+            <div style={{position: 'absolute', left: 40, right: 40, top: 55 + THUMB_H + 26, fontFamily: F.body, fontWeight: 700, fontSize: 38, lineHeight: 1.2, color: '#fff', opacity: ramp(f, E3.openEnd - 2, E3.openEnd + 6)}}>{title}</div>
+          ) : null}
 
           {[0, 4].map((d) => {
             const r = ramp(f, E3.tap + d, E3.tap + d + 12);

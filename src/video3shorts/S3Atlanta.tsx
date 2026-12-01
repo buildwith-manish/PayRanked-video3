@@ -30,7 +30,8 @@ import {HoldFrame} from '../video3/components/HoldFrame';
 import {ROLE3, usd} from '../video3/system3';
 import affordability from '../data/affordability.json';
 import {Captions3} from './Captions3';
-import {END3_FRAMES, EndCard3, endCardCues} from './EndCard3';
+import {END3_FRAMES} from './EndCard3';
+import {Cta3, EndCardFor, endCues, endFrames, totalFor} from './EndCardFor';
 import {ShortMusic, ShortSfx, ShortVoice, voiceEnv} from './shortAudio';
 import {FREEZE, S3_BODY_FRAMES, S3_CUT as cut, S3_FRAMES, T as TF} from './s3Timing';
 import {S3_TOKENS} from './s3Tokens';
@@ -118,8 +119,9 @@ addS('ping', T.atlantaCame, 0.3);
 addS('ping_lo', T.chicago, 0.3);
 addS('riser_short', FREEZE_S, 0.35);
 addS('hit_big', FREEZE_S, 0.55, true);
-export const S3_CUES: Cue[] = [...cues, ...endCardCues(S3_BODY_FRAMES)].sort((a, b) => a.at - b.at);
-const HERO_BEATS = S3_CUES.filter((c) => c.hero).map((c) => c.at);
+const cuesFor = (cta: Cta3): Cue[] => [...cues, ...endCues(cta, S3_BODY_FRAMES)].sort((a, b) => a.at - b.at);
+export const S3_CUES: Cue[] = cuesFor('youtube');
+const heroBeatsFor = (cta: Cta3) => cuesFor(cta).filter((c) => c.hero).map((c) => c.at);
 const ENV = voiceEnv(cut.placed);
 
 /** Beats the picture hangs on, seconds on the Short's clock: card times are chosen, the rest are spoken words. */
@@ -375,7 +377,7 @@ const SourceLine: React.FC = () => {
 
 const FREEZE_REAL = Math.round(FREEZE * 2); // render frames (60 fps)
 
-export const S3Atlanta: React.FC = () => (
+export const S3Atlanta: React.FC<{cta?: Cta3}> = ({cta = 'youtube'}) => (
   <AbsoluteFill style={{backgroundColor: C.navy3}}>
     <Grade>
       <Sequence from={0} durationInFrames={toReal(S3_BODY_FRAMES)} name="S3 body">
@@ -392,22 +394,17 @@ export const S3Atlanta: React.FC = () => (
         <Captions3 tokens={S3_TOKENS} />
         <SourceLine />
       </Sequence>
-      <Sequence from={toReal(S3_BODY_FRAMES)} durationInFrames={toReal(END3_FRAMES)} name="S3 end card">
+      <Sequence from={toReal(S3_BODY_FRAMES)} durationInFrames={toReal(endFrames(cta))} name="S3 end card">
         <Background mood={1} grid={0.3} glowX={540} glowY={760} brand={0} />
-        <EndCard3
+        <EndCardFor
+          cta={cta}
           stamp={CHAPTER_STAMP}
           from={CHAPTER_STAMP}
-          poster={
-            <div style={{position: 'absolute', inset: 0, background: `linear-gradient(160deg, ${C.navy1} 0%, ${C.navy3} 100%)`}}>
-              <div style={{position: 'absolute', left: 36, top: 30, fontFamily: F.display, fontWeight: 700, fontSize: 56, color: C.text}}>Number four: Atlanta</div>
-              <div style={{position: 'absolute', left: 36, top: 130, fontFamily: F.display, fontWeight: 700, fontSize: 120, color: ROLE3.gap, whiteSpace: 'nowrap', ...tabular}}>{'\u2212'}{usd(Math.abs(ATL.gap))}</div>
-            </div>
-          }
         />
       </Sequence>
       <ShortVoice placed={cut.placed} />
-      <ShortMusic env={ENV} heroBeats={HERO_BEATS} totalFrames={S3_FRAMES} />
-      <ShortSfx cues={S3_CUES} env={ENV} />
+      <ShortMusic env={ENV} heroBeats={heroBeatsFor(cta)} totalFrames={totalFor(S3_FRAMES, cta)} />
+      <ShortSfx cues={cuesFor(cta)} env={ENV} />
     </Grade>
   </AbsoluteFill>
 );

@@ -129,3 +129,12 @@ Judgement calls (please check):
 - Sound: voice at `AUDIO.voLevel`, music ducked by the cut voice, SFX from `public/sfx` as in S1 and S2. Levels are not tuned by ear.
 
 Not verified: anything visual.
+
+## End cards: video 3 thumbnail, title and Facebook version (all five Shorts)
+Files: `public/thumbnail-video3.jpg` (the supplied thumbnail, 1920x1080), `src/video3shorts/video3Meta.ts` (title, link, thumbnail name: one place to edit), `EndCardFor.tsx` (picks the card per platform), `EndCardFb3.tsx` (new Facebook card), `EndCard3.tsx` (new optional `title` prop), `S1Hook`..`S5Rule` (new `cta` prop, default `youtube`), `src/Root.tsx` (`Video3-Short1..5-Facebook`), `.github/workflows/render-video3-short-test.yml` (render any composition, optional end-card stills). `npx tsc --noEmit` passes.
+
+- YouTube card (2.5 s, unchanged timing): the Related-video card now opens on the real thumbnail, with the long video's title ("Can One Paycheck Afford Rent in 10 Big U.S. Cities? (Ranked)") under it. The panel is 80 px taller for the two title lines. The old code-drawn posters are gone.
+- Facebook card (3.5 s, so each Facebook composition is 60 render frames longer than its YouTube one): "Full video on YouTube", the thumbnail, the title, the link `youtu.be/T49MJF818xQ` in blue and "Link in the pinned comment". A Reel has no tappable link, so paste the link as the first comment and pin it. Fades to the start navy for the loop.
+- Chapter timestamps are unchanged per Short.
+
+Not verified: anything visual.
