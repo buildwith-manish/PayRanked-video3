@@ -13,16 +13,23 @@ a, b, step = 4304, 4572, 6
 joins |= set(range(a + step, b, step))
 p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', video, '-an', '-vf', f'scale={W}:{H}:flags=area,format=gray', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
 n = W * H
-frames = []
+d, skip, mean = [], [], []          # streamed: only the last 2 frames are kept in memory
+prev = prev2 = None
+count = 0
 while True:
     buf = p.stdout.read(n)
     if len(buf) < n: break
-    frames.append(np.frombuffer(buf, np.uint8).astype(np.float32))
-print('frames decoded:', len(frames), 'probe:', total, '| joins checked:', len(joins))
-F = np.stack(frames)
-d = np.abs(F[1:] - F[:-1]).mean(axis=1)          # d[i-1] = diff(i-1, i)
-skip = np.abs(F[2:] - F[:-2]).mean(axis=1)       # skip[i-1] = diff(i-1, i+1)
-mean = F.mean(axis=1)
+    f = np.frombuffer(buf, np.uint8).astype(np.int16)
+    mean.append(float(f.mean()))
+    if prev is not None: d.append(float(np.abs(f - prev).mean()))
+    if prev2 is not None: skip.append(float(np.abs(f - prev2).mean()))
+    prev2, prev = prev, f
+    count += 1
+print('frames decoded:', count, 'probe:', total, '| joins checked:', len(joins))
+d = np.array(d); skip = np.array(skip); mean = np.array(mean)
+class _L:  # keeps the later code unchanged
+    def __len__(self): return count
+F = _L()
 sus = []
 for i in range(1, len(F) - 1):
     a_, b_, s_ = d[i - 1], d[i], skip[i - 1]
