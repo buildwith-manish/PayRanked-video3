@@ -137,3 +137,6 @@ Decision: no new end card. All five Shorts end with the shared 4 s end card of b
 - `npx tsc --noEmit` passes.
 
 Not verified: anything visual.
+
+## Covers (all five Shorts)
+`thumbnails/video3-shorts/short1-cover.jpg` to `short5-cover.jpg` (1080x1920), made by `scripts/make-video3-covers.py` (Pillow, same template as the video 2 covers; photos and backgrounds in `public/thumbnails`, copied from feat/short-1-vertical). Texts: 1 "0 OF 10" (shocked), 2 "53.1%" Miami (warning finger), 3 "4TH WORST" Atlanta, was #2 (thinking), 4 "SPLIT IT" (inviting, question mark), 5 "RENT x 40" (pointing, money tower). Numbers are the ones the Shorts show; I did not re-check them against `data.ts` here. Edit `SPECS` in the script and run `python3 scripts/make-video3-covers.py [N]` to change one.
