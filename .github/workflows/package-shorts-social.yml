@@ -1,0 +1,63 @@
+name: Package Video 3 Shorts for Instagram and Facebook
+
+# Takes the 10 finished social Shorts of a "Render Video 3 Shorts (fast split)" run (artifacts v3-short-N-instagram and v3-short-N-facebook,
+# N = 1..5, each already with its own end card) and packs them into ONE downloadable zip, artifact v3-shorts-social, that holds exactly
+# two files: instagram.zip (the 5 Instagram Shorts) and facebook.zip (the 5 Facebook Shorts). Nothing is re-rendered or uploaded anywhere.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Shorts render run id (digits from .../actions/runs/<ID>)'
+        required: true
+        default: '46649627746'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check input
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+        run: '[[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::run_id must be digits only"; exit 1; }'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v3-short-*-instagram
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: in/instagram
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v3-short-*-facebook
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: in/facebook
+      - name: Build the two inner zips
+        run: |
+          set -e
+          mkdir -p out
+          for P in instagram facebook; do
+            mkdir -p "pack/$P"
+            for N in 1 2 3 4 5; do
+              F=$(find "in/$P/v3-short-$N-$P" -name '*.mp4' | head -n 1)
+              [ -n "$F" ] || { echo "::error::no mp4 for short $N ($P)"; exit 1; }
+              cp "$F" "pack/$P/short-$N-$P.mp4"
+            done
+            ls -la "pack/$P"
+            (cd "pack/$P" && zip -0 -q "../../out/$P.zip" short-*.mp4)
+          done
+          ls -la out
+          unzip -l out/instagram.zip | tail -3
+          unzip -l out/facebook.zip | tail -3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-shorts-social
+          path: |
+            out/instagram.zip
+            out/facebook.zip
+          compression-level: 0
+          retention-days: 30
